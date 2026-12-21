@@ -18,6 +18,7 @@ import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
+import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { Card, Ui } from "./ui";
@@ -65,17 +66,6 @@ interface Projectile {
   hit: Set<Monster>;
   /** a teammate's monster's shot, shown here but harmless */
   visual?: boolean;
-}
-
-/** Full screen, and landscape on phones that allow locking it. */
-async function toggleFullscreen(): Promise<void> {
-  try {
-    if (document.fullscreenElement) return void (await document.exitFullscreen());
-    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape");
-  } catch {
-    /* not allowed here (e.g. iPhone Safari): carry on */
-  }
 }
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
@@ -143,7 +133,8 @@ export class Game {
     new TouchControls(this.input);
     this.ui.onPromptTap(() => this.input.tap("KeyE"));
     this.ui.onSlotTap((key) => this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`));
-    this.ui.onFullscreenButton(() => void toggleFullscreen());
+    this.ui.onFullscreenButton(() => void this.fullscreen());
+    if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
   }
 
@@ -223,6 +214,20 @@ export class Game {
     this.ui.showHud(true);
     this.input.lockOnClick = true;
     this.mode = "play";
+  }
+
+  /** The full-screen button. On iPhone (no full screen for web pages) explain how to install the game. */
+  private async fullscreen(): Promise<void> {
+    if (await toggleFullscreen()) return;
+    if (this.mode !== "play" && this.mode !== "title") return;
+    const was = this.mode;
+    this.mode = "busy";
+    const steps = isIOS()
+      ? [t("fs.ios1"), t("fs.ios2"), t("fs.ios3"), t("fs.iosAccount")]
+      : [t("fs.other")];
+    await this.ui.dialog(t("fs.title"), steps, ["OK"]);
+    this.mode = was;
+    this.input.reset();
   }
 
   /** The account button: the link to carry on on another device, or switch account. */

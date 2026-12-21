@@ -39,6 +39,9 @@ export class Stage {
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
+    // iPhones report the new size a moment after turning, and when Safari's bars show or hide.
+    window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 300));
+    window.visualViewport?.addEventListener("resize", () => this.resize());
   }
 
   /** Background colour and fog for the current place. */

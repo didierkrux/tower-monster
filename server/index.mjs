@@ -19,7 +19,7 @@ const PORT = Number(process.env.PORT ?? 8787);
 const DEV = process.argv.includes("--dev");
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".png": "image/png", ".txt": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".jpg": "image/jpeg", ".png": "image/png", ".txt": "text/plain; charset=utf-8",
 };
 
 const versionFile = () => {

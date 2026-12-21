@@ -1,0 +1,15 @@
+{
+  "name": "Tower Monster",
+  "short_name": "Tower Monster",
+  "description": "Tombe du ciel, entre dans la Tour et bats les monstres avec tes amis !",
+  "start_url": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#8fd0ff",
+  "theme_color": "#8fd0ff",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

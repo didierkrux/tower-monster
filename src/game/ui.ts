@@ -1,6 +1,6 @@
 // All the HTML on top of the 3D view, in French or English.
 import { getLang, Lang, setLang, t } from "./i18n";
-import { createAccount, deleteAccount, lastAccountId, listAccounts, peekFloor } from "./save";
+import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor } from "./save";
 import { levelInWorld, worldOf } from "./catalog";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -333,6 +333,8 @@ export class Ui {
       }).join("")}</div>` : ""}
       <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" />
         <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
+      <form class="acc-link"><input placeholder="${esc(t("acc.paste"))}" autocomplete="off" />
+        <button type="submit">${esc(t("acc.pasteBtn"))}</button></form>
       <div class="acc-error">${esc(this.accountError)}</div>
     </div>`;
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
@@ -343,7 +345,22 @@ export class Ui {
         this.drawAccounts();
       }
     }));
-    const form = el.querySelector<HTMLFormElement>("form")!;
+    // An account link (or just its code), e.g. pasted into the iPhone home-screen app.
+    const linkForm = el.querySelector<HTMLFormElement>("form.acc-link")!;
+    linkForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const raw = linkForm.querySelector("input")!.value.trim();
+      const token = (raw.match(/account=([a-z0-9]+)/)?.[1] ?? raw).toLowerCase();
+      const id = await importAccount(token);
+      if (!id) {
+        this.accountError = t("acc.linkBad");
+        this.drawAccounts();
+        return;
+      }
+      this.accountError = "";
+      this.accountPick?.(id);
+    };
+    const form = el.querySelector<HTMLFormElement>("form.acc-new")!;
     form.onsubmit = (e) => {
       e.preventDefault();
       const made = createAccount(form.querySelector("input")!.value);

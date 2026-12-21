@@ -307,6 +307,29 @@ const STRINGS = {
   "levels.next": { fr: "À battre", en: "To beat" },
   "levels.boss": { fr: "Gardien", en: "Guardian" },
   "prompt.chooseLevel": { fr: "Choisir un niveau", en: "Pick a level" },
+  "fs.title": { fr: "Plein écran", en: "Full screen" },
+  "fs.ios1": {
+    fr: "Sur iPhone, Safari ne laisse pas les jeux se mettre en plein écran. Mais tu peux installer Tower Monster comme une appli, et là il est en plein écran :",
+    en: "On iPhone, Safari doesn't let games go full screen. But you can install Tower Monster like an app, and then it is full screen:",
+  },
+  "fs.ios2": {
+    fr: "1. Appuie sur le bouton Partager de Safari (le carré avec une flèche vers le haut ⬆), puis sur « Sur l'écran d'accueil » et « Ajouter ».",
+    en: "1. Tap Safari's Share button (the square with an arrow pointing up ⬆), then \"Add to Home Screen\" and \"Add\".",
+  },
+  "fs.ios3": {
+    fr: "2. Ouvre Tower Monster depuis ton écran d'accueil : il s'affiche en plein écran, sans les barres de Safari.",
+    en: "2. Open Tower Monster from your home screen: it fills the screen, without Safari's bars.",
+  },
+  "fs.iosAccount": {
+    fr: "Pour retrouver ta partie dans l'appli, copie d'abord le lien de ton compte (bouton 👤), puis colle-le sur l'écran de départ de l'appli.",
+    en: "To find your game in the app, first copy your account link (👤 button), then paste it on the app's start screen.",
+  },
+  "fs.other": {
+    fr: "Ce navigateur ne permet pas le plein écran. Essaie avec Chrome, Firefox ou Safari, ou ajoute le jeu à ton écran d'accueil.",
+    en: "This browser doesn't allow full screen. Try Chrome, Firefox or Safari, or add the game to your home screen.",
+  },
+  "acc.paste": { fr: "Tu as un lien de compte ? Colle-le ici", en: "Got an account link? Paste it here" },
+  "acc.pasteBtn": { fr: "Ouvrir", en: "Open" },
   "view.label": { fr: "Vue : {v}", en: "View: {v}" },
   "view.classic": { fr: "Classique", en: "Classic" },
   "view.behind": { fr: "Derrière", en: "Behind" },

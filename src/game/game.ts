@@ -1,8 +1,8 @@
-import { MathUtils, Mesh, Object3D, Timer, Vector3 } from "three";
+import { MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, SKINS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
+  CUSTOM_SKIN_PRICE, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
@@ -21,9 +21,9 @@ import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
-import { accountCode, Card, Ui } from "./ui";
+import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { getScores, putScore, scoreId } from "./cloud";
+import { getMyScore, getScores, putScore, scoreId } from "./cloud";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
 import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
@@ -32,7 +32,7 @@ import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
 /** Each view: distance from the player and how steeply the camera looks down (radians). */
 const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number] }> = {
   classic: { village: [15.4, 0.62], tower: [14.2, 0.88] },
-  behind: { village: [6.5, 0.36], tower: [6, 0.4] },
+  behind: { village: [8, 0.38], tower: [7, 0.42] },
   first: { village: [0, 0], tower: [0, 0] }, // the camera is in the head; see updateCamera
   top: { village: [20, 1.4], tower: [19, 1.4] },
   far: { village: [28, 0.66], tower: [24, 0.9] },
@@ -46,13 +46,14 @@ const DEFAULT_TOKEN = SKINS[0].token;
 
 export type View = "classic" | "behind" | "first" | "top" | "far";
 const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
-const VIEW_KEY = "tower-monster-view";
+/** v2: everyone starts once in the view from behind (the new default), then their choice is kept. */
+const VIEW_KEY = "tower-monster-view-v2";
 function loadView(): View {
   try {
     const v = localStorage.getItem(VIEW_KEY) as View | null;
-    return v && VIEWS.includes(v) ? v : "classic";
+    return v && VIEWS.includes(v) ? v : "behind";
   } catch {
-    return "classic";
+    return "behind";
   }
 }
 
@@ -68,6 +69,8 @@ interface Projectile {
   hit: Set<Monster>;
   /** a teammate's monster's shot, shown here but harmless */
   visual?: boolean;
+  /** share of the damage that heals the player (Life drain) */
+  lifesteal?: number;
 }
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
@@ -123,6 +126,17 @@ export class Game {
     this.stage.renderer.setAnimationLoop((t) => this.tick(t));
     this.ui.applyLanguage();
     this.ui.onViewButton(() => this.cycleView());
+    this.ui.onMenu(() => {
+      if (this.mode !== "play") return false;
+      this.mode = "busy";
+      this.input.reset();
+      this.ui.setViewLabel(t(`view.${this.view}`));
+      return true;
+    }, () => {
+      this.mode = "play";
+      this.input.reset();
+    });
+    this.ui.onHelpButton(() => void this.showHelp());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     this.ui.onAccountButton(() => void this.switchAccount());
     this.mp = new Multiplayer(this);
@@ -137,7 +151,7 @@ export class Game {
     new TouchControls(this.input);
     this.ui.onPromptTap(() => this.input.tap("KeyE"));
     // Tapping the weapon opens the bag (to switch weapons); other slots act like their key.
-    this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`)));
+    this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : key === "K" ? this.nextSpell() : this.input.tap(`Key${key}`)));
     this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
     this.ui.onFullscreenButton(() => void this.fullscreen());
@@ -164,7 +178,7 @@ export class Game {
   }
 
   get maxHp(): number {
-    return 100 + 20 * this.save.hearts;
+    return 100 + 20 * Math.min(this.save.hearts, MAX_HEARTS);
   }
 
   // ---- Start ---------------------------------------------------------------
@@ -192,11 +206,11 @@ export class Game {
     }
     useAccount(id);
     void uploadNow(); // keep the account findable from other devices (older accounts were never online)
-    void this.publishScore();
     this.save = loadSave();
     const refund = lastRefund; // coins given back for weapon levels above the new maximum
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
+    void this.publishScore(); // only now: the game and the nickname are loaded
     this.ui.setPlayerName(this.playerName);
     this.teamTarget = this.save.floor;
     this.mp.start(this.playerName);
@@ -222,6 +236,7 @@ export class Game {
     this.player.dropFrom(FALL_HEIGHT);
     this.camLook.copy(this.player.position);
     this.ui.showHud(true);
+    this.mouseHintUntil = performance.now() + 12000;
     this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
@@ -284,6 +299,32 @@ export class Game {
   }
 
   private pendingRefund = 0;
+  private mouseKnown = (() => {
+    try {
+      return localStorage.getItem("tower-monster-mouse-ok") === "1";
+    } catch {
+      return false;
+    }
+  })();
+  private mouseHintUntil = 0;
+
+  private async showHelp(): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t("help")}</div>`);
+    this.mode = "play";
+    this.input.reset();
+  }
+
+  /** Tapping the spell slot: the next spell you own. */
+  private nextSpell(): void {
+    const list = this.save.spellSlots;
+    if (list.length < 2) return;
+    this.save.spell = list[(list.indexOf(this.save.spell) + 1) % list.length];
+    const sp = SPELLS.find((x) => x.id === this.save.spell);
+    if (sp) this.effects.text(this.player.position.clone().setY(this.player.position.y + 2.3), tr(sp.name), "mana");
+  }
 
   private landed(): void {
     if (this.pendingRefund) {
@@ -314,6 +355,7 @@ export class Game {
     this.monsters = [];
     for (const p of this.projectiles) p.mesh.removeFromParent();
     this.projectiles = [];
+    this.meteors = [];
     this.effects.clear();
     this.ui.setBoss(null);
   }
@@ -661,7 +703,7 @@ export class Game {
       return;
     }
     if (spell.kind === "heal" && this.player.hp >= this.maxHp) return;
-    const target = spell.kind === "projectile" ? this.nearestMonster(16) : null;
+    const target = spell.kind === "projectile" || spell.kind === "meteor" ? this.nearestMonster(spell.kind === "meteor" ? 20 : 16) : null;
     if (!this.player.startCast()) return;
     if (target) this.player.face(target.position);
     this.player.mana -= spell.mana;
@@ -674,19 +716,51 @@ export class Game {
     const me = this.player.position;
     switch (spell.kind) {
       case "projectile": {
-        const fwd = this.player.forward();
-        this.shoot(me.clone().addScaledVector(fwd, 0.7).setY(1.1), fwd.multiplyScalar(spell.speed!), spellDamage(spell, level), true, spell);
+        // One or several (fanned out), from chest height.
+        const n = spell.count ?? 1, spread = spell.spread ?? 0;
+        for (let i = 0; i < n; i++) {
+          const a = n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0;
+          const dir = this.player.forward().applyAxisAngle(new Vector3(0, 1, 0), a);
+          this.shoot(me.clone().addScaledVector(dir, 0.7).setY(1.1), dir.multiplyScalar(spell.speed!), spellDamage(spell, level), true, spell);
+        }
         break;
       }
       case "nova":
         this.effects.ring(me, spell.color, spell.radius!, 0.5);
-        this.effects.burst(me.clone().setY(1), spell.color, 30, 7, 0.14, true);
+        this.effects.burst(me.clone().setY(1), spell.color, 30, spell.push ? 10 : 7, 0.14, true);
         for (const m of this.monsters) {
           if (m.alive && m.position.distanceTo(me) - m.radius < spell.radius!) {
-            this.damageMonster(m, spellDamage(spell, level), me, 4, 0, spell.color);
+            this.damageMonster(m, spellDamage(spell, level), me, spell.push ?? 4, 0, spell.color);
           }
         }
         break;
+      case "shield":
+        this.shieldFor = (spell.duration ?? 5) * spellPower(level) ** 0.5;
+        this.shieldBlock = spell.block ?? 0.7;
+        this.effects.ring(me, spell.color, 2, 0.5);
+        break;
+      case "blink": {
+        // Leap ahead (walls and houses stop you), with a puff at both ends.
+        const from = me.clone();
+        this.effects.burst(from.clone().setY(1), spell.color, 18, 3, 0.12, true);
+        me.addScaledVector(this.player.forward(), (spell.distance ?? 6) * (0.85 + 0.15 * level));
+        resolve(me, 0.4, this.area!.colliders, this.area!.bound);
+        this.effects.burst(me.clone().setY(1), spell.color, 18, 3, 0.12, true);
+        this.effects.ring(me, spell.color, 1.6, 0.4);
+        this.camLook.copy(me).setY(me.y + 1);
+        break;
+      }
+      case "meteor": {
+        const target = this.nearestMonster(20);
+        const at = target ? target.position.clone() : me.clone().addScaledVector(this.player.forward(), 7);
+        for (let i = 0; i < (spell.count ?? 6); i++) {
+          const a = Math.random() * Math.PI * 2, r = i === 0 ? 0 : 0.8 + Math.random() * 2.4;
+          const spot = at.clone().add(new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+          const mesh = box(this.area!.group, 0.7, 0.7, 0.7, spell.color, spot.x + 3, 16 + i * 1.2, spot.z - 2, { emissive: spell.color, glow: 2.2, shadow: false });
+          this.meteors.push({ mesh, spot, damage: spellDamage(spell, level), radius: spell.radius ?? 1.8, color: spell.color });
+        }
+        break;
+      }
       case "heal": {
         const heal = Math.round(spell.heal! * spellPower(level));
         this.player.hp = Math.min(this.maxHp, this.player.hp + heal);
@@ -711,7 +785,7 @@ export class Game {
     }
     this.projectiles.push({
       mesh, vel, damage, fromPlayer, color: c,
-      pierce: !!spell?.pierce, slow: spell?.slow ?? 0, life: 2, hit: new Set(), visual,
+      pierce: !!spell?.pierce, slow: spell?.slow ?? 0, life: 2, hit: new Set(), visual, lifesteal: spell?.lifesteal,
     });
   }
 
@@ -732,6 +806,7 @@ export class Game {
           if (Math.hypot(pos.x - m.position.x, pos.z - m.position.z) < m.radius + 0.35) {
             p.hit.add(m);
             this.damageMonster(m, p.damage, pos.clone().sub(p.vel), 1.5, p.slow, p.color);
+            if (p.lifesteal) this.healPlayer(Math.round(p.damage * p.lifesteal));
             if (!p.pierce) {
               done = true;
               break;
@@ -766,10 +841,62 @@ export class Game {
     });
   }
 
-  /** Damage after the armour the player wears. */
+  /** Damage after the armour the player wears, and the magic shield if it's up. */
   private armored(dmg: number): number {
     const cut = GEAR.filter((g) => g.armor && this.save.gear.includes(g.id)).reduce((a, g) => a + g.armor!, 0);
-    return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));
+    const shield = this.shieldFor > 0 ? 1 - this.shieldBlock : 1;
+    return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut)) * shield));
+  }
+
+  private healPlayer(n: number): void {
+    if (n <= 0 || this.player.dead) return;
+    this.player.hp = Math.min(this.maxHp, this.player.hp + n);
+    this.effects.text(this.player.position.clone().setY(this.player.position.y + 2.4), `+${n}`, "heal");
+  }
+
+  // ---- Lasting spell effects: the magic shield's bubble, falling meteors ----------------------------
+
+  private shieldFor = 0;
+  private shieldBlock = 0.7;
+  private bubble: Mesh | null = null;
+  private meteors: { mesh: Mesh; spot: Vector3; damage: number; radius: number; color: number }[] = [];
+
+  private updateSpellEffects(dt: number): void {
+    const p = this.player;
+    this.shieldFor = Math.max(0, this.shieldFor - dt);
+    if (this.shieldFor > 0 && !p.dead) {
+      if (!this.bubble) {
+        this.bubble = new Mesh(new SphereGeometry(1.15, 20, 14), new MeshBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0.25, depthWrite: false }));
+        this.stage.scene.add(this.bubble);
+      }
+      this.bubble.position.copy(p.position).setY(p.position.y + 0.95);
+      // Blink in the last second, so you know it's about to go.
+      (this.bubble.material as MeshBasicMaterial).opacity = this.shieldFor < 1 ? 0.12 + 0.13 * Math.abs(Math.sin(this.shieldFor * 12)) : 0.25;
+      this.bubble.rotation.y += dt;
+    } else if (this.bubble) {
+      this.bubble.removeFromParent();
+      this.bubble.geometry.dispose();
+      (this.bubble.material as MeshBasicMaterial).dispose();
+      this.bubble = null;
+    }
+    this.meteors = this.meteors.filter((m) => {
+      // Fall diagonally onto the spot.
+      const to = m.spot.clone().sub(m.mesh.position);
+      const step = 24 * dt;
+      if (to.length() > step) {
+        m.mesh.position.addScaledVector(to.normalize(), step);
+        m.mesh.rotation.x += dt * 6;
+        if (Math.random() < 0.5) this.effects.burst(m.mesh.position, 0x5a5a5a, 1, 0.5, 0.15);
+        return true;
+      }
+      m.mesh.removeFromParent();
+      this.effects.ring(m.spot, m.color, m.radius * 1.6, 0.4);
+      this.effects.burst(m.spot.clone().setY(0.5), m.color, 14, 5, 0.14, true);
+      for (const mon of this.monsters) {
+        if (mon.alive && mon.position.distanceTo(m.spot) - mon.radius < m.radius) this.damageMonster(mon, m.damage, m.spot, 3, 0, m.color);
+      }
+      return false;
+    });
   }
 
   private bombs: { mesh: Object3D; vel: Vector3; fuse: number }[] = [];
@@ -922,7 +1049,9 @@ export class Game {
           }
           const stats = sp.kind === "heal"
             ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
-            : [t("stat.damage", { n: spellDamage(sp, level ?? 1) })];
+            : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
+            : sp.kind === "blink" ? [t("stat.blink", { n: sp.distance ?? 6 })]
+            : [t("stat.damage", { n: spellDamage(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
@@ -932,13 +1061,14 @@ export class Game {
         }) };
       case "heal":
         return { title: t("heal.title"), sub: t("heal.sub"), cards: () => ITEMS.map((it): Card => {
-          const price = it.id === "heart" ? it.price * (1 + s.hearts) : it.price;
+          const price = it.id === "heart" ? heartPrice(s.hearts) : it.price;
+          const full = it.id === "heart" && s.hearts >= MAX_HEARTS;
           const have = it.id === "hp-potion" ? s.potions.hp : it.id === "mana-potion" ? s.potions.mana : s.hearts;
           return {
             title: tr(it.name), desc: tr(it.desc),
             icon: it.id === "hp-potion" ? "#ff5a5a" : it.id === "mana-potion" ? "#5a8aff" : "#ff4f8a",
             badge: it.id === "heart" ? t("shop.maxHp", { n: this.maxHp }) : t("shop.have", { n: have }),
-            actions: [{ label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
+            actions: [full ? { label: t("shop.hpFull"), disabled: true, onClick: () => {} } : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
               if (!this.spend(price)) return;
               if (it.id === "hp-potion") s.potions.hp++;
               else if (it.id === "mana-potion") s.potions.mana++;
@@ -1064,8 +1194,14 @@ export class Game {
   /** Put this account's best level on the shared leaderboard. */
   private async publishScore(): Promise<void> {
     const acc = currentAccount();
-    if (acc?.token) await putScore(acc.token, this.playerName, Math.max(this.save.bestFloor, this.save.floor));
+    if (!acc?.token || !this.playerName) return; // never publish a nameless line
+    const best = Math.max(this.save.bestFloor, this.save.floor);
+    // A device with an older game must not lower what another device already reached.
+    const online = await getMyScore(acc.token);
+    if (online && online.floor >= best && online.name === this.playerName) return;
+    await putScore(acc.token, this.playerName, Math.max(best, online?.floor ?? 1));
   }
+
 
   /** The strongest players, with the level each has reached. */
   async showLeaderboard(): Promise<void> {
@@ -1171,7 +1307,7 @@ export class Game {
         if (input.isDown("KeyJ") || input.isMouseDown(0)) this.tryAttack();
         if (input.wasPressed("KeyK") || input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
         if (input.wasPressed("Space")) this.player.jump();
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < SPELL_KEYS; i++) {
           if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
         if (input.wasPressed("KeyB")) this.throwBomb();
@@ -1212,7 +1348,17 @@ export class Game {
         if (!inPortal) this.portalArmed = true;
       }
       this.ui.prompt(near?.label ?? null, !near?.auto);
-      this.ui.mouseHint(playing && !input.locked && !document.body.classList.contains("touch"));
+      // The mouse hint: only for a few seconds, and only until the mouse has been used once.
+      if (input.locked && !this.mouseKnown) {
+        this.mouseKnown = true;
+        try {
+          localStorage.setItem("tower-monster-mouse-ok", "1");
+        } catch {
+          /* ignore */
+        }
+      }
+      this.ui.mouseHint(playing && !this.mouseKnown && performance.now() < this.mouseHintUntil && !document.body.classList.contains("touch"));
+      if (playing && input.wasPressed("KeyM")) document.getElementById("btn-menu")?.click();
       document.body.classList.toggle("playing", playing && !p.dead);
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
@@ -1236,6 +1382,7 @@ export class Game {
       });
       this.updateProjectiles(dt);
       this.updateBombs(dt);
+      this.updateSpellEffects(dt);
       this.mp.update(dt);
 
       if (p.dead && this.mode === "play") {
@@ -1269,24 +1416,24 @@ export class Game {
     } else if (area.kind === "lobby") {
       this.ui.setLocation(area.name, t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {
-      this.ui.setLocation(area.name, t("village.goal"));
+      this.ui.setLocation(area.name, ""); // the village needs no explanation
     }
     const boss = this.monsters.find((m) => m.boss && m.alive);
     this.ui.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0);
     const w = WEAPONS.find((x) => x.id === s.weapon)!;
-    this.ui.setSlots([
-      { key: "J", label: `${tr(w.name)} ${s.weapons[w.id]}`, color: hex(w.color) },
-      ...[0, 1, 2, 3, 4].map((i) => {
-        const sp = SPELLS.find((x) => x.id === s.spellSlots[i]);
-        return sp
-          ? { key: String(i + 1), label: tr(sp.name), color: hex(sp.color), selected: s.spell === sp.id,
-              cooldown: (this.cooldowns[sp.id] ?? 0) / sp.cooldown }
-          : { key: String(i + 1), label: "", color: "#555", empty: true };
-      }),
-      { key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp },
-      { key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana },
-      { key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs },
-    ]);
+    // A short bar: the weapon, the spell in hand, and only the items you have.
+    const sp = SPELLS.find((x) => x.id === s.spell);
+    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id]}`, color: hex(w.color) }];
+    if (sp) {
+      const n = s.spellSlots.length;
+      slots.push({ key: "K", label: n > 1 ? `${tr(sp.name)} ⇄` : tr(sp.name), color: hex(sp.color), selected: true,
+        cooldown: (this.cooldowns[sp.id] ?? 0) / sp.cooldown });
+    }
+    if (s.potions.hp) slots.push({ key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp });
+    if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana });
+    if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs });
+    this.ui.setSlots(slots);
+    document.body.classList.toggle("has-bombs", s.bombs > 0);
   }
 
   cycleView(): void {
@@ -1302,6 +1449,7 @@ export class Game {
       /* no storage */
     }
     this.ui.toast(t("view.label", { v: t(`view.${this.view}`) }), "", 1.2);
+    this.ui.setViewLabel(t(`view.${this.view}`));
   }
 
   private setFov(fov: number): void {

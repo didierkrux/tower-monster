@@ -92,6 +92,7 @@ export interface Score {
 
 /** Publish this account's best. Cheap to repeat: relays keep only the latest per account. */
 export async function putScore(token: string, name: string, floor: number): Promise<void> {
+  if (!name.trim()) return;
   try {
     const { sk } = await keysFor(token);
     const event = finalizeEvent({
@@ -126,6 +127,19 @@ export async function getScores(limit = 20): Promise<Score[]> {
     return [...latest.values()].map((v) => v.s).sort((a, b) => b.floor - a.floor || a.name.localeCompare(b.name)).slice(0, limit);
   } catch {
     return [];
+  }
+}
+
+/** What the leaderboard has for this account (its newest line), or null. */
+export async function getMyScore(token: string): Promise<Score | null> {
+  try {
+    const { pk } = await keysFor(token);
+    const events = await getPool().querySync(RELAYS, { kinds: [KIND], authors: [pk], "#d": [SCORE_TAG] }, { maxWait: 4000 });
+    events.sort((a, b) => b.created_at - a.created_at);
+    const c = events[0] ? (JSON.parse(events[0].content) as { n?: unknown; f?: unknown }) : null;
+    return c ? { name: String(c.n ?? ""), floor: Math.floor(Number(c.f)) || 1, id: pk } : null;
+  } catch {
+    return null;
   }
 }
 

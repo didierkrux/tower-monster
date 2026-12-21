@@ -152,6 +152,42 @@ export class Ui {
     $("#btn-account").textContent = `👤 ${name}`;
   }
 
+  setViewLabel(name: string): void {
+    $("#btn-view").textContent = `🎥 ${name}`;
+  }
+
+  /** The ☰ menu: opening it calls `onOpen`; any button inside closes it first (then does its job). */
+  onMenu(onOpen: () => boolean, onClose: () => void): void {
+    const menu = $("#menu");
+    const close = () => {
+      if (menu.classList.contains("hidden")) return;
+      menu.classList.add("hidden");
+      this.panelOpen = false;
+      onClose();
+    };
+    const btn = $("#btn-menu");
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.onclick = () => {
+      if (!onOpen()) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.panelOpen = true;
+      menu.classList.remove("hidden");
+    };
+    // Capture: close the menu before the button's own action runs.
+    menu.addEventListener("click", (e) => {
+      if (e.target === menu || (e.target as HTMLElement).closest("button")) close();
+    }, true);
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Escape" && !menu.classList.contains("hidden")) close();
+    });
+    this.closeMenu = close;
+  }
+  closeMenu: () => void = () => {};
+
+  onHelpButton(f: () => void): void {
+    $("#btn-help").onclick = f;
+  }
+
   onViewButton(f: () => void): void {
     $("#btn-view").onclick = f;
   }
@@ -164,8 +200,7 @@ export class Ui {
       el.innerHTML = t(el.dataset.i18n as Parameters<typeof t>[0]);
     });
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
-    $("#btn-lang").textContent = lang === "fr" ? "FR · en" : "EN · fr";
-    $("#btn-view").textContent = t("view.button");
+    $("#btn-lang").textContent = lang === "fr" ? "🌐 English" : "🌐 Français";
     $("#version").textContent = t("version", { v: __APP_VERSION__ });
     if (this.accountPick) this.drawAccounts();
   }

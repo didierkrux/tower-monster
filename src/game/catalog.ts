@@ -66,7 +66,7 @@ export const WEAPONS: WeaponDef[] = [
     damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
 ];
 
-export type SpellKind = "projectile" | "nova" | "heal";
+export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor";
 
 export interface SpellDef {
   id: string;
@@ -87,6 +87,18 @@ export interface SpellDef {
   /** nova radius / heal amount */
   radius?: number;
   heal?: number;
+  /** projectiles: how many, fanned out over `spread` radians */
+  count?: number;
+  spread?: number;
+  /** projectiles: share of the damage that heals you */
+  lifesteal?: number;
+  /** nova: how hard monsters are blown away */
+  push?: number;
+  /** shield: seconds, and the share of damage it stops */
+  duration?: number;
+  block?: number;
+  /** blink: metres jumped forward */
+  distance?: number;
 }
 
 export const SPELLS: SpellDef[] = [
@@ -100,7 +112,22 @@ export const SPELLS: SpellDef[] = [
     kind: "projectile", mana: 20, cooldown: 0.8, damage: 32, color: 0xfff27a, speed: 34, pierce: true },
   { id: "storm", name: { fr: "Tempête", en: "Storm" }, desc: { fr: "Une explosion autour de toi.", en: "An explosion all around you." }, price: 600,
     kind: "nova", mana: 35, cooldown: 4, damage: 45, color: 0xc77dff, radius: 5 },
+  { id: "blink", name: { fr: "Téléportation", en: "Blink" }, desc: { fr: "Un bond de 6 mètres droit devant, pour échapper aux monstres.", en: "A 6-metre leap straight ahead, to get away from monsters." }, price: 180,
+    kind: "blink", mana: 15, cooldown: 2.5, damage: 0, color: 0x7affff, distance: 6 },
+  { id: "triple", name: { fr: "Triple feu", en: "Triple fire" }, desc: { fr: "Trois boules de feu en éventail.", en: "Three fireballs in a fan." }, price: 260,
+    kind: "projectile", mana: 22, cooldown: 0.9, damage: 18, color: 0xff4a1a, speed: 16, count: 3, spread: 0.5 },
+  { id: "shield", name: { fr: "Bouclier magique", en: "Magic shield" }, desc: { fr: "Une bulle qui arrête 70 % des dégâts pendant 5 secondes.", en: "A bubble that stops 70% of damage for 5 seconds." }, price: 300,
+    kind: "shield", mana: 30, cooldown: 12, damage: 0, color: 0x5ab0ff, duration: 5, block: 0.7 },
+  { id: "tornado", name: { fr: "Tornade", en: "Tornado" }, desc: { fr: "Souffle tous les monstres autour de toi, très loin.", en: "Blows every monster around you far away." }, price: 380,
+    kind: "nova", mana: 28, cooldown: 3.5, damage: 15, color: 0xd8f0ff, radius: 6, push: 14 },
+  { id: "drain", name: { fr: "Vol de vie", en: "Life drain" }, desc: { fr: "Un rayon qui te soigne de la moitié des dégâts qu'il fait.", en: "A bolt that heals you for half the damage it deals." }, price: 450,
+    kind: "projectile", mana: 18, cooldown: 0.8, damage: 26, color: 0xff3a7a, speed: 20, lifesteal: 0.5 },
+  { id: "meteor", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
+    kind: "meteor", mana: 40, cooldown: 5, damage: 40, color: 0xff8a2a, radius: 1.8, count: 6 },
 ];
+
+/** How many spells can be on number keys (1-9); the rest stay in the bag. */
+export const SPELL_KEYS = 9;
 
 export interface ItemDef {
   id: "hp-potion" | "mana-potion" | "heart";
@@ -112,7 +139,7 @@ export interface ItemDef {
 export const ITEMS: ItemDef[] = [
   { id: "hp-potion", name: { fr: "Potion de vie", en: "Health potion" }, desc: { fr: "Rend 50 points de vie. Touche R.", en: "Restores 50 health. Key R." }, price: 20 },
   { id: "mana-potion", name: { fr: "Potion de mana", en: "Mana potion" }, desc: { fr: "Rend 40 points de mana. Touche T.", en: "Restores 40 mana. Key T." }, price: 15 },
-  { id: "heart", name: { fr: "Cœur de géant", en: "Giant's heart" }, desc: { fr: "+20 points de vie maximum, pour toujours.", en: "+20 max health, forever." }, price: 120 },
+  { id: "heart", name: { fr: "Cœur de géant", en: "Giant's heart" }, desc: { fr: "+20 points de vie maximum, pour toujours (jusqu'à 200).", en: "+20 max health, forever (up to 200)." }, price: 120 },
 ];
 
 export type GearId = "vest" | "helmet" | "shield" | "bomb" | "boots" | "clover";
@@ -148,6 +175,10 @@ export const GEAR: GearDef[] = [
     name: { fr: "Trèfle porte-bonheur", en: "Lucky clover" },
     desc: { fr: "Les monstres te donnent 50 % de pièces en plus.", en: "Monsters give you 50% more coins." } },
 ];
+
+/** Giant's hearts: +20 max health each, up to 5 (200 health in all). */
+export const MAX_HEARTS = 5;
+export const heartPrice = (owned: number) => 120 * (1 + owned);
 
 /** Meebits the player can wear. The first one is free. */
 export const SKINS: { token: number; price: number }[] = [

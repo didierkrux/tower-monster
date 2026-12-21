@@ -78,6 +78,15 @@ function bigSlots(): Slot[] {
   return out;
 }
 
+/** A bigger shop's stands: two columns on each side, three rows, the middle left clear. */
+function gridSlots(): Slot[] {
+  const out: Slot[] = [];
+  for (const x of [-(W / 2 - 1.6), -(W / 2 - 5.4), W / 2 - 5.4, W / 2 - 1.6]) {
+    for (const z of [2.2, -0.6, -3.4]) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
+  }
+  return out;
+}
+
 const GOLD = 0xffb81c, GOLD_DARK = 0xc98a00, VELVET = 0x5a1a2a;
 
 /** A gold pedestal with red velvet and a glowing ring on the floor. Returns its height. */
@@ -96,9 +105,9 @@ function goldStand(group: Group, x: number, z: number): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [30, 21] : [14, 11];
+  [W, D] = kind === "armory" ? [30, 21] : kind === "magic" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
-  const slots = kind === "armory" ? bigSlots() : SLOTS;
+  const slots = kind === "armory" ? bigSlots() : kind === "magic" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   const theme = THEMES[kind];
@@ -202,9 +211,9 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
     colliders.push({ kind: "circle", x, z, r: 0.75 });
     const name = itemName(kind, i);
     const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
-    const face = kind === "armory" ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
+    const face = kind === "armory" || kind === "magic" ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
     // Middle rows: label faces the door; the armory's aisles: the side you buy from.
-    const inner = kind !== "armory" && Math.abs(x) < W / 2 - 2;
+    const inner = kind !== "armory" && kind !== "magic" && Math.abs(x) < W / 2 - 2;
     tag.position.set(x + (inner ? 0 : face * 0.58), ped * 0.55, z + (inner ? 0.58 : 0));
     tag.rotation.y = inner ? 0 : face * Math.PI / 2;
     tag.scale.setScalar(0.5);
@@ -366,8 +375,9 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
           box(group, 0.18, 0.45, 0.35, [0xa8402e, 0x2f6ad8, 0x3a7a4a, 0xffc93a][(k + y) % 4], x - 0.45 + k * 0.22, 0.45 + y * 0.7, back + 0.05, { shadow: false });
         }
       }
-      box(group, 1.1, 0.7, 1.1, 0x2a2a2a, -4.8, 0.35, -4.2);
-      box(group, 0.9, 0.1, 0.9, 0x6dff8a, -4.8, 0.72, -4.2, { emissive: 0x3aff6a, glow: 1.2, shadow: false });
+      // The cauldron, in the back corner, clear of the spell stands.
+      box(group, 1.1, 0.7, 1.1, 0x2a2a2a, -W / 2 + 1.6, 0.35, back + 1.4);
+      box(group, 0.9, 0.1, 0.9, 0x6dff8a, -W / 2 + 1.6, 0.72, back + 1.4, { emissive: 0x3aff6a, glow: 1.2, shadow: false });
       break;
     case "heal":
       for (const x of [-4.2, 4.2]) {

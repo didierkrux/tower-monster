@@ -42,12 +42,26 @@
       <div id="where"><div id="location"></div><div id="objective"></div></div>
       <div id="bossbar" class="hidden"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
       <div id="slots"></div>
-      <div id="help" data-i18n="help"></div>
-      <div id="top-buttons"><button id="btn-account"></button><button id="btn-bag" data-i18n="inv.button"></button><button id="btn-team" data-i18n="team.button"></button><button id="btn-lb" title="Classement / Leaderboard">🏆</button><button id="btn-zoom-in" title="Zoom +">＋</button><button id="btn-zoom-out" title="Zoom −">−</button><button id="btn-view"></button><button id="btn-full" title="Plein écran / Full screen">⛶</button><button id="btn-lang"></button></div>
+      <!-- Only two buttons on screen; everything else is in the menu. -->
+      <div id="top-buttons"><button id="btn-bag" title="I">🎒</button><button id="btn-menu" title="M">☰</button></div>
       <div id="prompt" class="hidden"></div>
       <div id="mouse-hint" class="hidden" data-i18n="mouse.hint"></div>
     </div>
 
+    <div id="menu" class="modal hidden"><div class="box">
+      <div class="menu-head"><h2 data-i18n="menu.title"></h2><button class="close">✕</button></div>
+      <div class="menu-grid">
+        <button id="btn-account"></button>
+        <button id="btn-team" data-i18n="team.button"></button>
+        <button id="btn-lb" data-i18n="menu.lb"></button>
+        <button id="btn-view"></button>
+        <button id="btn-zoom-in" data-i18n="menu.zoomIn"></button>
+        <button id="btn-zoom-out" data-i18n="menu.zoomOut"></button>
+        <button id="btn-full" data-i18n="menu.full"></button>
+        <button id="btn-lang"></button>
+        <button id="btn-help" data-i18n="menu.help"></button>
+      </div>
+    </div></div>
     <div id="toast" class="hidden"></div>
     <div id="update" class="hidden"></div>
     <div id="dialog" class="modal hidden"></div>

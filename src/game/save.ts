@@ -1,4 +1,4 @@
-import { SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
+import { heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
@@ -158,6 +158,9 @@ export function loadSave(id = current): SaveData {
     for (let l = SPELL_MAX_LEVEL; l < level; l++) lastRefund += sp ? upgradeCost(sp.price || 60, l) : 0;
     data.spells[sid] = SPELL_MAX_LEVEL;
   }
+  // Giant's hearts: at most 5 now (200 health). Pay back the ones above.
+  for (let h = MAX_HEARTS; h < data.hearts; h++) lastRefund += heartPrice(h);
+  data.hearts = Math.min(data.hearts, MAX_HEARTS);
   data.coins += lastRefund;
   return data;
 }

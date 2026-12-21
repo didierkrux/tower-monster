@@ -254,3 +254,28 @@ body.installed #btn-full { display: none; }
 #dialog table.lb td.lvl { text-align: right; opacity: 0.85; font-size: 13px; }
 #dialog table.lb tr.me td { background: rgb(255 210 63 / 0.18); }
 #dialog .box { max-height: 92vh; overflow-y: auto; }
+/* Many spells: smaller slots on phones so the bar fits */
+body.touch .slot { width: 46px; height: 42px; }
+body.touch .slot .name { font-size: 8px; }
+
+/* ---- Tidy HUD: two buttons, everything else in the menu ---------------- */
+#help { display: none !important; }
+#top-buttons button { font-size: 20px; padding: 6px 12px; min-width: 44px; }
+#menu .box { width: min(560px, 94vw); }
+#menu .menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#menu .menu-head h2 { margin: 0; }
+#menu .menu-head .close { padding: 6px 12px; }
+#menu .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#menu .menu-grid button { padding: 12px 10px; font-size: 15px; text-align: left; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
+#dialog .help-text { line-height: 1.9; font-size: 15px; }
+#objective:empty { display: none; }
+/* Phones: action bar at the bottom between the joystick and the buttons; bomb button only with bombs. */
+body.touch #slots { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); }
+body.touch .slot { width: 52px; height: 44px; }
+#touch .bomb { display: none; }
+body.has-bombs #touch .bomb { display: block; }
+@media (max-width: 900px), (max-height: 520px) {
+  #top-buttons button { font-size: 18px; padding: 4px 10px; }
+  #where { max-width: 40vw; }
+  #location { font-size: 14px; }
+}

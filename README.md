@@ -18,8 +18,9 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
   - Chaque arme s'améliore jusqu'au **niveau 3**, chaque sort jusqu'au **niveau 5** (+30 % par niveau).
   - **Armurerie** (15 armes, rangées par allée sur des socles en or) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
     marteau du Titan, chacun en version simple, en fer/acier et en cristal (qui brille).
-  - **Sorts** : boule de feu, givre, soin, éclair, tempête.
-  - **Soins** : potions de vie et de mana, cœur de géant.
+  - **Sorts** (11) : boule de feu, givre, soin, éclair, tempête, téléportation, triple feu, bouclier
+    magique, tornade, vol de vie, pluie de météores.
+  - **Soins** : potions de vie et de mana, cœur de géant (+20 de vie, jusqu'à 200).
   - **Équipement** : gilet de protection, casque et bouclier (portés pour de vrai, ils réduisent les
     dégâts), bombes, bottes de course, trèfle porte-bonheur.
   - **Skins** : d'autres Meebits à porter (on commence avec le Meebit #2000).
@@ -44,13 +45,14 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 | ZQSD / WASD, flèches | bouger (Maj : marcher) |
 | Espace / C | sauter (esquive les coups) / s'accroupir (esquive les sorts) |
 | J ou clic gauche | attaquer (avec l'arc : tirer) |
-| K, F ou clic droit | lancer le sort (1-5 pour choisir) |
+| K, F ou clic droit | lancer le sort (1-9 pour choisir, ou toucher la case du sort) |
 | R / T / B | potion de vie / de mana / bombe |
 | I (ou 🎒, ou toucher la case de l'arme) | inventaire : changer d'arme ou de sort, boire une potion |
 | E | acheter, parler, portail de l'accueil (portes et autres portails : automatiques) |
 | souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
 | molette, + / − | zoom, dans toutes les vues |
-| V | vue : Classique, Derrière, Première personne, Dessus, Loin |
+| V | vue : Derrière (par défaut), Classique, Première personne, Dessus, Loin |
+| M ou ☰ | menu : compte, équipe, classement, vue, zoom, plein écran, langue, commandes |
 
 **Téléphone et tablette** : joystick à gauche, glisser à droite pour tourner, pincer pour zoomer, boutons
 d'action à droite ; tout marche en même temps. Bouton ⛶ pour le plein écran.

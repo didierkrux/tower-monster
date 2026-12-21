@@ -18,6 +18,11 @@ export class MeebitAnimator {
   time = 0;
   /** true once a non-looping motion has reached its last frame (it then holds it) */
   finished = false;
+  /**
+   * Called every frame with the pose about to be shown; change it in place to layer
+   * procedural movement (an attack swing, arms out while falling) over the motion.
+   */
+  overlay: ((frame: Frame) => void) | null = null;
 
   private loop = true;
   private rate = 1;
@@ -26,6 +31,7 @@ export class MeebitAnimator {
   private from = copyFrame(ARMS_DOWN, identityFrame());
   private sampleBuf = identityFrame();
   private out = copyFrame(ARMS_DOWN, identityFrame());
+  private layered = identityFrame();
 
   constructor(private readonly rig: MeebitRig) {
     rig.apply(this.out);
@@ -50,7 +56,13 @@ export class MeebitAnimator {
     } else {
       copyFrame(target, this.out);
     }
-    this.rig.apply(this.out);
+    if (this.overlay) {
+      copyFrame(this.out, this.layered);
+      this.overlay(this.layered);
+      this.rig.apply(this.layered);
+    } else {
+      this.rig.apply(this.out);
+    }
     this.time += dt * this.rate;
   }
 

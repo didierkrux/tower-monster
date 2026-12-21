@@ -1,6 +1,18 @@
-# Meebits Game
+# Utopia
 
-Base project for a browser game starring Meebits: Vite + TypeScript + Three.js.
+Un jeu de combat dans une tour, avec des Meebits. Vite + TypeScript + Three.js, dans le navigateur.
+
+Ton Meebit tombe du ciel au milieu du village d'Utopia, devant une grande Tour. Autour, des maisons :
+**Armurerie** (armes et améliorations), **Sorts**, **Boutique** (potions, cœurs) et **Skins** (porter un autre
+Meebit). Dans la Tour, l'accueil explique les règles : chaque étage est rempli de monstres, il faut tous les
+battre pour monter. Tous les 5 niveaux, un Gardien garde la sortie vers un nouveau monde (Plaines, Cavernes,
+Volcan, Glacier, Néant), où les monstres sont plus forts. Chaque monstre rapporte des pièces à dépenser au
+village. On commence avec une épée en bois et une boule de feu. La partie est sauvegardée dans le navigateur.
+
+**Commandes** : ZQSD / WASD ou flèches pour bouger, Maj pour marcher, Espace ou clic gauche pour attaquer,
+F ou clic droit pour lancer le sort, 1-5 pour choisir le sort, H / J pour les potions, E pour interagir.
+
+## Meebits integration
 
 The Meebits integration ports [MeebCo/meebits-kit](https://github.com/MeebCo/meebits-kit)
 (commit `6de1277`) from Blender to the web:
@@ -17,12 +29,9 @@ The Meebits integration ports [MeebCo/meebits-kit](https://github.com/MeebCo/mee
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/?token=8506
+npm run dev        # http://localhost:5173
 npm run build      # typecheck + production build in dist/
 ```
-
-Controls in the demo scene: WASD / ZQSD (by physical key) or arrows to move, Shift to run,
-E to greet. The box in the top left loads any token from 1 to 20000.
 
 ### Where models come from
 
@@ -49,11 +58,15 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 ## Layout
 
 ```
-src/meebits/   the Meebits integration (engine-level, no game logic)
-src/game/      stage (renderer, lights, floor), input, player controller, game loop
-src/main.ts    boot + HUD
-public/motions Bailey's motions from meebits-kit
+src/meebits/      the Meebits integration (engine-level, no game logic)
+src/game/game.ts  the game: places, combat, levels, shops, saving
+src/game/         catalog (balance), player, monsters, village, tower, ui, effects, voxel helpers
+src/main.ts       boot
+public/motions    Bailey's motions from meebits-kit
 ```
+
+Balance (prices, damage, monsters per world) is all in `src/game/catalog.ts`. Monsters, buildings and
+weapons are original blocky models built in code; the only external art is the Meebits themselves.
 
 ## Rights
 

@@ -1,61 +1,257 @@
-import { MathUtils, Vector3 } from "three";
-import type { Meebit, Motion, MotionName } from "../meebits";
+import { MathUtils, Object3D, Quaternion, Vector3 } from "three";
+import { armsDownFrame, Frame, Meebit, MOTION_BONES, MotionBone, MotionName } from "../meebits";
+import type { WeaponDef } from "./catalog";
 import type { Input } from "./input";
+import { Collider, resolve } from "./physics";
+import { buildWeapon } from "./weapons";
 
-type State = "idle" | "walk" | "run" | "greet";
+const ARMS_DOWN = armsDownFrame();
+const idx = (b: MotionBone) => MOTION_BONES.indexOf(b);
+const RIGHT_ARM = [idx("upperarm_r"), idx("lowerarm_r"), idx("hand_r")];
+const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
+const X_AXIS = new Vector3(1, 0, 0);
+const _q = new Quaternion();
+const _t = new Quaternion();
 
-const CLIPS: Record<State, MotionName> = { idle: "idle1", walk: "walk1", run: "run1", greet: "greet1" };
+/** Turn an arm chain to `angle` about the Meebit's side-to-side axis (negative = forward/up), blended by `w`. */
+function swingArm(frame: Frame, chain: number[], angle: number, w: number): void {
+  _q.setFromAxisAngle(X_AXIS, angle);
+  for (const i of chain) frame.rot[i].slerp(_t.multiplyQuaternions(_q, ARMS_DOWN.rot[i]), w);
+}
 
-/**
- * A Meebit driven by the keyboard. Walks and runs are baked in place, so the Meebit
- * moves at the clip's own ground speed to keep its feet from sliding.
- */
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const GRAVITY = 22;
+export const PLAYER_RADIUS = 0.4;
+
+export interface PlayerHooks {
+  /** the moment the swing should land */
+  onSwing(): void;
+  /** the moment the spell leaves the hands */
+  onCast(): void;
+  onLand(): void;
+}
+
+/** The Meebit the player controls. Game rules (damage, mana costs) live in Game. */
 export class Player {
-  state: State | null = null;
-  private motion: Motion | null = null;
-  private readonly dir = new Vector3();
+  meebit!: Meebit;
+  readonly position = new Vector3();
+  yaw = 0;
+  hp = 100;
+  mana = 60;
+  maxMana = 60;
+  falling = false;
+  /** can't move or act (menus, transitions, dead) */
+  frozen = false;
+  dead = false;
 
-  constructor(readonly meebit: Meebit) {
-    this.setState("idle");
+  private vy = 0;
+  private motionName: MotionName | null = null;
+  private weaponMesh: Object3D | null = null;
+  private weapon!: WeaponDef;
+  private attackT = -1;
+  private attackDur = 0.45;
+  private swung = false;
+  private castT = -1;
+  private readonly castDur = 0.45;
+  private cast = false;
+  private hurtFor = 0;
+  private invulnFor = 0;
+  private knock = new Vector3();
+  private shake = 0;
+
+  constructor(meebit: Meebit, weapon: WeaponDef, private readonly hooks: PlayerHooks) {
+    this.setMeebit(meebit);
+    this.setWeapon(weapon);
   }
 
-  get position(): Vector3 {
-    return this.meebit.object.position;
+  get attacking(): boolean {
+    return this.attackT >= 0;
+  }
+  get casting(): boolean {
+    return this.castT >= 0;
+  }
+  get invulnerable(): boolean {
+    return this.invulnFor > 0;
+  }
+  /** for a camera shake, decays by itself */
+  get shakeAmount(): number {
+    return this.shake;
   }
 
-  private setState(next: State): void {
-    if (next === this.state) return;
-    this.state = next;
-    this.motion = null;
-    void this.meebit.play(CLIPS[next], { fade: 0.2 }).then((m) => {
-      if (this.state === next) this.motion = m;
-    });
+  forward(out = new Vector3()): Vector3 {
+    return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
   }
 
-  update(dt: number, input: Input): void {
-    const { x, z } = input.moveAxes();
-    const moving = x !== 0 || z !== 0;
+  /** Swap the Meebit (a new skin). Keeps position, weapon and stats. */
+  setMeebit(m: Meebit): void {
+    const old = this.meebit;
+    if (old) {
+      m.object.position.copy(old.object.position);
+      old.dispose();
+    }
+    this.meebit = m;
+    m.animator.overlay = (f) => this.overlay(f);
+    this.motionName = null;
+    if (this.weapon) this.setWeapon(this.weapon);
+  }
 
-    if (input.wasPressed("KeyE") && this.state !== "greet") this.setState("greet");
+  setWeapon(w: WeaponDef): void {
+    this.weapon = w;
+    this.weaponMesh?.removeFromParent();
+    this.weaponMesh = buildWeapon(w);
+    // In the T-pose the right hand points to -X; grip just past the wrist, blade facing forward.
+    this.meebit.rig.attach(this.weaponMesh, "hand_r", new Vector3(-0.08, -0.02, 0.02));
+  }
 
-    if (this.state === "greet") {
-      // A greeting plays once; moving interrupts it.
-      if (moving || (this.motion && this.meebit.animator.finished)) this.setState("idle");
+  /** Start falling from `height` above where the player stands. */
+  dropFrom(height: number): void {
+    this.position.y = height;
+    this.vy = -2;
+    this.falling = true;
+  }
+
+  place(at: Vector3, yaw: number): void {
+    this.position.copy(at);
+    this.yaw = yaw;
+    this.knock.set(0, 0, 0);
+    this.attackT = this.castT = -1;
+  }
+
+  attack(duration: number): boolean {
+    if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+    this.attackT = 0;
+    this.attackDur = duration;
+    this.swung = false;
+    return true;
+  }
+
+  startCast(): boolean {
+    if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+    this.castT = 0;
+    this.cast = false;
+    return true;
+  }
+
+  /** Face a point (auto-aim). */
+  face(target: Vector3): void {
+    this.yaw = Math.atan2(target.x - this.position.x, target.z - this.position.z);
+  }
+
+  hurt(damage: number, from: Vector3): boolean {
+    if (this.invulnFor > 0 || this.dead) return false;
+    this.hp -= damage;
+    this.hurtFor = 0.25;
+    this.invulnFor = 0.6;
+    this.shake = 0.35;
+    this.knock.subVectors(this.position, from).setY(0).normalize().multiplyScalar(6);
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.dead = true;
+      this.frozen = true;
+    }
+    return true;
+  }
+
+  private play(name: MotionName, rate = 1): void {
+    if (this.motionName === name) return;
+    this.motionName = name;
+    void this.meebit.play(name, { fade: 0.18, rate });
+  }
+
+  update(dt: number, input: Input, colliders: Collider[], bound: number): void {
+    const m = this.meebit;
+    this.shake = Math.max(0, this.shake - dt);
+    this.invulnFor = Math.max(0, this.invulnFor - dt);
+    this.hurtFor = Math.max(0, this.hurtFor - dt);
+    m.tint(0xff2020, this.hurtFor > 0 ? 0.8 : 0);
+
+    if (this.falling) {
+      this.vy = Math.max(this.vy - GRAVITY * dt, -30);
+      this.position.y += this.vy * dt;
+      this.yaw += dt * 1.5;
+      if (this.position.y <= 0) {
+        this.position.y = 0;
+        this.falling = false;
+        this.shake = 0.5;
+        this.yaw = 0;
+        this.hooks.onLand();
+      }
+      this.play("idle3");
     } else {
-      this.setState(moving ? (input.isDown("ShiftLeft") || input.isDown("ShiftRight") ? "run" : "walk") : "idle");
+      let { x, z } = this.frozen ? { x: 0, z: 0 } : input.moveAxes();
+      const moving = x !== 0 || z !== 0;
+      const walk = input.isDown("ShiftLeft") || input.isDown("ShiftRight");
+      if (this.dead) this.play("idle5");
+      else if (!moving) this.play("idle1");
+      else this.play(walk ? "walk1" : "run1");
+
+      if (moving) {
+        const len = Math.hypot(x, z);
+        x /= len;
+        z /= len;
+        if (this.attackT < 0 && this.castT < 0) {
+          const target = Math.atan2(x, z);
+          const delta = MathUtils.euclideanModulo(target - this.yaw + Math.PI, Math.PI * 2) - Math.PI;
+          this.yaw += delta * Math.min(1, dt * 14);
+        }
+        const clip = m.animator.current;
+        const speed = (clip?.travel ? clip.speed : 0) * (this.attackT >= 0 || this.castT >= 0 ? 0.45 : 1);
+        this.position.x += x * speed * dt;
+        this.position.z += z * speed * dt;
+      }
+      this.position.addScaledVector(this.knock, dt);
+      this.knock.multiplyScalar(Math.max(0, 1 - dt * 10));
+      resolve(this.position, PLAYER_RADIUS, colliders, bound);
     }
 
-    if (moving && this.state !== "greet") {
-      this.dir.set(x, 0, z).normalize();
-      // The model faces +Z, so its yaw is atan2(x, z). Turn smoothly towards the input.
-      const target = Math.atan2(this.dir.x, this.dir.z);
-      const obj = this.meebit.object;
-      const delta = MathUtils.euclideanModulo(target - obj.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
-      obj.rotation.y += delta * Math.min(1, dt * 12);
-      const speed = this.motion?.travel ? this.motion.speed : 0;
-      this.position.addScaledVector(this.dir, speed * dt);
+    if (this.attackT >= 0) {
+      this.attackT += dt;
+      if (!this.swung && this.attackT >= this.attackDur * 0.45) {
+        this.swung = true;
+        this.hooks.onSwing();
+      }
+      if (this.attackT >= this.attackDur) this.attackT = -1;
+    }
+    if (this.castT >= 0) {
+      this.castT += dt;
+      if (!this.cast && this.castT >= this.castDur * 0.4) {
+        this.cast = true;
+        this.hooks.onCast();
+      }
+      if (this.castT >= this.castDur) this.castT = -1;
     }
 
-    this.meebit.update(dt);
+    m.object.position.copy(this.position);
+    m.object.rotation.y = this.yaw;
+    m.update(dt);
+  }
+
+  /** Procedural arms over the motion: star shape while falling, sword swing, casting. */
+  private overlay(f: Frame): void {
+    if (this.falling) {
+      for (const i of [...RIGHT_ARM, ...LEFT_ARM]) f.rot[i].slerp(_t.set(0, 0, 0, 1), 0.85);
+      return;
+    }
+    if (this.attackT >= 0) {
+      const p = this.attackT / this.attackDur;
+      let angle: number, w: number;
+      if (p < 0.4) {
+        angle = MathUtils.lerp(-0.3, -2.7, smooth(p / 0.4)); // raise the weapon up and back
+        w = Math.min(1, p / 0.12);
+      } else if (p < 0.6) {
+        angle = MathUtils.lerp(-2.7, -0.35, smooth((p - 0.4) / 0.2)); // bring it down hard
+        w = 1;
+      } else {
+        angle = -0.35;
+        w = 1 - smooth((p - 0.6) / 0.4);
+      }
+      swingArm(f, RIGHT_ARM, angle, w);
+    }
+    if (this.castT >= 0) {
+      const p = this.castT / this.castDur;
+      const w = p < 0.3 ? smooth(p / 0.3) : 1 - smooth(Math.max(0, (p - 0.55) / 0.45));
+      swingArm(f, RIGHT_ARM, -1.45, w);
+      swingArm(f, LEFT_ARM, -1.45, w);
+    }
   }
 }

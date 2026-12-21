@@ -83,6 +83,7 @@ export class MeebitRig {
   private readonly restLocal = new Map<Bone, Quaternion>();
   private readonly restModel = new Map<Bone, Quaternion>();   // orientation in the Meebit's space
   private readonly fixedParent = new Map<Bone, Quaternion>(); // model-space rot of a non-bone parent
+  private readonly restMatrix = new Map<Bone, Matrix4>();     // T-pose transform in the Meebit's space
   private readonly posed = new Map<Bone, Quaternion>();
   private pelvis?: Bone;
   private pelvisRestPos = new Vector3();
@@ -100,7 +101,8 @@ export class MeebitRig {
       this.bones.set(b.name, b);
       this.order.push(b);
       this.restLocal.set(b, b.quaternion.clone());
-      this.restModel.set(b, rotationOf(toModel(b)));
+      this.restMatrix.set(b, toModel(b));
+      this.restModel.set(b, rotationOf(this.restMatrix.get(b)!));
       this.posed.set(b, new Quaternion());
       if (!(b.parent as Bone | null)?.isBone) {
         this.fixedParent.set(b, b.parent ? rotationOf(toModel(b.parent)) : new Quaternion());
@@ -140,6 +142,21 @@ export class MeebitRig {
       _v.copy(frame.pelvis).applyMatrix3(this.pelvisParentInv);
       this.pelvis.position.copy(this.pelvisRestPos).add(_v);
     }
+  }
+
+  /**
+   * Parent `obj` to a bone so that, with the Meebit in its T-pose, it sits `offset` metres from the
+   * bone in the Meebit's space with orientation `orientation` (also in the Meebit's space, +Z = facing).
+   * It then follows the bone through every pose. The bone's own axes and scale don't matter.
+   */
+  attach(obj: Object3D, boneName: string, offset = new Vector3(), orientation = new Quaternion()): void {
+    const bone = this.bones.get(boneName);
+    if (!bone) throw new Error(`No bone called ${boneName}`);
+    const rest = this.restMatrix.get(bone)!;
+    const at = new Vector3().setFromMatrixPosition(rest).add(offset);
+    const want = new Matrix4().compose(at, orientation, new Vector3(1, 1, 1));
+    rest.clone().invert().multiply(want).decompose(obj.position, obj.quaternion, obj.scale);
+    bone.add(obj);
   }
 
   /** Back to the T-pose the model ships in. */

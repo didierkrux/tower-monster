@@ -3,19 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Meebits Game</title>
+    <title>Utopia</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="hud">
-      <div id="status">Chargement…</div>
-      <form id="token-form">
-        <label>Meebit <input id="token" type="number" min="1" max="20000" value="8506" /></label>
-        <button type="submit">Charger</button>
-      </form>
-      <div class="help">ZQSD / WASD : bouger · Maj : courir · E : saluer</div>
+    <div id="world-layer"></div>
+
+    <div id="hud" class="hidden">
+      <div id="stats">
+        <div class="bar hp"><div id="hp-fill"></div><span id="hp-text"></span></div>
+        <div class="bar mana"><div id="mana-fill"></div><span id="mana-text"></span></div>
+        <div id="coins"><span class="coin"></span><span id="coins-text">0</span></div>
+      </div>
+      <div id="where"><div id="location"></div><div id="objective"></div></div>
+      <div id="bossbar" class="hidden"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
+      <div id="slots"></div>
+      <div id="help">
+        <b>ZQSD</b> / <b>WASD</b> bouger · <b>Maj</b> marcher<br />
+        <b>Espace</b> / clic gauche : attaque · <b>F</b> / clic droit : sort<br />
+        <b>1-5</b> choisir le sort · <b>H</b> / <b>J</b> potions · <b>E</b> interagir
+      </div>
+      <div id="prompt" class="hidden"></div>
     </div>
+
+    <div id="toast" class="hidden"></div>
+    <div id="dialog" class="modal hidden"></div>
+    <div id="panel" class="modal hidden"></div>
+    <div id="loading" class="hidden"></div>
+
+    <div id="title" class="hidden">
+      <h1>UTOPIA</h1>
+      <p>Tombe du ciel, entre dans la Tour, bats les monstres.</p>
+      <div id="title-buttons"></div>
+      <div class="credits">Personnages : Meebits (Larva Labs) · Animations : Bailey, MeebCo · Kit : meebits-kit</div>
+    </div>
+    <div id="fade"></div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

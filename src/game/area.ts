@@ -1,0 +1,31 @@
+import { Group, Vector3 } from "three";
+import type { Collider } from "./physics";
+
+export interface Interactable {
+  x: number;
+  z: number;
+  r: number;
+  /** shown as "E : <label>" when the player is close */
+  label: string;
+  action(): void;
+  /** hidden when this returns false */
+  enabled?(): boolean;
+}
+
+/** A place the player can be: the village, the tower's hall, or a tower floor. */
+export interface Area {
+  readonly kind: "village" | "lobby" | "floor";
+  readonly group: Group;
+  readonly colliders: Collider[];
+  /** the player stays within this distance of the origin */
+  readonly bound: number;
+  readonly interactables: Interactable[];
+  readonly spawn: Vector3;
+  /** yaw the player faces on arrival */
+  readonly spawnYaw: number;
+  readonly sky: number;
+  readonly fog: [number, number];
+  readonly name: string;
+  update(dt: number, player: Vector3): void;
+  dispose(): void;
+}

@@ -1,0 +1,232 @@
+// All the HTML on top of the 3D view. Text is in French.
+
+const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+export interface CardAction {
+  label: string;
+  disabled?: boolean;
+  primary?: boolean;
+  onClick(input?: string): void;
+}
+
+export interface Card {
+  title: string;
+  desc?: string;
+  stats?: string[];
+  badge?: string;
+  /** image URL, or a promise of one (filled in when ready) */
+  image?: string | Promise<string>;
+  icon?: string;
+  /** a number field, its value is passed to the actions */
+  input?: { placeholder: string; min: number; max: number };
+  actions: CardAction[];
+}
+
+export interface Slot {
+  key: string;
+  label: string;
+  color: string;
+  selected?: boolean;
+  /** 0..1 of cooldown left */
+  cooldown?: number;
+  count?: number;
+  empty?: boolean;
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+export class Ui {
+  readonly layer = $("#world-layer");
+  private panelOpen = false;
+  private toastTimer = 0;
+  private slotsKey = "";
+
+  get isPanelOpen(): boolean {
+    return this.panelOpen;
+  }
+
+  // ---- HUD -------------------------------------------------------------
+
+  showHud(on: boolean): void {
+    $("#hud").classList.toggle("hidden", !on);
+  }
+
+  setBars(hp: number, maxHp: number, mana: number, maxMana: number): void {
+    $("#hp-fill").style.width = `${(100 * Math.max(0, hp)) / maxHp}%`;
+    $("#hp-text").textContent = `${Math.ceil(Math.max(0, hp))} / ${maxHp}`;
+    $("#mana-fill").style.width = `${(100 * mana) / maxMana}%`;
+    $("#mana-text").textContent = `${Math.floor(mana)} / ${maxMana}`;
+  }
+
+  setCoins(n: number): void {
+    $("#coins-text").textContent = String(n);
+  }
+
+  setLocation(name: string, objective = ""): void {
+    $("#location").textContent = name;
+    $("#objective").textContent = objective;
+  }
+
+  setBoss(name: string | null, frac = 1): void {
+    const el = $("#bossbar");
+    el.classList.toggle("hidden", !name);
+    if (name) {
+      $("#boss-name").textContent = name;
+      $("#boss-fill").style.width = `${100 * Math.max(0, frac)}%`;
+    }
+  }
+
+  setSlots(slots: Slot[]): void {
+    // Rebuild only when something other than cooldowns changed.
+    const key = JSON.stringify(slots.map((s) => [s.key, s.label, s.selected, s.count, s.empty]));
+    const bar = $("#slots");
+    if (key !== this.slotsKey) {
+      this.slotsKey = key;
+      bar.innerHTML = slots
+        .map((s) => `<div class="slot${s.selected ? " selected" : ""}${s.empty ? " empty" : ""}" style="--c:${s.color}">
+            <span class="key">${esc(s.key)}</span><span class="name">${esc(s.label)}</span>
+            ${s.count !== undefined ? `<span class="count">×${s.count}</span>` : ""}<div class="cd"></div></div>`)
+        .join("");
+    }
+    bar.querySelectorAll<HTMLDivElement>(".cd").forEach((el, i) => {
+      el.style.height = `${100 * (slots[i].cooldown ?? 0)}%`;
+    });
+  }
+
+  prompt(text: string | null): void {
+    const el = $("#prompt");
+    el.classList.toggle("hidden", !text);
+    if (text) el.innerHTML = `<kbd>E</kbd> ${esc(text)}`;
+  }
+
+  /** A big message in the middle of the screen for a few seconds. */
+  toast(title: string, sub = "", seconds = 2.6): void {
+    const el = $("#toast");
+    el.innerHTML = `<div class="t">${esc(title)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ""}`;
+    el.classList.remove("hidden");
+    el.classList.remove("show");
+    void el.offsetWidth;
+    el.classList.add("show");
+    clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => el.classList.add("hidden"), seconds * 1000);
+  }
+
+  // ---- Modals ----------------------------------------------------------
+
+  /** A message box. Resolves with the index of the button pressed. */
+  dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string): Promise<number> {
+    this.panelOpen = true;
+    const el = $("#dialog");
+    el.innerHTML = `<div class="box">
+      ${speaker ? `<div class="speaker">${esc(speaker)}</div>` : ""}
+      <h2>${esc(title)}</h2>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
+      <div class="buttons">${buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? "primary" : ""}">${esc(b)}</button>`).join("")}</div>
+    </div>`;
+    el.classList.remove("hidden");
+    return new Promise((done) => {
+      const close = (i: number) => {
+        el.classList.add("hidden");
+        window.removeEventListener("keydown", onKey, true);
+        this.panelOpen = false;
+        done(i);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.code === "Enter" || e.code === "Space" || e.code === "KeyE") {
+          e.preventDefault();
+          e.stopPropagation();
+          close(0);
+        }
+      };
+      setTimeout(() => window.addEventListener("keydown", onKey, true), 150);
+      el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
+      el.querySelector<HTMLButtonElement>("button")?.focus();
+    });
+  }
+
+  /** A shop. `render` is called again after every click, so cards show the new state. */
+  panel(title: string, subtitle: string, render: () => Card[], onClose: () => void, coins: () => number): void {
+    this.panelOpen = true;
+    const el = $("#panel");
+    const draw = () => {
+      const cards = render();
+      el.innerHTML = `<div class="box">
+        <div class="head"><div><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
+          <div class="coins"><span class="coin"></span>${coins()}</div>
+          <button class="close" title="Fermer (Échap)">✕</button></div>
+        <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
+          ${c.image ? `<div class="img"><img alt="" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
+          <div class="body"><div class="title">${esc(c.title)}${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>
+          ${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
+          ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+          ${c.input ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : ""}
+          <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>
+          </div></div>`).join("")}</div></div>`;
+      el.querySelector<HTMLButtonElement>(".close")!.onclick = close;
+      el.querySelectorAll<HTMLDivElement>(".card").forEach((cardEl) => {
+        const c = cards[Number(cardEl.dataset.i)];
+        const img = cardEl.querySelector("img");
+        if (img && c.image) {
+          if (typeof c.image === "string") img.src = c.image;
+          else c.image.then((src) => (img.src = src)).catch(() => img.remove());
+        }
+        cardEl.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+          b.onclick = () => {
+            const value = cardEl.querySelector("input")?.value;
+            c.actions[Number(b.dataset.j)].onClick(value);
+            if (this.panelOpen) draw();
+          };
+        });
+      });
+    };
+    const close = () => {
+      el.classList.add("hidden");
+      window.removeEventListener("keydown", onKey, true);
+      this.panelOpen = false;
+      onClose();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    draw();
+    el.classList.remove("hidden");
+  }
+
+  // ---- Screens ---------------------------------------------------------
+
+  title(hasSave: boolean): Promise<"continue" | "new"> {
+    const el = $("#title");
+    el.classList.remove("hidden");
+    $("#title-buttons").innerHTML = hasSave
+      ? `<button class="primary" data-a="continue">Continuer</button><button data-a="new">Nouvelle partie</button>`
+      : `<button class="primary" data-a="new">Jouer</button>`;
+    return new Promise((done) => {
+      el.querySelectorAll<HTMLButtonElement>("button").forEach(
+        (b) => (b.onclick = () => {
+          el.classList.add("hidden");
+          done(b.dataset.a as "continue" | "new");
+        }),
+      );
+    });
+  }
+
+  loading(text: string | null): void {
+    const el = $("#loading");
+    el.classList.toggle("hidden", !text);
+    if (text) el.textContent = text;
+  }
+
+  /** Fade to black, run `during`, fade back. */
+  async fade(during: () => Promise<void> | void): Promise<void> {
+    const el = $("#fade");
+    el.classList.add("on");
+    await new Promise((r) => setTimeout(r, 350));
+    await during();
+    el.classList.remove("on");
+  }
+}

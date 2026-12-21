@@ -1,4 +1,4 @@
-import { Box3, Group, Material, Mesh, Object3D, Texture } from "three";
+import { Box3, Color, Group, Material, Mesh, MeshStandardMaterial, Object3D, Texture } from "three";
 import { MeebitAnimator, PlayOptions } from "./animator";
 import { checkToken, fetchMeebitScene } from "./loader";
 import { loadMotion, MotionName } from "./motions";
@@ -13,6 +13,7 @@ export class Meebit {
   readonly animator: MeebitAnimator;
   readonly height: number;
   private playTicket = 0;
+  private readonly tintable: { mat: MeshStandardMaterial; base: Color }[] = [];
 
   private constructor(
     readonly token: number,
@@ -26,6 +27,10 @@ export class Meebit {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false; // bounds don't follow the animated skeleton
+      for (const m of ([] as Material[]).concat(mesh.material)) {
+        const std = m as MeshStandardMaterial;
+        if (std.emissive) this.tintable.push({ mat: std, base: std.emissive.clone() });
+      }
     });
 
     // Feet on the floor, as core.load() does: drop by the lowest point of the posed mesh.
@@ -59,6 +64,12 @@ export class Meebit {
 
   update(dt: number): void {
     this.animator.update(dt);
+  }
+
+  /** Make the whole Meebit glow `color` by `amount` (0 = normal), e.g. to flash when hit. */
+  tint(color: Color | number, amount: number): void {
+    const c = new Color(color);
+    for (const { mat, base } of this.tintable) mat.emissive.copy(base).lerp(c, amount);
   }
 
   dispose(): void {

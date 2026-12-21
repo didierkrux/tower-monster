@@ -1,11 +1,11 @@
 import {
-  AgXToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, WebGLRenderer,
+  AgXToneMapping, Color, DirectionalLight, Fog, HemisphereLight,
+  PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
 } from "three";
 
 /**
  * Renderer, camera and a plain world loosely after the kit's "house look":
- * AgX tone mapping, a warm low sun, a plain floor, camera near the Meebits' eye level.
+ * AgX tone mapping and a warm low sun. Each place brings its own ground.
  */
 export class Stage {
   readonly renderer: WebGLRenderer;
@@ -34,13 +34,16 @@ export class Stage {
     this.sun.shadow.bias = -0.0005;
     this.scene.add(this.sun, this.sun.target);
 
-    const floor = new Mesh(new PlaneGeometry(400, 400), new MeshStandardMaterial({ color: 0xcfc8bd, roughness: 0.95 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
+  }
+
+  /** Background colour and fog for the current place. */
+  setSky(color: number, near: number, far: number): void {
+    const c = new Color(color);
+    this.scene.background = c;
+    this.scene.fog = new Fog(c, near, far);
   }
 
   /** Keep the sun's shadow box centred on what matters (the player). */

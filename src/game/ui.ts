@@ -526,7 +526,7 @@ export class Ui {
           <small>${esc(t("acc.level", { w: worldOf(f), l: levelInWorld(f) }))}</small></button>
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
-      <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" />
+      <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
         <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
       ${this.recovering
         ? `<form class="acc-link"><div class="acc-help">${esc(t("acc.recoverHelp"))}</div>

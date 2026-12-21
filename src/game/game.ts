@@ -325,8 +325,8 @@ export class Game {
     let error = "";
     for (;;) {
       const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-      const field = `<form class="team-code" onsubmit="return false"><label>${esc(t("acc.renameLabel"))}</label>
-        <input data-enter="0" maxlength="16" value="${esc(acc.name)}" autocomplete="off" spellcheck="false"></form>
+      const field = `<form class="team-code name-field" onsubmit="return false"><label>${esc(t("acc.renameLabel"))}</label>
+        <input data-enter="0" maxlength="16" value="${esc(acc.name)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></form>
         ${error ? `<p class="error">${esc(error)}</p>` : ""}`;
       const c = await this.ui.dialog(t("acc.rename"), [], [t("acc.renameSave"), t("team.close")], undefined, field);
       if (c !== 0) return;

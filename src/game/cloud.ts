@@ -98,7 +98,8 @@ export async function putScore(token: string, name: string, floor: number): Prom
     const event = finalizeEvent({
       kind: KIND,
       created_at: Math.floor(Date.now() / 1000),
-      tags: [["d", SCORE_TAG]],
+      // The code tag lets friends find this account by its short friend code.
+      tags: [["d", SCORE_TAG], ["t", CODE_TAG + getPublicKey(sk).slice(0, 8)]],
       content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(9999, Math.floor(floor))) }),
     }, sk);
     await Promise.allSettled(getPool().publish(RELAYS, event));
@@ -146,4 +147,113 @@ export async function getMyScore(token: string): Promise<Score | null> {
 /** This account's id on the leaderboard. */
 export async function scoreId(token: string): Promise<string> {
   return (await keysFor(token)).pk;
+}
+
+// ---- Friends -------------------------------------------------------------------------------------
+// Each player signs a note per other player: "I want to be friends" (request) or "not any more"
+// (remove). Two players are friends when each has a request out to the other. Notes are addressed
+// with a p tag, so a player finds the requests sent to them even after being offline.
+
+const CODE_TAG = import.meta.env.DEV ? "tm-code-dev:" : "tm-code:";
+const FRIEND_D = import.meta.env.DEV ? "tm-friend-dev:" : "tm-friend:";
+const FRIEND_T = import.meta.env.DEV ? "tower-monster-friend-dev" : "tower-monster-friend";
+
+export type FriendState = "request" | "remove";
+
+export interface FriendLink {
+  from: string;
+  to: string;
+  /** the sender's nickname, and the receiver's as the sender knew it */
+  name: string;
+  toName: string;
+  state: FriendState;
+  at: number;
+}
+
+/** A short code to give friends: the start of the account's public key. */
+export function friendCode(id: string): string {
+  return id.slice(0, 8).toUpperCase();
+}
+
+/** Find a player by friend code (they must have played at least once since codes existed). */
+export async function findByCode(code: string): Promise<{ id: string; name: string } | null> {
+  const c = code.trim().toLowerCase().replace(/[^0-9a-f]/g, "");
+  if (c.length !== 8) return null;
+  try {
+    const events = await getPool().querySync(RELAYS, { kinds: [KIND], "#t": [CODE_TAG + c] }, { maxWait: 4000 });
+    const ev = events.filter((e) => e.pubkey.startsWith(c)).sort((a, b) => b.created_at - a.created_at)[0];
+    if (!ev) return null;
+    const n = String((JSON.parse(ev.content) as { n?: unknown }).n ?? "").slice(0, 16);
+    return n ? { id: ev.pubkey, name: n } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Send (or take back) a friend request to `to`. */
+export async function setFriend(token: string, to: string, myName: string, state: FriendState, toName = ""): Promise<boolean> {
+  try {
+    const { sk } = await keysFor(token);
+    const event = finalizeEvent({
+      kind: KIND,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [["d", FRIEND_D + to], ["p", to], ["t", FRIEND_T]],
+      content: JSON.stringify({ n: myName.slice(0, 16), s: state, tn: toName.slice(0, 16) }),
+    }, sk);
+    const r = await Promise.allSettled(getPool().publish(RELAYS, event));
+    return r.some((x) => x.status === "fulfilled");
+  } catch {
+    return false;
+  }
+}
+
+/** Every friend note this player sent or received (the newest per pair). */
+export async function getFriendLinks(me: string): Promise<FriendLink[]> {
+  try {
+    const [sent, got] = await Promise.all([
+      getPool().querySync(RELAYS, { kinds: [KIND], authors: [me], "#t": [FRIEND_T] }, { maxWait: 4000 }),
+      getPool().querySync(RELAYS, { kinds: [KIND], "#p": [me], "#t": [FRIEND_T] }, { maxWait: 4000 }),
+    ]);
+    const latest = new Map<string, FriendLink>();
+    for (const ev of [...sent, ...got]) {
+      const d = ev.tags.find((tg) => tg[0] === "d")?.[1] ?? "";
+      if (!d.startsWith(FRIEND_D)) continue;
+      const to = d.slice(FRIEND_D.length);
+      let c: { n?: unknown; s?: unknown; tn?: unknown };
+      try {
+        c = JSON.parse(ev.content);
+      } catch {
+        continue;
+      }
+      const link: FriendLink = { from: ev.pubkey, to, name: String(c.n ?? "?").slice(0, 16), toName: String(c.tn ?? "?").slice(0, 16), state: c.s === "remove" ? "remove" : "request", at: ev.created_at };
+      const key = `${link.from}>${link.to}`;
+      const old = latest.get(key);
+      if (!old || link.at >= old.at) latest.set(key, link);
+    }
+    return [...latest.values()];
+  } catch {
+    return [];
+  }
+}
+
+export interface FriendsView {
+  friends: { id: string; name: string }[];
+  /** asked to be my friend; not answered */
+  incoming: { id: string; name: string }[];
+  /** I asked; not answered yet */
+  outgoing: { id: string; name: string }[];
+}
+
+/** Sort the notes into friends (both asked), requests received and requests sent. */
+export function sortFriends(links: FriendLink[], me: string): FriendsView {
+  const out = new Map<string, FriendLink>(), inn = new Map<string, FriendLink>();
+  for (const l of links) {
+    if (l.state !== "request") continue;
+    if (l.from === me && l.to !== me) out.set(l.to, l);
+    else if (l.to === me && l.from !== me) inn.set(l.from, l);
+  }
+  const view: FriendsView = { friends: [], incoming: [], outgoing: [] };
+  for (const [id, l] of inn) (out.has(id) ? view.friends : view.incoming).push({ id, name: l.name });
+  for (const [id, l] of out) if (!inn.has(id)) view.outgoing.push({ id, name: l.toName });
+  return view;
 }

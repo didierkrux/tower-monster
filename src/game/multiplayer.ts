@@ -33,6 +33,7 @@ export class Multiplayer {
     n.on("hit", (m) => this.onHit(m));
     n.on("kill", (m) => this.onKill(m));
     n.on("hurt", (m) => this.onHurt(m));
+    n.on("invite", (m) => void this.game.invited(String(m.name ?? "?"), String(m.code ?? ""), String(m.from)));
     n.on("shot", (m) => {
       if (m.area !== this.areaKey() || !n.inMyTeam(m.team)) return;
       const v = (k: string) => Number(m[k]);
@@ -125,7 +126,7 @@ export class Multiplayer {
         area: this.areaKey(), x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2),
         yaw: +p.yaw.toFixed(2), m: p.motion, atk: p.attackCount, st: p.style, cast: p.castCount, cr: p.crouching,
         name: g.playerName, skin: g.save.skin, w: p.weaponId, g: p.gear, hp: Math.round(p.hp), mhp: g.maxHp,
-        since: this.since, tf: g.teamTarget,
+        since: this.since, tf: g.teamTarget, pk: g.myId,
       };
       this.net.send({ t: "state", ...s });
       if (this.net.team) g.ui.setTeamList(this.teamList());
@@ -243,4 +244,13 @@ export class Multiplayer {
     history.replaceState(null, "", url);
     this.game.ui.setTeamList(this.teamList());
   }
+}
+
+/** Online players by account id (to show which friends are on, and where). */
+export function onlineById(mp: Multiplayer): Map<string, RemotePlayer> {
+  const map = new Map<string, RemotePlayer>();
+  for (const r of mp.remotes.values()) {
+    if (r.state?.pk && performance.now() - r.lastSeen < 6000) map.set(r.state.pk, r);
+  }
+  return map;
 }

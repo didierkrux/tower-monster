@@ -23,7 +23,8 @@ import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { getMyScore, getScores, putScore, scoreId } from "./cloud";
+import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, sortFriends } from "./cloud";
+import { onlineById } from "./multiplayer";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
 import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
@@ -137,6 +138,7 @@ export class Game {
       this.input.reset();
     });
     this.ui.onHelpButton(() => void this.showHelp());
+    this.ui.onFriendsButton(() => void this.openFriends());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     this.ui.onAccountButton(() => void this.switchAccount());
     this.mp = new Multiplayer(this);
@@ -211,6 +213,13 @@ export class Game {
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
     void this.publishScore(); // only now: the game and the nickname are loaded
+    const accToken = currentAccount()?.token;
+    if (accToken) {
+      this.myId = await scoreId(accToken);
+      // Friend requests that arrived while away (and every minute after).
+      setTimeout(() => void this.checkFriendRequests(), 8000);
+      setInterval(() => void this.checkFriendRequests(), 60_000);
+    }
     this.ui.setPlayerName(this.playerName);
     this.teamTarget = this.save.floor;
     this.mp.start(this.playerName);
@@ -312,9 +321,126 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t("help")}</div>`);
+    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t("help")}</div><p class="credits-small">${t("title.credits")} · v${__APP_VERSION__}</p>`);
     this.mode = "play";
     this.input.reset();
+  }
+
+  // ---- Friends ------------------------------------------------------------------------------------
+
+  /** This account's id (public key): what friends know it by. */
+  myId = "";
+  private seenRequests = new Set<string>();
+
+  /** New friend requests? Say so once, and put a dot on the menu. */
+  private async checkFriendRequests(): Promise<void> {
+    if (!this.myId) return;
+    const view = sortFriends(await getFriendLinks(this.myId), this.myId);
+    this.ui.setFriendBadge(view.incoming.length);
+    const fresh = view.incoming.filter((p) => !this.seenRequests.has(p.id));
+    for (const p of fresh) this.seenRequests.add(p.id);
+    if (fresh.length && this.mode === "play") this.ui.toast(t("fr.newRequest", { name: fresh[0].name }), t("fr.newRequest.sub"), 4);
+  }
+
+  /** ☰ → Friends: requests received, friends (online or not), requests sent, and adding someone. */
+  async openFriends(): Promise<void> {
+    const token = currentAccount()?.token;
+    if (this.mode !== "play" || !token || !this.myId) return;
+    this.mode = "busy";
+    this.input.reset();
+    this.ui.loading(t("fr.loading"));
+    const [links, scores] = await Promise.all([getFriendLinks(this.myId), getScores(200)]);
+    this.ui.loading(null);
+    const view = sortFriends(links, this.myId);
+    this.ui.setFriendBadge(0);
+    const level = new Map(scores.map((x) => [x.id, x.floor]));
+    const online = onlineById(this.mp);
+    // Act, then reopen the list so it shows the change.
+    const act = (job: () => Promise<unknown>) => async () => {
+      this.ui.closePanel();
+      this.ui.loading(t("fr.loading"));
+      await job();
+      this.ui.loading(null);
+      void this.openFriends();
+    };
+    const where = (id: string) => {
+      const r = online.get(id);
+      if (!r?.state) return t("fr.offline");
+      const a = r.state.area;
+      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : t("village.name") });
+    };
+    const cards = (): Card[] => {
+      const list: Card[] = [];
+      for (const p of view.incoming) {
+        list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
+          { label: t("fr.accept"), primary: true, onClick: act(() => setFriend(token, p.id, this.playerName, "request", p.name)) },
+          { label: t("fr.refuse"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) },
+        ] });
+      }
+      for (const p of view.friends) {
+        const r = online.get(p.id);
+        const actions: Card["actions"] = [];
+        if (r) {
+          if (r.team && r.team !== this.mp.net.team) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
+            this.ui.closePanel();
+            this.mp.setTeam(r.team);
+            this.ui.toast(t("team.joined", { code: r.team }), t("team.joined.sub"), 3);
+          } });
+          actions.push({ label: t("fr.invite"), onClick: () => {
+            const code = this.mp.net.team || this.mp.createTeam();
+            this.mp.net.send({ t: "invite", to: r.id, code, name: this.playerName });
+            this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
+          } });
+        }
+        actions.push({ label: t("fr.remove"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) });
+        const f = level.get(p.id);
+        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: "#3dff7a", badge: t("fr.friend"), actions });
+      }
+      for (const p of view.outgoing) {
+        list.push({ title: p.name, badge: t("fr.pending"), icon: "#8a8aa8", actions: [
+          { label: t("fr.cancel"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) },
+        ] });
+      }
+      // Add a friend: by code, or someone playing nearby.
+      list.push({
+        title: t("fr.add"), desc: t("fr.myCode", { code: friendCode(this.myId) }),
+        input: { placeholder: t("fr.codePlaceholder"), min: 0, max: 0 },
+        actions: [{ label: t("fr.send"), primary: true, onClick: (v) => void (async () => {
+          this.ui.closePanel();
+          this.ui.loading(t("fr.loading"));
+          const who = await findByCode(v ?? "");
+          if (who && who.id !== this.myId) await setFriend(token, who.id, this.playerName, "request", who.name);
+          this.ui.loading(null);
+          this.ui.toast(who && who.id !== this.myId ? t("fr.sent", { name: who.name }) : t("fr.notFound"), "", 3);
+          void this.openFriends();
+        })() }],
+      });
+      const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id));
+      for (const [id, r] of online) {
+        if (known.has(id) || id === this.myId || !r.state) continue;
+        list.push({ title: r.state.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
+          { label: t("fr.addThem"), primary: true, onClick: act(() => setFriend(token, id, this.playerName, "request", r.state!.name)) },
+        ] });
+      }
+      return list;
+    };
+    this.ui.panel(t("fr.title"), view.friends.length || view.incoming.length ? t("fr.sub") : t("fr.subEmpty"), cards, () => {
+      this.mode = "play";
+      this.input.reset();
+    }, () => this.save.coins);
+  }
+
+  /** A friend invites this player into their team. */
+  async invited(name: string, code: string, _from: string): Promise<void> {
+    if (!code || this.mode !== "play" || code === this.mp.net.team) return;
+    this.mode = "busy";
+    const yes = (await this.ui.dialog(t("fr.inviteTitle", { name }), [t("fr.inviteText")], [t("fr.inviteYes"), t("fr.inviteNo")])) === 0;
+    this.mode = "play";
+    this.input.reset();
+    if (yes) {
+      this.mp.setTeam(code);
+      this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
+    }
   }
 
   /** Tapping the spell slot: the next spell you own. */
@@ -650,10 +776,13 @@ export class Game {
       if (!n.connected) {
         await this.ui.dialog(t("team.title"), [t("team.offline")], ["OK"]);
       } else if (!n.team) {
-        const c = await this.ui.dialog(t("team.title"), [t("team.intro"), t("team.everyone")], [t("team.create"), t("team.close")]);
+        const c = await this.ui.dialog(t("team.title"), [t("team.intro"), t("team.everyone")],
+          [t("team.create"), t("team.join"), t("team.close")], undefined, this.teamCodeField());
         if (c === 0) {
           mp.createTeam();
           await this.shareTeam();
+        } else if (c === 1) {
+          await this.joinTyped();
         }
       } else {
         await this.shareTeam();
@@ -664,15 +793,37 @@ export class Game {
     }
   }
 
+  /** A field to type a friend's team code (or paste their link). Enter = "Join" (button 1). */
+  private teamCodeField(): string {
+    return `<form class="team-code" onsubmit="return false"><label>${t("team.typeCode")}</label>
+      <input data-enter="1" maxlength="80" placeholder="${t("team.codePlaceholder")}" autocomplete="off" autocapitalize="characters" spellcheck="false"></form>`;
+  }
+
+  /** Join the team whose code (or link) was typed in the last dialog. */
+  private async joinTyped(): Promise<void> {
+    const raw = this.ui.dialogValue.trim();
+    const fromLink = raw.match(/[?&]team=([A-Za-z0-9]+)/);
+    const code = (fromLink ? fromLink[1] : raw).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (code.length < 4) {
+      if (raw) await this.ui.dialog(t("team.title"), [t("team.badCode")], ["OK"]);
+      return;
+    }
+    if (code === this.mp.net.team) return;
+    this.mp.setTeam(code);
+    this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
+  }
+
   private async shareTeam(): Promise<void> {
     const mp = this.mp, n = mp.net;
     const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name)).join(", ");
     const c = await this.ui.dialog(t("team.code", { code: n.team }), [t("team.share"), mp.link(), t("team.members", { names })],
-      [t("team.copy"), t("team.leave"), t("team.close")]);
+      [t("team.copy"), t("team.join"), t("team.leave"), t("team.close")], undefined, this.teamCodeField());
     if (c === 0) {
       await navigator.clipboard?.writeText(mp.link()).catch(() => {});
       this.ui.toast(t("team.copied"), mp.link(), 3);
     } else if (c === 1) {
+      await this.joinTyped();
+    } else if (c === 2) {
       mp.setTeam("");
     }
   }
@@ -1198,7 +1349,6 @@ export class Game {
     const best = Math.max(this.save.bestFloor, this.save.floor);
     // A device with an older game must not lower what another device already reached.
     const online = await getMyScore(acc.token);
-    if (online && online.floor >= best && online.name === this.playerName) return;
     await putScore(acc.token, this.playerName, Math.max(best, online?.floor ?? 1));
   }
 

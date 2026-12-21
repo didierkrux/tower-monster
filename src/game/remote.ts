@@ -30,6 +30,8 @@ export interface PlayerState {
   since: number;
   /** the leader's next floor: where the team goes */
   tf?: number;
+  /** the player's account id (for friends) */
+  pk?: string;
 }
 
 /** Another player, as seen on this screen. */

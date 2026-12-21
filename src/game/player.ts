@@ -56,8 +56,8 @@ export class Player {
   readonly position = new Vector3();
   yaw = 0;
   hp = 100;
-  mana = 60;
-  maxMana = 60;
+  mana = 100;
+  maxMana = 100;
   falling = false;
   /** can't move or act (menus, transitions, dead) */
   frozen = false;
@@ -90,6 +90,9 @@ export class Player {
   /** vertical speed while jumping (not the opening fall) */
   private jumpVy = 0;
   private airborne = false;
+  private doubleJumped = false;
+  /** seconds into the double jump's flip, or -1 */
+  private flipT = -1;
   crouching = false;
   /** walking or running by the player's own will (not pushed): doors and portals need this */
   walking = false;
@@ -224,9 +227,18 @@ export class Player {
     return true;
   }
 
+  /** Jump; pressed again in the air, a second jump with a front flip (once per jump). */
   jump(): boolean {
-    if (this.airborne || this.falling || this.frozen || this.dead) return false;
+    if (this.falling || this.frozen || this.dead) return false;
+    if (this.airborne) {
+      if (this.doubleJumped) return false;
+      this.doubleJumped = true;
+      this.jumpVy = JUMP_SPEED * 0.95;
+      this.flipT = 0;
+      return true;
+    }
     this.airborne = true;
+    this.doubleJumped = false;
     this.jumpVy = JUMP_SPEED;
     this.crouching = false;
     return true;
@@ -350,7 +362,24 @@ export class Player {
     m.object.rotation.y = this.yaw;
     // Dying: the knees give way (the crouch above), then the Meebit topples over backwards.
     const fall = smooth(Math.min(1, Math.max(0, (this.deadT - 0.35) / 0.55)));
-    m.object.rotation.x = -fall * Math.PI * 0.5;
+    // Double jump: one forward somersault (the Meebit faces +Z, so a forward flip is +X rotation).
+    let flip = 0;
+    if (this.flipT >= 0) {
+      this.flipT += dt;
+      const k = Math.min(1, this.flipT / 0.55);
+      flip = smooth(k) * Math.PI * 2;
+      if (k >= 1 || !this.airborne) this.flipT = -1;
+    }
+    m.object.rotation.order = "YXZ"; // turn to face first, then tip/flip about the Meebit's own side axis
+    m.object.rotation.x = -fall * Math.PI * 0.5 + flip;
+    if (flip) {
+      // Flip around the waist rather than the feet.
+      const c = m.height * 0.5;
+      const back = -c * Math.sin(flip);
+      m.object.position.x += Math.sin(this.yaw) * back;
+      m.object.position.z += Math.cos(this.yaw) * back;
+      m.object.position.y += c * (1 - Math.cos(flip));
+    }
     m.object.position.y = this.position.y + fall * 0.12;
     m.update(dt);
   }

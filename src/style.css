@@ -279,3 +279,32 @@ body.has-bombs #touch .bomb { display: block; }
   #where { max-width: 40vw; }
   #location { font-size: 14px; }
 }
+#btn-menu.dot, #btn-friends.dot { position: relative; }
+#btn-menu.dot::after, #btn-friends.dot::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: #ff3a3a; box-shadow: 0 0 0 2px #1d1a26; }
+
+/* ---- Clean start screen: the whole logo, accounts below (or beside it on phones held sideways) ---- */
+#title { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px;
+  background: linear-gradient(#66c2eb, #bfe6f6 70%, #dff1f7); }
+#logo { position: static; width: min(92vw, 980px); height: auto; max-height: 56vh; object-fit: contain;
+  -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 48%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 70% at 50% 48%, #000 62%, transparent 100%); }
+#title-bottom { position: static; }
+#title .credits { display: none; }
+#lang-switch { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  background: rgb(20 16 32 / 0.35); padding: 3px; border-radius: 10px; }
+#lang-switch button { padding: 4px 10px; font-size: 13px; }
+#version { position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right));
+  font-size: 11px; color: rgb(20 40 60 / 0.55); font-weight: 600; }
+#accounts { background: rgb(20 16 32 / 0.55); backdrop-filter: blur(4px); }
+@media (orientation: landscape) and (max-height: 560px) {
+  #title { flex-direction: row; gap: 12px; }
+  #logo { width: 52vw; max-height: 88vh; }
+  #title-bottom { width: 44vw; }
+  #accounts { max-height: 84vh; }
+}
+#dialog .credits-small { font-size: 11px; opacity: 0.6; margin-top: 14px; }
+#dialog .team-code { margin: 10px 0 2px; text-align: left; }
+#dialog .team-code label { display: block; font-size: 14px; opacity: 0.85; margin-bottom: 6px; }
+#dialog .team-code input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid rgb(255 255 255 / 0.25);
+  background: rgb(255 255 255 / 0.95); color: #222; font: inherit; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
+#dialog .team-code input::placeholder { letter-spacing: 0; text-transform: none; }

@@ -184,6 +184,16 @@ export class Ui {
   }
   closeMenu: () => void = () => {};
 
+  onFriendsButton(f: () => void): void {
+    $("#btn-friends").onclick = f;
+  }
+
+  /** A red dot on the menu (and its Friends button) while friend requests wait. */
+  setFriendBadge(n: number): void {
+    $("#btn-menu").classList.toggle("dot", n > 0);
+    $("#btn-friends").classList.toggle("dot", n > 0);
+  }
+
   onHelpButton(f: () => void): void {
     $("#btn-help").onclick = f;
   }
@@ -201,7 +211,7 @@ export class Ui {
     });
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     $("#btn-lang").textContent = lang === "fr" ? "🌐 English" : "🌐 Français";
-    $("#version").textContent = t("version", { v: __APP_VERSION__ });
+    $("#version").textContent = `v${__APP_VERSION__}`;
     if (this.accountPick) this.drawAccounts();
   }
 
@@ -286,6 +296,9 @@ export class Ui {
 
   /** A message box. Resolves with the index of the button pressed. */
   /** `html`: extra trusted markup under the text (e.g. a QR code image). */
+  /** What was typed in the last dialog's text field, if it had one. */
+  dialogValue = "";
+
   dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string, html = ""): Promise<number> {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -298,12 +311,23 @@ export class Ui {
     el.classList.remove("hidden");
     return new Promise((done) => {
       const close = (i: number) => {
+        this.dialogValue = el.querySelector<HTMLInputElement>("input")?.value ?? "";
         el.classList.add("hidden");
         window.removeEventListener("keydown", onKey, true);
         this.panelOpen = false;
         done(i);
       };
       const onKey = (e: KeyboardEvent) => {
+        const field = e.target instanceof HTMLInputElement ? e.target : null;
+        if (field) {
+          // typing in a text field: only Enter does something (the field says which button)
+          if (e.code === "Enter" && field.value.trim()) {
+            e.preventDefault();
+            e.stopPropagation();
+            close(Number(field.dataset.enter ?? 0));
+          }
+          return;
+        }
         if (e.code === "Enter" || e.code === "Space" || e.code === "KeyE") {
           e.preventDefault();
           e.stopPropagation();
@@ -332,7 +356,7 @@ export class Ui {
           <div class="body"><div class="title">${esc(c.title)}${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>
           ${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
-          ${c.input ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : ""}
+          ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}
           <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>
           </div></div>`).join("")}</div></div>`;
       el.querySelector<HTMLButtonElement>(".close")!.onclick = close;

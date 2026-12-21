@@ -30,8 +30,8 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   are all beaten, a green portal leads to the next level. The blue portal takes you back to the hall (E
   key). Every 5 levels there is a Guardian, and behind it a new world (Plains, Caves, Volcano, Glacier,
   Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
-- **Dances**: after each level you clear, your Meebit dances (4 dances: arms up, disco, robot, spin).
-  Moving or attacking stops the dance.
+- **Dances**: after each level you clear, your Meebit dances one of 12 dances (boogie, Gangnam style,
+  macarena, shuffle, thriller, salsa, cancan...). Moving or attacking stops the dance.
 - **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
   no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
   the music and the sounds off.

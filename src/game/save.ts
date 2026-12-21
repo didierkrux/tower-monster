@@ -1,4 +1,4 @@
-import { heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
+import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
@@ -39,6 +39,8 @@ export interface SaveData {
   seenWelcome: boolean;
   /** best scores in the training rooms */
   training?: { archery?: number; sword?: number };
+  /** dances unlocked (motion names), in the order they were unlocked */
+  dances: string[];
 }
 
 export function newSave(): SaveData {
@@ -58,6 +60,7 @@ export function newSave(): SaveData {
     floor: 1,
     bestFloor: 1,
     seenWelcome: false,
+    dances: [DANCE_LIST[0].id],
   };
 }
 
@@ -178,6 +181,8 @@ export function loadSave(id = current): SaveData {
   for (let h = MAX_HEARTS; h < data.hearts; h++) lastRefund += heartPrice(h);
   data.hearts = Math.min(data.hearts, MAX_HEARTS);
   data.coins += lastRefund;
+  // Dances came later: a game from before gets one for each level already cleared.
+  if (!saved?.dances) data.dances = DANCE_LIST.slice(0, Math.min(DANCE_LIST.length, Math.max(1, data.bestFloor - 1))).map((d) => d.id);
   return data;
 }
 

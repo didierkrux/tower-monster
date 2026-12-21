@@ -246,3 +246,19 @@ export function spellDamage(s: SpellDef, level: number): number {
 export function upgradeCost(price: number, level: number): number {
   return Math.round(Math.max(30, price * 0.5) * level);
 }
+
+/** Dances, in the order they unlock: one new dance for each level cleared. Ids are motion names. */
+export const DANCE_LIST: { id: string; name: Text }[] = [
+  { id: "dance-boogie", name: { fr: "Boogie", en: "Boogie" } },
+  { id: "dance-macarena", name: { fr: "Macarena", en: "Macarena" } },
+  { id: "dance-salsa", name: { fr: "Salsa", en: "Salsa" } },
+  { id: "dance-two-step", name: { fr: "Two-step", en: "Two-step" } },
+  { id: "dance-silly", name: { fr: "Danse rigolote", en: "Silly dance" } },
+  { id: "dance-pump-it-up", name: { fr: "Pump it up", en: "Pump it up" } },
+  { id: "dance-cancan", name: { fr: "French cancan", en: "Cancan" } },
+  { id: "dance-shuffling", name: { fr: "Shuffle", en: "Shuffle" } },
+  { id: "dance-wave-hip-hop", name: { fr: "Vague hip-hop", en: "Hip-hop wave" } },
+  { id: "dance-belly-dance", name: { fr: "Danse du ventre", en: "Belly dance" } },
+  { id: "dance-gangnam-style", name: { fr: "Gangnam style", en: "Gangnam style" } },
+  { id: "dance-thriller", name: { fr: "Thriller", en: "Thriller" } },
+];

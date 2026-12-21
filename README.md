@@ -31,7 +31,9 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   key). Every 5 levels there is a Guardian, and behind it a new world (Plains, Caves, Volcano, Glacier,
   Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
 - **Dances**: after each level you clear, your Meebit dances one of 12 dances (boogie, Gangnam style,
-  macarena, shuffle, thriller, salsa, cancan...). Moving or attacking stops the dance.
+  macarena, shuffle, thriller, salsa, cancan...). Each level cleared unlocks a new one (and the Meebit
+  dances it); dance any unlocked one with G (the next one) or Shift + 1 to 9, or from the bag.
+  Moving or attacking stops the dance.
 - **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
   no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
   the music and the sounds off.
@@ -57,7 +59,8 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | R / T / B | health potion / mana potion / bomb |
 | I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
 | E | buy, talk, the hall portal (doors and other portals: automatic) |
-| Enter or 💬 | chat with your team |
+| G, Shift + 1-9 (or 💃) | dance an unlocked dance |
+| Enter or 💬 | chat with your team and friends |
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
 | V | view: Behind (default), Classic, First person, Top, Far |

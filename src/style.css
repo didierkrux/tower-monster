@@ -382,3 +382,4 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
 /* A code to copy (friend code): large, monospaced, selectable by hand too. */
 .card .big-badge { margin: 6px 0 4px; font: 900 26px/1.1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: var(--gold);
   user-select: all; -webkit-user-select: all; }
+#touch .dance { right: calc(max(24px, var(--sar)) + 190px); bottom: calc(96px + var(--sab)); width: 50px; height: 50px; font-size: 22px; }

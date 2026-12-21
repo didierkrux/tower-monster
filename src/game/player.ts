@@ -407,6 +407,11 @@ export class Player {
   /** seconds a queued dance still waits for the player to be still */
   private danceWait = 0;
 
+  stopDance(): void {
+    this.danceT = -1;
+    this.danceWait = 0;
+  }
+
   get dancing(): Dance | null {
     return this.danceT >= 0 || this.danceWait > 0 ? this.danceKind : null;
   }

@@ -2,14 +2,14 @@ import { MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Ve
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
+  CUSTOM_SKIN_PRICE, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { Monster, monstersFor } from "./monsters";
 import { resolve } from "./physics";
-import { Player } from "./player";
+import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave } from "./save";
 import { placeOnScreen } from "./effects";
@@ -514,6 +514,29 @@ export class Game {
     }
   }
 
+  // ---- Dances on demand ------------------------------------------------------
+
+  private danceIndex = -1;
+
+  /** G: the next unlocked dance, in turn. */
+  private danceNext(): void {
+    const list = this.save.dances;
+    if (!list.length) return;
+    this.danceIndex = (this.danceIndex + 1) % list.length;
+    this.danceNumber(this.danceIndex);
+  }
+
+  /** Shift + 1..9 (or the bag): unlocked dance number i. */
+  private danceNumber(i: number): void {
+    const id = this.save.dances[i];
+    if (!id) return this.effects.text(this.player.position.clone().setY(2.3), t("dance.locked"), "mana");
+    if (this.player.dancing === id) return this.player.stopDance();
+    this.danceIndex = i;
+    this.player.dance(id as Dance);
+    const d = DANCE_LIST.find((x) => x.id === id);
+    if (d) this.effects.text(this.player.position.clone().setY(2.4), `💃 ${tr(d.name)}`, "gold");
+  }
+
   /** Tapping the spell slot: the next spell you own. */
   private nextSpell(): void {
     const list = this.save.spellSlots;
@@ -935,7 +958,14 @@ export class Game {
     writeSave(this.save);
     this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
     audio.play("levelup");
-    this.player.dance();
+    // A new dance for every level cleared (until all are unlocked); the Meebit dances it at once.
+    const fresh = DANCE_LIST.find((d) => !this.save.dances.includes(d.id));
+    if (fresh) {
+      this.save.dances.push(fresh.id);
+      writeSave(this.save);
+      setTimeout(() => this.ui.toast(t("dance.unlocked", { name: tr(fresh.name) }), t("dance.unlocked.sub"), 3.5), 3200);
+    }
+    this.player.dance((fresh?.id ?? this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     if (levelInWorld(floor) === LEVELS_PER_WORLD) {
       this.ui.toast(t("toast.worldDone"), t("toast.worldDone.sub", { n: bonus, world: tr(worldDef(worldOf(floor + 1)).name) }), 4);
     } else {
@@ -1622,6 +1652,19 @@ export class Game {
       for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
         cards.push({ title: tr(g.name), desc: tr(g.desc), icon: "#b8c0c8", badge: t("inv.worn"), actions: [] });
       }
+      // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
+      DANCE_LIST.forEach((d) => {
+        const at = s.dances.indexOf(d.id);
+        if (at < 0) {
+          cards.push({ title: `🔒 ${tr(d.name)}`, desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
+          return;
+        }
+        cards.push({ title: `💃 ${tr(d.name)}`, icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
+          actions: [{ label: t("dance.play"), primary: true, onClick: () => {
+            this.ui.closePanel();
+            setTimeout(() => this.danceNumber(at), 50);
+          } }] });
+      });
       return cards;
     }, () => {
       this.player.frozen = false;
@@ -1662,9 +1705,13 @@ export class Game {
         if (input.isDown("KeyJ") || input.isMouseDown(0)) this.tryAttack();
         if (input.wasPressed("KeyK") || input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
         if (input.wasPressed("Space") && this.player.jump()) audio.play(this.player.inAir && this.player.flipping ? "jump2" : "jump");
+        const shift = input.isDown("ShiftLeft") || input.isDown("ShiftRight");
         for (let i = 0; i < SPELL_KEYS; i++) {
-          if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
+          if (!input.wasPressed(`Digit${i + 1}`)) continue;
+          if (shift) this.danceNumber(i); // Shift + 1..9: that dance
+          else if (this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
+        if (input.wasPressed("KeyG")) this.danceNext();
         if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyI")) this.openInventory();
         if (input.wasPressed("Enter")) this.openChat();

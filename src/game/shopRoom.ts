@@ -172,11 +172,13 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   if (kind === "armory") {
     // A golden sign at the back of each aisle.
     for (const { x, family } of ARMORY_AISLES) {
-      const z = ARMORY_ROWS[ARMORY_ROWS.length - 1] - 1.6;
+      // Side aisles: sign at the back. The hammers' (middle) aisle: at the front, facing the door, so it
+      // never hides the shop's own sign on the back wall.
+      const z = x === 0 ? ARMORY_ROWS[0] + 1.7 : ARMORY_ROWS[ARMORY_ROWS.length - 1] - 1.6;
       const plate = sign(t(`family.${family}`), 2.6, "#6a4300", "#ffe58a");
-      plate.position.set(x, x === 0 ? 3.7 : 2.9, z);
+      plate.position.set(x, 2.9, z);
       group.add(plate);
-      if (x !== 0) for (const k of [-1, 1]) box(group, 0.12, 2.9, 0.12, GOLD, x + k * 1.25, 1.45, z, { emissive: 0x8a5a00, glow: 0.5 });
+      for (const k of [-1, 1]) box(group, 0.12, 2.9, 0.12, GOLD, x + k * 1.25, 1.45, z, { emissive: 0x8a5a00, glow: 0.5 });
     }
   }
 
@@ -225,7 +227,8 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
     interactables.push(it);
   }
 
-  const talk: Interactable = { x: 0, z: -2.0, r: 1.2, label: "", action: actions.talk };
+  // Just in front of the counter (the armory's counter sits further back than the other shops').
+  const talk: Interactable = { x: 0, z: counterZ + 1.3, r: 1.2, label: "", action: actions.talk };
   Object.defineProperty(talk, "label", { get: () => t("prompt.keeper") });
   const out: Interactable = { x: 0, z: D / 2 - 0.5, r: 0.9, label: "", action: actions.leave, auto: true };
   Object.defineProperty(out, "label", { get: () => t("prompt.leaveShop") });

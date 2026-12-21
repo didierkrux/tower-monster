@@ -1,109 +1,98 @@
 # Tower Monster
 
-Un jeu de combat dans une tour, avec des Meebits, en français et en anglais, à jouer seul ou en équipe.
-Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-monster.vercel.app.
-*A tower-fighting game with Meebits, in French and English, alone or as a team.*
+A tower-fighting game with Meebits, in English and French, to play alone or as a team.
+Vite + TypeScript + Three.js in the browser, online at https://tower-monster.vercel.app.
 
 ![Tower Monster](public/og.jpg)
 
-## Le jeu
+## The game
 
-- **Compte** : sur l'écran titre, choisis ton pseudo ou crée-en un. Chaque compte a sa partie, gardée
-  sur l'appareil et en ligne (chiffrée). Le bouton 👤 donne le **lien du compte**
-  (et un QR code) : ouvert sur un téléphone ou un autre ordinateur, il reprend la même partie. La copie
-  la plus récente gagne. Le bouton 👤 sert aussi à changer de compte.
-- **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
-  personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
-  Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
-  - Chaque arme s'améliore jusqu'au **niveau 3**, chaque sort jusqu'au **niveau 5** (+30 % par niveau).
-  - **Armurerie** (15 armes, rangées par allée sur des socles en or) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
-    marteau du Titan, chacun en version simple, en fer/acier et en cristal (qui brille).
-  - **Sorts** (11) : boule de feu, givre, soin, éclair, tempête, téléportation, triple feu, bouclier
-    magique, tornade, vol de vie, pluie de météores.
-  - **Soins** : potions de vie et de mana, cœur de géant (+20 de vie, jusqu'à 200).
-  - **Équipement** : gilet de protection, casque et bouclier (portés pour de vrai, ils réduisent les
-    dégâts), bombes, bottes de course, trèfle porte-bonheur.
-  - **Skins** : d'autres Meebits à porter (on commence avec le Meebit #2000).
-  - **Salles d'entraînement**, dans deux maisons (panneau au-dessus de la porte) : **tir à l'arc** (cibles
-    à différentes distances, dont deux qui bougent ; le centre vaut le plus) et **salle d'épée** (mannequins
-    de paille). Un arc ou une épée est prêté si besoin. Le cercle lumineux lance un défi de 30 secondes, et
-    le record est gardé.
-- **La Tour** : fermée, on ne voit pas dehors. À l'accueil, la réceptionniste explique les règles et le
-  grand portail violet emmène au niveau choisi (tous ceux déjà atteints). Chaque étage est plein de
-  monstres ; quand ils sont tous battus, un portail vert mène au niveau suivant. Le portail bleu ramène
-  à l'accueil (touche E). Tous les 5 niveaux, un Gardien ; derrière, un nouveau monde (Plaines, Cavernes,
-  Volcan, Glacier, Néant) aux monstres plus forts. Si tu tombes, tu recommences le niveau ou tu
-  retournes à l'accueil, sans rien perdre.
-- **Danses** : après chaque niveau réussi, ton Meebit danse (4 danses : bras en l'air, disco, robot,
-  toupie). Bouger ou attaquer arrête la danse.
-- **Son** : bruitages pour les coups, l'arc, les sorts, les sauts, les pas, les pièces et les portails (faits
-  par le jeu, sans fichiers), et la musique WarpSound en fond, lue depuis le site de WarpSound. Le menu ☰
-  permet de couper la musique et les sons.
-- **Amis** : chaque compte a un code ami. Menu ☰ > Amis : envoyer une demande, accepter, voir qui est en
-  ligne et où, inviter dans son équipe.
-- **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer, ou permet de **taper le code**
-  d'une équipe. 💬 ou Entrée : **chat** avec ton équipe. Dans le village, l'accueil et
-  les boutiques, tout le monde se voit. Dans les niveaux, seulement ton équipe : vous combattez les mêmes
-  monstres, et chaque monstre vaincu donne des pièces à tous. Le premier de l'équipe choisit le niveau.
-- **Classement** (bouton 🏆, ou le grand panneau à l'accueil de la tour) : les joueurs les plus forts
-  et le plus haut niveau atteint, partagé entre tous les joueurs.
-- **Versions** : le numéro de version s'affiche sur l'écran de démarrage (il vient de `package.json`, à
-  augmenter à chaque mise à jour). Quand une nouvelle version est en ligne, un bandeau propose de rafraîchir.
+- **Account**: on the start screen, pick your nickname or make a new one. Each account has its own
+  game, kept on the device and online (encrypted). The 👤 button gives the **account link** (and a QR
+  code): opened on a phone or another computer, it picks up the same game. The newest copy wins. The 👤
+  button also switches accounts.
+- **The village**: your Meebit falls from the sky through the clouds, next to a big square tower whose top
+  no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the
+  shopkeeper explains what they sell and the goods are on display: walk up and press E.
+  - Every weapon upgrades up to **level 3** and every spell up to **level 5** (+30% a level).
+  - **Armory** (15 weapons, in aisles on gold stands): wooden and iron swords, crystal blade; bow, spear,
+    war axe and Titan's hammer, each plain, iron/steel and crystal (which glows).
+  - **Spells** (11): fireball, frost, heal, lightning, storm, blink, triple fire, magic shield, tornado,
+    life drain, meteor shower.
+  - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
+  - **Gear**: vest, helmet and shield (really worn; they cut damage), bombs, running boots, lucky clover.
+  - **Skins**: other Meebits to wear (you start as Meebit #2000).
+  - **Training rooms**, in two homes (sign over the door): **archery** (targets at several distances, two
+    of them moving; the centre scores most) and the **sword hall** (straw dummies). A bow or sword is lent
+    if needed. The glowing circle starts a 30-second challenge, and your record is kept.
+- **The Tower**: closed, you can't see outside. In the hall, the receptionist explains the rules and the
+  big violet portal takes you to any level you have reached. Each floor is full of monsters; once they
+  are all beaten, a green portal leads to the next level. The blue portal takes you back to the hall (E
+  key). Every 5 levels there is a Guardian, and behind it a new world (Plains, Caves, Volcano, Glacier,
+  Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
+- **Dances**: after each level you clear, your Meebit dances (4 dances: arms up, disco, robot, spin).
+  Moving or attacking stops the dance.
+- **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
+  no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
+  the music and the sounds off.
+- **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
+  online and where, invite them into your team.
+- **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**.
+  💬 or Enter: **chat** with your team. In the village, the hall and the shops everyone sees everyone; on
+  the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
+  The first player in the team picks the level.
+- **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest
+  level each has reached, shared by all players.
+- **Versions**: the version number shows on the start screen (from `package.json`; raise it with every
+  update). When a new version is online, a banner offers to refresh.
 
-**Commandes** (touches physiques, pareil en AZERTY et QWERTY) :
+**Controls** (physical keys, the same on AZERTY and QWERTY):
 
 | | |
 |---|---|
-| ZQSD / WASD, flèches | bouger (Maj : marcher) |
-| Espace / C | sauter (deux fois : double saut avec salto) / s'accroupir (esquive les sorts) |
-| J ou clic gauche | attaquer (avec l'arc : tirer) |
-| K, F ou clic droit | lancer le sort (1-9 pour choisir, ou toucher la case du sort) |
-| R / T / B | potion de vie / de mana / bombe |
-| I (ou 🎒, ou toucher la case de l'arme) | inventaire : changer d'arme ou de sort, boire une potion |
-| E | acheter, parler, portail de l'accueil (portes et autres portails : automatiques) |
-| souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
-| molette, + / − | zoom, dans toutes les vues |
-| V | vue : Derrière (par défaut), Classique, Première personne, Dessus, Loin |
-| Entrée ou 💬 | chat avec ton équipe |
-| M ou ☰ | menu : compte, amis, équipe, classement, vue, zoom, plein écran, musique, sons, langue, commandes |
+| WASD / ZQSD, arrows | move (Shift: walk) |
+| Space / C | jump (twice: double jump with a flip) / crouch (dodges spells) |
+| J or left click | attack (with a bow: shoot) |
+| K, F or right click | cast the spell (1-9 to pick one, or tap the spell slot) |
+| R / T / B | health potion / mana potion / bomb |
+| I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
+| E | buy, talk, the hall portal (doors and other portals: automatic) |
+| Enter or 💬 | chat with your team |
+| mouse | click in the game: the mouse turns the camera (Esc frees it) |
+| wheel, + / − | zoom, in every view |
+| V | view: Behind (default), Classic, First person, Top, Far |
+| M or ☰ | menu: account, friends, team, leaderboard, view, zoom, full screen, music, sounds, language, controls |
 
-**Téléphone et tablette** : joystick à gauche, glisser à droite pour tourner, pincer pour zoomer, boutons
-d'action à droite ; tout marche en même temps. Bouton ⛶ pour le plein écran.
+**Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons
+on the right; all at the same time. ⛶ button for full screen (on iPhone: add the game to the home screen).
 
-## Lancer le jeu
+## Running it
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (le multijoueur marche aussi en local)
-npm run build      # vérification + version en ligne dans dist/
+npm run dev        # http://localhost:5173 (multiplayer works locally too)
+npm run build      # checks + the online build in dist/
 ```
 
-## En ligne : https://tower-monster.vercel.app
+## Online: https://tower-monster.vercel.app
 
-Le jeu est un site statique hébergé sur **Vercel** : chaque `git push` sur `main` le reconstruit et le
-met en ligne, sans rien à configurer. Il n'y a **pas de serveur à faire tourner** :
+The game is a static site hosted on **Vercel**: every `git push` to `main` rebuilds and publishes it,
+nothing to set up. There is **no server to run**:
 
-- **Multijoueur** : les navigateurs se trouvent grâce à quelques relais publics Nostr (liste dans
-  `src/game/net.ts`), puis se parlent directement (WebRTC, chiffré). Les relais ne voient que les
-  présentations chiffrées, jamais la partie. Bibliothèque : [Trystero](https://github.com/dmotz/trystero).
-- **Comptes sur plusieurs appareils** : la partie de chaque compte est gardée chiffrée sur ces mêmes
-  relais (`src/game/cloud.ts`). Le lien du compte contient la seule clé qui permet de la lire et de la
-  modifier.
-- **Classement** (bouton 🏆, ou le grand panneau à l'accueil de la tour) : les joueurs les plus forts
-  et le plus haut niveau atteint, partagé entre tous les joueurs.
-- **Versions** : augmente `version` dans `package.json` à chaque mise à jour ; les joueurs voient le
-  numéro sur l'écran de démarrage, et un bandeau leur propose de rafraîchir quand une nouvelle version
-  est en ligne.
-- **Image de partage** : `public/og.jpg`, avec l'adresse Vercel (ou `SITE_URL` pour une autre).
+- **Multiplayer**: browsers find each other through a few public Nostr relays (listed in
+  `src/game/net.ts`), then talk directly (WebRTC, encrypted). The relays only see encrypted
+  introductions, never the game. Library: [Trystero](https://github.com/dmotz/trystero).
+- **Accounts on several devices**: each account's game is kept encrypted on the same relays
+  (`src/game/cloud.ts`). The account link holds the only key that can read and change it.
+- **Leaderboard and friends**: also on the relays, signed with each account's key.
+- **Share image**: `public/og.jpg`, with the Vercel address (or `SITE_URL` for another one).
 
-`npm run dev` utilise un monde et un classement séparés : les tests en local ne se mélangent jamais aux
-vrais joueurs. Sur iPhone, l'appli ajoutée à l'écran d'accueil a sa propre mémoire : « J'ai déjà un
-compte » sur l'écran de départ permet d'y coller le lien (ou de taper le code) du compte. Le jeu a besoin
-d'iOS 15 ou plus récent.
+`npm run dev` uses a separate world and leaderboard: local tests never mix with real players. On iPhone,
+the app added to the home screen has its own storage: "I already have an account" on the start screen
+lets you paste the account link (or type its code). The game needs iOS 15 or later.
 
-Limites à connaître : la connexion directe passe presque partout, mais certains réseaux très fermés
-(écoles, entreprises) peuvent la bloquer ; et si tous les relais publics de la liste tombaient, on
-pourrait en mettre d'autres dans `net.ts`.
+Limits: the direct connection works almost everywhere, but some locked-down networks (schools,
+companies) can block it; and if every public relay in the list went down, others can be put in `net.ts`.
 
 ## Meebits integration
 
@@ -162,6 +151,6 @@ under the [Meebits NFT License Terms](https://meebits.com/legal/license). Commer
 requires owning it or a licence from its holder; public use is noncommercial only (no ads,
 sponsorships, paid work, merch or monetized content). Check this for every Meebit the game shows.
 
-The background music is WarpSound's, streamed from where WarpSound hosts it (the tracks listed on
-cdn.warpsound.ai); it is not copied into this repository. Check that the game may play it before any
-public release. The dances and sound effects are original, made in code.
+The background music is WarpSound's album *Meebits Turn On* (the same tracks as meebit-world),
+streamed from public IPFS gateways; it is not copied into this repository. Check that the game may play
+it before any public release. The dances and sound effects are original, made in code.

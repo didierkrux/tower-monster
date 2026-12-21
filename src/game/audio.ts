@@ -10,15 +10,21 @@ export type Sfx =
   | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click";
 
 /**
- * Background music: WarpSound's tracks, streamed from where WarpSound hosts them (listed on
- * cdn.warpsound.ai), not copied into the game. They play one after the other, in a loop.
+ * Background music: WarpSound's album "Meebits Turn On", the same tracks as meebit-world. The files
+ * are on IPFS; cdn.warpsound.ai no longer serves them, so they come from public IPFS gateways, the next
+ * gateway being tried when one fails.
  */
-const WS = "https://static1.squarespace.com/static/60ba425d724a8c07ebe815dd/t/";
-let tracks: string[] = [
-  `${WS}61e1fda22409d94a3fa84934/1635309313622/gnarheart_song_2021_010_19_1054_master_bpm128_vibe_dance_modern.mp3/original/gnarheart_song_2021_010_19_1054_master_bpm128_vibe_dance_modern.mp3`,
-  `${WS}61e1fda22409d94a3fa84928/1635309313615/nayomi_song_2021_010_19_94847_master_bpm99_vibe_electrofunk.mp3/original/nayomi_song_2021_010_19_94847_master_bpm99_vibe_electrofunk.mp3`,
-  `${WS}61e1fda22409d94a3fa84923/1635309313609/goon_song_2021_010_19_94240_master_bpm85_vibe_trap_dub.mp3/original/goon_song_2021_010_19_94240_master_bpm85_vibe_trap_dub.mp3`,
+const ALBUM = "QmaATLFQu9sjeuMVuP1zj7Kkv9CZDNF3YGAE739oqPq4No";
+const GATEWAYS = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/", "https://gateway.pinata.cloud/ipfs/"];
+const ALBUM_TRACKS = [
+  "DJ Dragoon - Fyoog Fire",
+  "Gnar Heart - Rendered Asteroid",
+  "Glitch - Museum Night",
+  "Nayomi - Bits In My Eye",
+  "DJ Dragoon - Trashkitball",
 ];
+let tracks: string[] = ALBUM_TRACKS;
+const trackUrl = (name: string, gateway: number) => `${GATEWAYS[gateway]}${ALBUM}/MP3/${encodeURIComponent(name)}.mp3`;
 
 class Audio {
   private ctx: AudioContext | null = null;
@@ -64,6 +70,8 @@ class Audio {
     else this.music?.pause();
   }
 
+  private gateway = 0;
+
   private startMusic(): void {
     if (!this.unlocked || !tracks.length) return;
     if (!this.music) {
@@ -75,21 +83,31 @@ class Audio {
         this.nextTrack();
       };
       this.music.onplaying = () => (this.failures = 0);
-      // A track that won't load: try the next, but give up once every track has failed.
+      // Won't load: the same track from the next gateway; after every gateway, the next track.
+      // Give up once nothing at all works.
       this.music.onerror = () => {
-        if (++this.failures < tracks.length) setTimeout(() => this.nextTrack(), 2000);
+        if (++this.failures > tracks.length * GATEWAYS.length) return;
+        this.gateway = (this.gateway + 1) % GATEWAYS.length;
+        if (this.gateway === 0) this.track = (this.track + 1) % tracks.length;
+        setTimeout(() => this.load(), 800);
       };
       this.track = Math.floor(Math.random() * tracks.length);
-      this.music.src = tracks[this.track];
+      this.load();
+      return;
     }
     void this.music.play().catch(() => {});
+  }
+
+  private load(): void {
+    if (!this.music) return;
+    this.music.src = trackUrl(tracks[this.track], this.gateway);
+    if (this.musicOn) void this.music.play().catch(() => {});
   }
 
   private nextTrack(): void {
     if (!this.music || !tracks.length) return;
     this.track = (this.track + 1) % tracks.length;
-    this.music.src = tracks[this.track];
-    if (this.musicOn) void this.music.play().catch(() => {});
+    this.load();
   }
 
   /** The tab is hidden: pause the music, and pick it up again when it comes back. */

@@ -1,7 +1,7 @@
 # Tower Monster
 
 Un jeu de combat dans une tour, avec des Meebits, en français et en anglais, à jouer seul ou en équipe.
-Vite + TypeScript + Three.js dans le navigateur, et un petit serveur Node pour le multijoueur.
+Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-monster.vercel.app.
 *A tower-fighting game with Meebits, in French and English, alone or as a team.*
 
 ![Tower Monster](public/og.jpg)
@@ -9,7 +9,7 @@ Vite + TypeScript + Three.js dans le navigateur, et un petit serveur Node pour l
 ## Le jeu
 
 - **Compte** : sur l'écran titre, choisis ton pseudo ou crée-en un. Chaque compte a sa partie, gardée
-  sur l'ordinateur et (quand le serveur tourne) sur le serveur. Le bouton 👤 donne le **lien du compte**
+  sur l'appareil et en ligne (chiffrée). Le bouton 👤 donne le **lien du compte**
   (et un QR code) : ouvert sur un téléphone ou un autre ordinateur, il reprend la même partie. La copie
   la plus récente gagne. Le bouton 👤 sert aussi à changer de compte.
 - **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
@@ -54,27 +54,29 @@ d'action à droite ; tout marche en même temps. Bouton ⛶ pour le plein écran
 
 ```bash
 npm install
-npm run dev:mp     # le jeu + le serveur multijoueur : http://localhost:5173
-npm run dev        # le jeu seul (sans multijoueur)
+npm run dev        # http://localhost:5173 (le multijoueur marche aussi en local)
+npm run build      # vérification + version en ligne dans dist/
 ```
 
-Pour jouer à plusieurs **sur le même Wi-Fi** : `npm run dev:mp -- --host`, puis ouvrir l'adresse
-« Network » affichée sur les autres appareils.
+## En ligne : https://tower-monster.vercel.app
 
-## Mettre le jeu en ligne
+Le jeu est un site statique hébergé sur **Vercel** : chaque `git push` sur `main` le reconstruit et le
+met en ligne, sans rien à configurer. Il n'y a **pas de serveur à faire tourner** :
 
-Le serveur sert le jeu et le multijoueur sur un seul port. N'importe quel hébergeur Node fait l'affaire
-(Render, Railway, Fly.io, un VPS…) :
+- **Multijoueur** : les navigateurs se trouvent grâce à quelques relais publics Nostr (liste dans
+  `src/game/net.ts`), puis se parlent directement (WebRTC, chiffré). Les relais ne voient que les
+  présentations chiffrées, jamais la partie. Bibliothèque : [Trystero](https://github.com/dmotz/trystero).
+- **Comptes sur plusieurs appareils** : la partie de chaque compte est gardée chiffrée sur ces mêmes
+  relais (`src/game/cloud.ts`). Le lien du compte contient la seule clé qui permet de la lire et de la
+  modifier.
+- **Versions** : augmente `version` dans `package.json` à chaque mise à jour ; les joueurs voient le
+  numéro sur l'écran de démarrage, et un bandeau leur propose de rafraîchir quand une nouvelle version
+  est en ligne.
+- **Image de partage** : `public/og.jpg`, avec l'adresse Vercel (ou `SITE_URL` pour une autre).
 
-```bash
-npm install
-SITE_URL=https://ton-domaine.example npm run build   # SITE_URL : pour l'image de partage
-PORT=8787 npm start
-```
-
-Les comptes sont gardés dans `data/accounts.json` (ou le dossier `DATA_DIR`) : garde ce dossier entre
-deux mises à jour. Chaque `npm run build` donne un nouveau numéro de build : les joueurs déjà connectés voient le bandeau
-« Une nouvelle version du jeu est arrivée ! ».
+Limites à connaître : la connexion directe passe presque partout, mais certains réseaux très fermés
+(écoles, entreprises) peuvent la bloquer ; et si tous les relais publics de la liste tombaient, on
+pourrait en mettre d'autres dans `net.ts`.
 
 ## Meebits integration
 
@@ -117,9 +119,8 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 src/meebits/      the Meebits integration (engine-level, no game logic)
 src/game/game.ts  the game: places, combat, levels, shops, saving
 src/game/         catalog (balance), shopRoom (shop interiors), gear, touch (phone controls), merge (fewer draw calls),
-                  multiplayer + net + remote (playing together), save (accounts), i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
+                  multiplayer + net + remote (playing together, peer to peer), save + cloud (accounts), fullscreen, i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
 src/main.ts       boot
-server/index.mjs  serves dist/ and relays players (WebSocket /ws)
 public/motions    Bailey's motions from meebits-kit
 ```
 

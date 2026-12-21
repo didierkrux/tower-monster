@@ -90,6 +90,12 @@ export class Ui {
     }
   }
 
+  onInventoryButton(f: () => void): void {
+    const b = $("#btn-bag");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
+  }
+
   onTeamButton(f: () => void): void {
     const b = $("#btn-team");
     b.addEventListener("mousedown", (e) => e.preventDefault());

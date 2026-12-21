@@ -1,4 +1,22 @@
-// The connection to the multiplayer server. Without a server the game simply stays single-player.
+import { joinRoom } from "trystero";
+
+// Playing together without a server of our own (the game is a static site on Vercel).
+// Browsers find each other through a few public Nostr relays, then talk directly over
+// WebRTC; the relays only carry the (encrypted) introductions, never the game.
+
+/** Public relays used to meet. Also where account copies are kept (see cloud.ts). */
+export const RELAYS = [
+  "wss://relay.primal.net",
+  "wss://relay.snort.social",
+  "wss://relay.nostr.net",
+  "wss://relay.ditto.pub",
+];
+
+const APP_ID = "tower-monster.vercel.app";
+/** Everyone meets in one room; teams are a field in each player's state. */
+const WORLD = "world-v1";
+/** Messages only a team needs: sent to teammates alone. */
+const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot"]);
 
 export interface NetMsg {
   t: string;
@@ -12,73 +30,126 @@ export interface Member {
   name: string;
 }
 
+interface PeerInfo {
+  name: string;
+  team: string;
+  /** when they joined their team: the earliest leads */
+  tj: number;
+  seen: number;
+}
+
 export class Net {
   id = "";
   connected = false;
-  /** the build the server is running, to spot updates */
-  serverVersion = "";
-  serverLabel = "";
   team = "";
+  /** when this player joined the current team */
+  teamJoined = 0;
   /** team members in the order they joined; the first leads (picks the level) */
   members: Member[] = [];
-  private ws: WebSocket | null = null;
   private name = "";
   private handlers = new Map<string, ((m: NetMsg) => void)[]>();
-  private retry = 0;
+  private peers = new Map<string, PeerInfo>();
+  private sendRaw: ((m: NetMsg, target?: string | string[]) => void) | null = null;
+  private membersKey = "";
 
   on(t: string, f: (m: NetMsg) => void): void {
     this.handlers.set(t, [...(this.handlers.get(t) ?? []), f]);
   }
 
+  private emit(m: NetMsg): void {
+    for (const f of this.handlers.get(m.t) ?? []) f(m);
+  }
+
   connect(name: string): void {
     this.name = name;
-    const url = import.meta.env.VITE_SERVER_URL ?? `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
-    let ws: WebSocket;
+    let room: ReturnType<typeof joinRoom>;
     try {
-      ws = new WebSocket(url);
-    } catch {
+      room = joinRoom({ appId: APP_ID, relayConfig: { urls: RELAYS, redundancy: 3 } }, WORLD);
+    } catch (e) {
+      console.warn("Multiplayer unavailable:", e);
       return;
     }
-    this.ws = ws;
-    ws.onopen = () => {
-      this.connected = true;
-      this.retry = 0;
-      this.send({ t: "hello", name: this.name, team: this.team });
-    };
-    ws.onmessage = (e) => {
+    const action = room.makeAction<string>("m");
+    this.sendRaw = (m, target) => void action.send(JSON.stringify(m), target ? { target } : undefined).catch(() => {});
+    action.onMessage((data, ctx) => {
       let m: NetMsg;
       try {
-        m = JSON.parse(e.data);
+        m = JSON.parse(data);
       } catch {
         return;
       }
-      if (m.t === "welcome") {
-        this.id = String(m.id);
-        this.serverVersion = String(m.version ?? "");
-        this.serverLabel = String(m.label ?? "");
-      } else if (m.t === "team-info") {
-        if (m.team === this.team) this.members = (m.members as Member[]) ?? [];
+      if (typeof m !== "object" || !m || typeof m.t !== "string") return;
+      m.from = ctx.peerId;
+      if (m.to && m.to !== this.id) return;
+      if (m.t === "state") this.notePeer(ctx.peerId, m);
+      this.emit(m);
+    });
+    room.onPeerLeave(({ peerId }) => {
+      this.peers.delete(peerId);
+      this.refreshMembers();
+      this.emit({ t: "bye", from: peerId });
+    });
+    void room.getSelf().then((self) => {
+      this.id = self.peerId;
+      this.refreshMembers();
+    });
+    void room.ready.then(() => {
+      this.connected = true;
+      this.emit({ t: "online" });
+    }).catch(() => {});
+    // Forget players we stopped hearing from (closed laptop, lost connection).
+    setInterval(() => {
+      const now = Date.now();
+      for (const [id, p] of this.peers) {
+        if (now - p.seen > 8000) {
+          this.peers.delete(id);
+          this.emit({ t: "bye", from: id });
+        }
       }
-      for (const f of this.handlers.get(m.t) ?? []) f(m);
-    };
-    ws.onclose = () => {
-      this.connected = false;
-      this.ws = null;
-      for (const f of this.handlers.get("offline") ?? []) f({ t: "offline" });
-      // Try again, slower and slower (a server may simply not be running).
-      this.retry = Math.min(this.retry + 1, 6);
-      setTimeout(() => this.connect(this.name), 2000 * this.retry);
-    };
+      this.refreshMembers();
+    }, 2000);
   }
 
+  private notePeer(id: string, m: NetMsg): void {
+    this.peers.set(id, { name: String(m.name ?? "?"), team: String(m.team ?? ""), tj: Number(m.tj) || 0, seen: Date.now() });
+    this.refreshMembers();
+  }
+
+  private refreshMembers(): void {
+    if (!this.team) {
+      this.members = [];
+    } else {
+      const list = [...this.peers.entries()]
+        .filter(([, p]) => p.team === this.team)
+        .map(([id, p]) => ({ id, name: p.name, tj: p.tj }));
+      list.push({ id: this.id, name: this.name, tj: this.teamJoined });
+      list.sort((a, b) => a.tj - b.tj || a.id.localeCompare(b.id));
+      this.members = list.map(({ id, name }) => ({ id, name }));
+    }
+    const key = this.members.map((m) => m.id).join(",");
+    if (key !== this.membersKey) {
+      this.membersKey = key;
+      this.emit({ t: "team-info", team: this.team });
+    }
+  }
+
+  /** Send to everyone (or the `to` player; team messages only to teammates). Adds who we are. */
   send(m: NetMsg): void {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+    if (!this.sendRaw) return;
+    const msg = { ...m, team: this.team, tj: this.teamJoined };
+    if (typeof m.to === "string") return this.sendRaw(msg, m.to);
+    if (TEAM_ONLY.has(m.t)) {
+      const mates = this.members.map((x) => x.id).filter((id) => id !== this.id);
+      if (mates.length) this.sendRaw(msg, mates);
+      return;
+    }
+    this.sendRaw(msg);
   }
 
   setTeam(code: string): void {
     this.team = code;
-    this.members = code ? [{ id: this.id, name: this.name }] : [];
-    this.send({ t: "team", name: this.name, team: code });
+    this.teamJoined = Date.now();
+    this.refreshMembers();
   }
 
   get leaderId(): string | null {

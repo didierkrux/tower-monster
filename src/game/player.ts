@@ -91,6 +91,8 @@ export class Player {
   private jumpVy = 0;
   private airborne = false;
   crouching = false;
+  /** walking or running by the player's own will (not pushed): doors and portals need this */
+  walking = false;
   /** 0..1, eased, so crouching and jumping blend in and out */
   private crouchW = 0;
   private airW = 0;
@@ -288,6 +290,7 @@ export class Player {
         [x, z] = [x * c + z * sn, -x * sn + z * c];
       }
       const moving = Math.abs(x) > 1e-3 || Math.abs(z) > 1e-3;
+      this.walking = moving;
       this.crouching = !this.frozen && !this.airborne && (input.isDown("KeyC") || input.isDown("ControlLeft"));
       const walk = input.isDown("ShiftLeft") || input.isDown("ShiftRight") || this.crouching;
       if (this.dead) this.play("idle5");

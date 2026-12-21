@@ -38,13 +38,12 @@ export class Multiplayer {
       const v = (k: string) => Number(m[k]);
       this.game.spawnShot(new Vector3(v("x"), v("y"), v("z")), new Vector3(v("vx"), v("vy"), v("vz")), v("c"));
     });
-    n.on("welcome", () => this.game.checkVersion(n.serverVersion, n.serverLabel));
   }
 
   /** Connect once an account is chosen; join the team in the link, if any. */
   start(name: string): void {
     const code = new URLSearchParams(location.search).get("team");
-    if (code) this.net.team = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (code) this.net.setTeam(code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8));
     this.net.connect(name);
     if (this.net.team) this.game.ui.toast(t("team.joined", { code: this.net.team }), t("team.joined.sub"), 3);
   }
@@ -190,7 +189,7 @@ export class Multiplayer {
   /** A teammate hit one of the monsters this player runs. */
   private onHit(m: NetMsg): void {
     const g = this.game;
-    if (m.area !== this.areaKey() || !this.isAuthority()) return;
+    if (m.area !== this.areaKey() || !this.net.inMyTeam(m.team) || !this.isAuthority()) return;
     const mon = g.monsters.find((mm) => mm.netId === Number(m.id) && mm.alive && !mm.mirror);
     if (mon) g.applyHit(mon, Number(m.dmg), new Vector3(Number(m.x), 0, Number(m.z)), Number(m.kb), Number(m.slow));
   }

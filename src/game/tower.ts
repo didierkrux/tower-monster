@@ -314,7 +314,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     },
     group, colliders, interactables,
     bound: R,
-    spawn: new Vector3(0, 0, R - 2.5),
+    spawn: new Vector3(0, 0, R - 3.5),
     spawnYaw: Math.PI,
     sky: inside(world.wall),
     fog: [26, 50],

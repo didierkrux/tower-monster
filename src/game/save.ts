@@ -1,4 +1,5 @@
 import { SKINS } from "./catalog";
+import { getCopy, putCopy } from "./cloud";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
 
@@ -153,14 +154,14 @@ export function writeSave(data: SaveData): void {
   scheduleUpload();
 }
 
-// ---- The copy on the server, for playing on another device -----------------------------
+// ---- The copy online (see cloud.ts), for playing on another device -----------------------
 
 let uploadTimer = 0;
 
-/** Send the game to the server a moment after it changes (if there is a server). */
+/** Put the game online a moment after it changes. */
 function scheduleUpload(): void {
   clearTimeout(uploadTimer);
-  uploadTimer = window.setTimeout(() => void uploadNow(), 2000);
+  uploadTimer = window.setTimeout(() => void uploadNow(), 3000);
 }
 
 export async function uploadNow(): Promise<boolean> {
@@ -168,17 +169,13 @@ export async function uploadNow(): Promise<boolean> {
   if (!acc?.token) return false;
   const save = read<SaveData>(saveKey(acc.id));
   if (!save) return false;
-  try {
-    const r = await fetch(`${import.meta.env.BASE_URL}api/account/${acc.token}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: acc.name, save, updated: read<number>(`${saveKey(acc.id)}:t`) ?? Date.now() }),
-    });
-    return r.ok;
-  } catch {
-    return false;
-  }
+  return putCopy(acc.token, { name: acc.name, save, updated: read<number>(`${saveKey(acc.id)}:t`) ?? Date.now() });
 }
+
+// Leaving the page (or the phone going to sleep): make sure the latest game is online.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") void uploadNow();
+});
 
 interface Remote {
   name: string;
@@ -187,15 +184,10 @@ interface Remote {
 }
 
 async function download(token: string): Promise<Remote | null> {
-  try {
-    const r = await fetch(`${import.meta.env.BASE_URL}api/account/${token}`, { cache: "no-store" });
-    return r.ok ? ((await r.json()) as Remote) : null;
-  } catch {
-    return null;
-  }
+  return (await getCopy(token)) as Remote | null;
 }
 
-/** If the server has a newer copy of this account's game (played on another device), take it. */
+/** If the online copy is newer of this account's game (played on another device), take it. */
 export async function pullNewer(id: string): Promise<void> {
   const acc = listAccounts().find((a) => a.id === id);
   if (!acc?.token) return;

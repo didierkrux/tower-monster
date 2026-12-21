@@ -126,13 +126,17 @@ export class Game {
     this.mp = new Multiplayer(this);
     this.ui.onTeamButton(() => void this.teamMenu());
     // A newer version online? Check now and then (the server also says so when we connect).
-    setInterval(() => void fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), String(v.version ?? ""))).catch(() => {}), 120_000);
+    const check = () => void fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), String(v.version ?? ""))).catch(() => {});
+    setTimeout(check, 15_000);
+    setInterval(check, 120_000);
     this.nameTag.className = "nametag me";
     this.ui.layer.appendChild(this.nameTag);
     new TouchControls(this.input);
     this.ui.onPromptTap(() => this.input.tap("KeyE"));
-    this.ui.onSlotTap((key) => this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`));
+    // Tapping the weapon opens the bag (to switch weapons); other slots act like their key.
+    this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`)));
+    this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
@@ -1038,6 +1042,59 @@ export class Game {
     if (choice === 0) this.openShop(kind);
   }
 
+  /** The bag: switch to any weapon or spell you own, drink a potion, see your gear. */
+  openInventory(): void {
+    if (this.mode !== "play" || this.player.dead) return;
+    this.mode = "busy";
+    this.input.reset();
+    this.player.frozen = true;
+    const s = this.save;
+    this.ui.panel(t("inv.title"), t("inv.sub"), () => {
+      const cards: Card[] = [];
+      for (const w of WEAPONS.filter((w) => s.weapons[w.id] !== undefined)) {
+        const level = s.weapons[w.id];
+        const on = s.weapon === w.id;
+        cards.push({
+          title: tr(w.name), icon: hex(w.color), badge: on ? t("shop.equipped") : t("shop.level", { l: level }),
+          stats: [t("stat.damage", { n: weaponDamage(w, level) }), t("stat.range", { n: w.range })],
+          actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
+            s.weapon = w.id;
+            this.player.setWeapon(w);
+            writeSave(s);
+          } }],
+        });
+      }
+      s.spellSlots.forEach((id, i) => {
+        const sp = SPELLS.find((x) => x.id === id);
+        if (!sp) return;
+        const on = s.spell === id;
+        cards.push({
+          title: tr(sp.name), icon: hex(sp.color), badge: t("shop.key", { k: i + 1 }) + (on ? t("shop.selected") : ""),
+          stats: [t("stat.mana", { n: sp.mana })],
+          actions: [{ label: on ? "✓" : t("shop.choose"), primary: !on, disabled: on, onClick: () => {
+            s.spell = id;
+            writeSave(s);
+          } }],
+        });
+      });
+      cards.push(
+        { title: tr(ITEMS[0].name), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
+          actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.hp || this.player.hp >= this.maxHp, onClick: () => this.usePotion("hp") }] },
+        { title: tr(ITEMS[1].name), icon: "#5a8aff", badge: `×${s.potions.mana}`,
+          actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || this.player.mana >= this.player.maxMana, onClick: () => this.usePotion("mana") }] },
+        { title: tr(GEAR.find((g) => g.id === "bomb")!.name), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
+      );
+      for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
+        cards.push({ title: tr(g.name), desc: tr(g.desc), icon: "#b8c0c8", badge: t("inv.worn"), actions: [] });
+      }
+      return cards;
+    }, () => {
+      this.player.frozen = false;
+      this.mode = "play";
+      this.input.reset();
+    }, () => s.coins);
+  }
+
   /** The full list, with everything the shop sells. */
   openShop(kind: ShopKind): void {
     if (this.mode !== "play") return;
@@ -1073,6 +1130,7 @@ export class Game {
           if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
         if (input.wasPressed("KeyB")) this.throwBomb();
+        if (input.wasPressed("KeyI")) this.openInventory();
         if (input.wasPressed("KeyR")) this.usePotion("hp");
         if (input.wasPressed("KeyT")) this.usePotion("mana");
       }
@@ -1098,7 +1156,8 @@ export class Game {
           if (it.auto) {
             if (d < it.r) {
               inPortal = true;
-              if (this.portalArmed) {
+              // Only when walking in: a monster's hit knocking you into a door doesn't count.
+              if (this.portalArmed && p.walking) {
                 this.portalArmed = false;
                 it.action();
               }

@@ -1,0 +1,6 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d9d4cc; font-family: system-ui, sans-serif; }
+#game { display: block; width: 100vw; height: 100vh; }
+#hud { position: fixed; top: 12px; left: 12px; display: grid; gap: 6px; padding: 10px 12px;
+  background: rgb(255 255 255 / 0.85); border-radius: 8px; font-size: 14px; color: #222; }
+#hud input { width: 6em; }
+#hud .help { color: #555; font-size: 12px; }

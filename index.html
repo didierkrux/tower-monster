@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meebits Game</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <div id="status">Chargement…</div>
+      <form id="token-form">
+        <label>Meebit <input id="token" type="number" min="1" max="20000" value="8506" /></label>
+        <button type="submit">Charger</button>
+      </form>
+      <div class="help">ZQSD / WASD : bouger · Maj : courir · E : saluer</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

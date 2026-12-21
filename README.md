@@ -15,7 +15,8 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 - **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
   personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
   Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
-  - **Armurerie** : épées, lance, hache, marteau, lame de cristal et **arc** (flèches de loin).
+  - **Armurerie** (15 armes) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
+    marteau du Titan, chacun en version simple, en fer/acier et en cristal (qui brille).
   - **Sorts** : boule de feu, givre, soin, éclair, tempête.
   - **Soins** : potions de vie et de mana, cœur de géant.
   - **Équipement** : gilet de protection, casque et bouclier (portés pour de vrai, ils réduisent les
@@ -42,6 +43,7 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 | J ou clic gauche | attaquer (avec l'arc : tirer) |
 | K, F ou clic droit | lancer le sort (1-5 pour choisir) |
 | R / T / B | potion de vie / de mana / bombe |
+| I (ou 🎒, ou toucher la case de l'arme) | inventaire : changer d'arme ou de sort, boire une potion |
 | E | acheter, parler, portail de l'accueil (portes et autres portails : automatiques) |
 | souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
 | molette, + / − | zoom, dans toutes les vues |

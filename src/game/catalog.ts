@@ -22,23 +22,48 @@ export interface WeaponDef {
   handle: number;
   /** shoots arrows instead of striking: `range` is how far it aims */
   ranged?: boolean;
+  /** crystal: the head glows */
+  glow?: boolean;
 }
 
+const STEEL = 0xaab4c0, CRYSTAL = 0x7de3ff, CRYSTAL_HANDLE = 0x3a2a5a;
+
+/** Grouped by kind, each a step stronger: wood or plain, then iron/steel, then crystal. */
 export const WEAPONS: WeaponDef[] = [
   { id: "wood-sword", name: { fr: "Épée en bois", en: "Wooden sword" }, desc: { fr: "L'arme de départ. Légère et rapide.", en: "Your first weapon. Light and quick." }, price: 0,
     damage: 10, range: 2.0, arc: 1.0, cooldown: 0.45, knockback: 1.5, style: "sword", color: 0xb98a55, handle: 0x6b4a2b },
   { id: "iron-sword", name: { fr: "Épée en fer", en: "Iron sword" }, desc: { fr: "Une vraie lame de chevalier.", en: "A real knight's blade." }, price: 80,
     damage: 18, range: 2.1, arc: 1.0, cooldown: 0.45, knockback: 2, style: "sword", color: 0xc9d0d8, handle: 0x5a3b22 },
+  { id: "crystal", name: { fr: "Lame de cristal", en: "Crystal blade" }, desc: { fr: "Forgée dans la Tour. Rapide et terrible.", en: "Forged in the Tower. Fast and fearsome." }, price: 1000,
+    damage: 48, range: 2.4, arc: 1.2, cooldown: 0.38, knockback: 2.5, style: "crystal", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
+
   { id: "bow", name: { fr: "Arc", en: "Bow" }, desc: { fr: "Tire des flèches de loin. Vise tout seul le monstre le plus proche.", en: "Shoots arrows from afar. Aims at the nearest monster by itself." }, price: 140,
     damage: 15, range: 18, arc: 0, cooldown: 0.55, knockback: 1, style: "bow", color: 0x8a5a30, handle: 0xd8c8a0, ranged: true },
+  { id: "iron-bow", name: { fr: "Arc en fer", en: "Iron bow" }, desc: { fr: "Plus solide, il tire plus fort et plus vite.", en: "Sturdier: shoots harder and faster." }, price: 380,
+    damage: 24, range: 19, arc: 0, cooldown: 0.5, knockback: 1.2, style: "bow", color: STEEL, handle: 0xe8e8e8, ranged: true },
+  { id: "crystal-bow", name: { fr: "Arc de cristal", en: "Crystal bow" }, desc: { fr: "Ses flèches de lumière partent en rafale.", en: "Its arrows of light fly in quick bursts." }, price: 950,
+    damage: 38, range: 21, arc: 0, cooldown: 0.42, knockback: 1.5, style: "bow", color: CRYSTAL, handle: 0xeafaff, ranged: true, glow: true },
+
   { id: "spear", name: { fr: "Lance", en: "Spear" }, desc: { fr: "Touche les monstres de loin.", en: "Hits monsters from further away." }, price: 160,
     damage: 22, range: 3.0, arc: 0.55, cooldown: 0.5, knockback: 2.5, style: "spear", color: 0xd8d8d8, handle: 0x7a5530 },
+  { id: "iron-spear", name: { fr: "Lance en fer", en: "Iron spear" }, desc: { fr: "Toute en fer : elle pique bien plus fort.", en: "All iron: it stabs much harder." }, price: 420,
+    damage: 34, range: 3.1, arc: 0.55, cooldown: 0.48, knockback: 3, style: "spear", color: STEEL, handle: 0x5a5a62 },
+  { id: "crystal-spear", name: { fr: "Lance de cristal", en: "Crystal spear" }, desc: { fr: "Longue, rapide et brillante.", en: "Long, fast and shining." }, price: 1000,
+    damage: 52, range: 3.3, arc: 0.6, cooldown: 0.42, knockback: 3, style: "spear", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
+
   { id: "axe", name: { fr: "Hache de guerre", en: "War axe" }, desc: { fr: "Lente, mais frappe large et fort.", en: "Slow, but hits wide and hard." }, price: 260,
     damage: 34, range: 2.2, arc: 1.5, cooldown: 0.7, knockback: 3, style: "axe", color: 0x9aa3ad, handle: 0x4e3420 },
+  { id: "steel-axe", name: { fr: "Hache de guerre en acier", en: "Steel war axe" }, desc: { fr: "Une lame d'acier qui fend tout.", en: "A steel blade that cleaves through anything." }, price: 600,
+    damage: 52, range: 2.3, arc: 1.5, cooldown: 0.66, knockback: 3.5, style: "axe", color: STEEL, handle: 0x3a2a1c },
+  { id: "crystal-axe", name: { fr: "Hache de guerre en cristal", en: "Crystal war axe" }, desc: { fr: "Énorme et pourtant légère.", en: "Huge, and yet light." }, price: 1300,
+    damage: 80, range: 2.4, arc: 1.6, cooldown: 0.6, knockback: 4, style: "axe", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
+
   { id: "hammer", name: { fr: "Marteau du Titan", en: "Titan's hammer" }, desc: { fr: "Écrase tout autour de toi.", en: "Smashes everything around you." }, price: 520,
     damage: 55, range: 2.4, arc: 2.2, cooldown: 0.95, knockback: 5, style: "hammer", color: 0x6e7781, handle: 0x3b2a1c },
-  { id: "crystal", name: { fr: "Lame de cristal", en: "Crystal blade" }, desc: { fr: "Forgée dans la tour. Rapide et terrible.", en: "Forged in the Tower. Fast and fearsome." }, price: 1000,
-    damage: 48, range: 2.4, arc: 1.2, cooldown: 0.38, knockback: 2.5, style: "crystal", color: 0x7de3ff, handle: 0x3a2a5a },
+  { id: "steel-hammer", name: { fr: "Marteau du Titan en acier", en: "Steel Titan's hammer" }, desc: { fr: "Chaque coup fait trembler le sol.", en: "Every blow shakes the ground." }, price: 1100,
+    damage: 85, range: 2.5, arc: 2.2, cooldown: 0.9, knockback: 5.5, style: "hammer", color: STEEL, handle: 0x2a2a32 },
+  { id: "crystal-hammer", name: { fr: "Marteau du Titan en cristal", en: "Crystal Titan's hammer" }, desc: { fr: "L'arme la plus puissante de la Tour.", en: "The mightiest weapon in the Tower." }, price: 2200,
+    damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
 ];
 
 export type SpellKind = "projectile" | "nova" | "heal";

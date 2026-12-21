@@ -38,10 +38,14 @@ const THEMES: Record<ShopKind, Theme> = {
   gear: { wall: 0xa89070, floor: 0x5a4a3a, trim: 0x4a5a3a, keeper: 7 },
 };
 
-const W = 14, D = 11, H = 4.4;
+/** Room size: the armory is bigger, to stand all its weapons. Set by buildShopRoom. */
+let W = 14, D = 11;
+const H = 4.4;
+
+type Slot = { at: [number, number]; use: [number, number] };
 
 /** Where the displays stand, and where to stand to use them. */
-const SLOTS: { at: [number, number]; use: [number, number] }[] = [
+const SLOTS: Slot[] = [
   { at: [-5.6, -2.4], use: [-4.2, -2.4] }, { at: [5.6, -2.4], use: [4.2, -2.4] },
   { at: [-5.6, 0.4], use: [-4.2, 0.4] }, { at: [5.6, 0.4], use: [4.2, 0.4] },
   { at: [-5.6, 3.0], use: [-4.2, 3.0] }, { at: [5.6, 3.0], use: [4.2, 3.0] },
@@ -52,7 +56,20 @@ const SLOTS: { at: [number, number]; use: [number, number] }[] = [
  * Inside a shop: the shopkeeper behind the counter and the goods on display, for real.
  * Walls are whole; the ones between the camera and the shop lower themselves.
  */
+/** The armory's 16 stands: four down each side wall, and two rows of four in the middle (path left free). */
+function bigSlots(): Slot[] {
+  const out: Slot[] = [];
+  const sx = W / 2 - 1.4;
+  for (const z of [-3.6, -1.6, 0.4, 2.4]) {
+    out.push({ at: [-sx, z], use: [-sx + 1.4, z] }, { at: [sx, z], use: [sx - 1.4, z] });
+  }
+  for (const z of [0.2, 2.9]) for (const x of [-4.9, -2.6, 2.6, 4.9]) out.push({ at: [x, z], use: [x, z + 1.4] });
+  return out;
+}
+
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
+  [W, D] = kind === "armory" ? [18, 13] : [14, 11];
+  const slots = kind === "armory" ? bigSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   const theme = THEMES[kind];
@@ -128,8 +145,8 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   // The goods.
   const interactables: Interactable[] = [];
   const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length, gear: GEAR.length }[kind];
-  for (let i = 0; i < Math.min(count, SLOTS.length); i++) {
-    const [x, z] = SLOTS[i].at;
+  for (let i = 0; i < Math.min(count, slots.length); i++) {
+    const [x, z] = slots[i].at;
     const ped = kind === "skins" ? 0.35 : 1.0;
     box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
     box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);
@@ -137,8 +154,9 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
     const name = itemName(kind, i);
     const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
     const face = Math.sign(-x) || 1;
-    tag.position.set(x + (z > 0.9 && Math.abs(x) < 3 ? 0 : face * 0.58), ped * 0.55, z + (z > 0.9 && Math.abs(x) < 3 ? 0.58 : 0));
-    tag.rotation.y = z > 0.9 && Math.abs(x) < 3 ? 0 : face * Math.PI / 2;
+    const inner = Math.abs(x) < W / 2 - 2; // in the middle rows: label faces the door
+    tag.position.set(x + (inner ? 0 : face * 0.58), ped * 0.55, z + (inner ? 0.58 : 0));
+    tag.rotation.y = inner ? 0 : face * Math.PI / 2;
     tag.scale.setScalar(0.5);
     group.add(tag);
 
@@ -152,7 +170,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
       keep.add(item);
       spinners.push({ obj: item, bob: rand() * 6, spin: 0.8 + rand() * 0.4, y: top + 0.2 });
     }
-    const [ux, uz] = SLOTS[i].use;
+    const [ux, uz] = slots[i].use;
     const it: Interactable = { x: ux, z: uz, r: 1.0, label: "", action: () => actions.use(i) };
     Object.defineProperty(it, "label", {
       get: () => {

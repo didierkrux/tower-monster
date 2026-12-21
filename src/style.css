@@ -362,3 +362,13 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
 }
 /* Windows never wider than the safe part of the screen (grid items size to their content, so cap them). */
 .modal .box, #panel .box, #dialog .box, #menu .box { max-width: calc(100vw - max(8px, var(--sal)) - max(8px, var(--sar)) - 8px); }
+/* Bar numbers: centred on one tight line so they fit the thinner mana bar. */
+.bar span { line-height: 1; letter-spacing: 0.2px; }
+.bar.mana { height: 18px; }
+.bar.mana span { font-size: 11px; }
+@media (max-width: 900px), (max-height: 520px) {
+  .bar { height: 18px; }
+  .bar.mana { height: 15px; }
+  .bar span { font-size: 11px; }
+  .bar.mana span { font-size: 9.5px; }
+}

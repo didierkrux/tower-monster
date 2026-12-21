@@ -48,7 +48,8 @@ export class Net {
   teamJoined = 0;
   /** team members in the order they joined; the first leads (picks the level) */
   members: Member[] = [];
-  private name = "";
+  /** this player's nickname, as others see it (changes when the account is renamed) */
+  name = "";
   private handlers = new Map<string, ((m: NetMsg) => void)[]>();
   private peers = new Map<string, PeerInfo>();
   private sendRaw: ((m: NetMsg, target?: string | string[]) => void) | null = null;
@@ -146,6 +147,12 @@ export class Net {
       return;
     }
     this.sendRaw(msg);
+  }
+
+  /** Send to these players only (e.g. chat: teammates and friends online). */
+  sendTo(m: NetMsg, ids: string[]): void {
+    if (!this.sendRaw || !ids.length) return;
+    this.sendRaw({ ...m, team: this.team, tj: this.teamJoined }, ids);
   }
 
   setTeam(code: string): void {

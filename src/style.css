@@ -331,7 +331,7 @@ body.has-bombs #touch .bomb { display: block; }
 
 /* ---- Team chat ----------------------------------------------------------- */
 #btn-chat { display: none; }
-body.in-team #btn-chat { display: inline-flex; }
+body.can-chat #btn-chat { display: inline-flex; }
 #chat { position: absolute; left: 12px; bottom: 96px; width: min(380px, 60vw); pointer-events: none; z-index: 3; }
 #chat-log { display: flex; flex-direction: column; gap: 4px; }
 #chat-log .line { align-self: flex-start; max-width: 100%; padding: 5px 10px; border-radius: 10px; background: rgb(20 16 32 / 0.72);
@@ -372,3 +372,4 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
   .bar span { font-size: 11px; }
   .bar.mana span { font-size: 9.5px; }
 }
+#dialog .error { color: #ff8a8a; font-weight: 700; margin: 6px 0 0; }

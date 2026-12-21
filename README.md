@@ -10,7 +10,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Account**: on the start screen, pick your nickname or make a new one. Each account has its own
   game, kept on the device and online (encrypted). The 👤 button gives the **account link** (and a QR
   code): opened on a phone or another computer, it picks up the same game. The newest copy wins. The 👤
-  button also switches accounts.
+  button also changes your nickname and switches accounts.
 - **The village**: your Meebit falls from the sky through the clouds, next to a big square tower whose top
   no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the
   shopkeeper explains what they sell and the goods are on display: walk up and press E.
@@ -38,7 +38,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
   online and where, invite them into your team.
 - **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**.
-  💬 or Enter: **chat** with your team. In the village, the hall and the shops everyone sees everyone; on
+  💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
   the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
   The first player in the team picks the level.
 - **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest
@@ -65,6 +65,11 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 
 **Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons
 on the right; all at the same time. ⛶ button for full screen (on iPhone: add the game to the home screen).
+
+**Moving address**: the game used to live at tower-monster.vercel.app. That address now sends players
+to tower.meebits.studio and takes the accounts and settings saved in the browser along (in the part of
+the link after `#`, which is never sent to a server); the new address merges them in, keeping the newest
+game of each account (`src/game/move.ts`).
 
 ## Running it
 

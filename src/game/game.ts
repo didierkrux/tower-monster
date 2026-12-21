@@ -11,7 +11,7 @@ import { Monster, monstersFor } from "./monsters";
 import { resolve } from "./physics";
 import { Player } from "./player";
 import QRCode from "qrcode";
-import { accountLink, currentAccount, importAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave } from "./save";
+import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave } from "./save";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
@@ -150,7 +150,9 @@ export class Game {
     this.openChat = this.ui.onChat((text) => {
       this.mp.sendChat(text, this.playerName);
       this.ui.chatLine(this.playerName, text, true);
-    }, () => this.mode === "play" && document.body.classList.contains("in-team"));
+    }, () => this.mode === "play" && document.body.classList.contains("can-chat"));
+    // The chat button shows when someone can read it: a teammate, or a friend online.
+    setInterval(() => document.body.classList.toggle("can-chat", !!this.player && this.mp.chatPeers().length > 0), 1000);
     // Sound may only start after the player touches, clicks or presses a key.
     const unlock = () => audio.unlock();
     for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { once: true, capture: true });
@@ -295,17 +297,46 @@ export class Game {
       : "";
     const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
       [online ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
-      online ? [t("team.copy"), t("acc.switch"), t("team.close")] : [t("acc.switch"), t("team.close")], undefined, html);
+      online ? [t("team.copy"), t("acc.rename"), t("acc.switch"), t("team.close")] : [t("acc.rename"), t("acc.switch"), t("team.close")], undefined, html);
     const choice = online ? c : c + 1;
     if (choice === 0) {
       await navigator.clipboard?.writeText(link).catch(() => {});
       this.ui.toast(t("team.copied"), "", 2);
     } else if (choice === 1) {
+      await this.renameMe();
+    } else if (choice === 2) {
       location.href = location.pathname; // back to the account list (no team / account in the link)
       return;
     }
     this.mode = "play";
     this.input.reset();
+  }
+
+  /** Change this account's nickname: on screen, for other players, on the leaderboard and online. */
+  private async renameMe(): Promise<void> {
+    const acc = currentAccount();
+    if (!acc) return;
+    let error = "";
+    for (;;) {
+      const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+      const field = `<form class="team-code" onsubmit="return false"><label>${esc(t("acc.renameLabel"))}</label>
+        <input data-enter="0" maxlength="16" value="${esc(acc.name)}" autocomplete="off" spellcheck="false"></form>
+        ${error ? `<p class="error">${esc(error)}</p>` : ""}`;
+      const c = await this.ui.dialog(t("acc.rename"), [], [t("acc.renameSave"), t("team.close")], undefined, field);
+      if (c !== 0) return;
+      const r = renameAccount(acc.id, this.ui.dialogValue);
+      if (r === "empty") error = t("acc.errEmpty");
+      else if (r === "taken") error = t("acc.errTaken");
+      else {
+        this.playerName = r.name;
+        this.ui.setPlayerName(r.name);
+        this.mp.net.name = r.name;
+        void uploadNow();
+        void this.publishScore();
+        this.ui.toast(t("acc.renamed", { name: r.name }), "", 2.5);
+        return;
+      }
+    }
   }
 
   private async loadMeebit(token: number): Promise<Meebit> {
@@ -349,6 +380,7 @@ export class Game {
   private async checkFriendRequests(): Promise<void> {
     if (!this.myId) return;
     const view = sortFriends(await getFriendLinks(this.myId), this.myId);
+    this.friendIds = new Set(view.friends.map((f) => f.id));
     this.ui.setFriendBadge(view.incoming.length);
     const fresh = view.incoming.filter((p) => !this.seenRequests.has(p.id));
     for (const p of fresh) this.seenRequests.add(p.id);
@@ -398,6 +430,12 @@ export class Game {
             this.ui.closePanel();
             this.mp.setTeam(r.team);
             this.ui.toast(t("team.joined", { code: r.team }), t("team.joined.sub"), 3);
+          } });
+          actions.push({ label: t("fr.message"), onClick: () => {
+            this.ui.closePanel();
+            this.mode = "play";
+            document.body.classList.add("can-chat");
+            setTimeout(() => this.openChat(), 50);
           } });
           actions.push({ label: t("fr.invite"), onClick: () => {
             const code = this.mp.net.team || this.mp.createTeam();
@@ -902,10 +940,17 @@ export class Game {
 
   private openChat: () => void = () => {};
 
-  /** A teammate wrote in the team chat. */
-  chatReceived(name: string, text: string): void {
+  /** Friends' account ids, refreshed with the friend requests. */
+  private friendIds = new Set<string>();
+
+  isFriend(pk: string): boolean {
+    return this.friendIds.has(pk);
+  }
+
+  /** A teammate or a friend wrote in the chat. */
+  chatReceived(name: string, text: string, friend = false): void {
     if (!text) return;
-    this.ui.chatLine(name, text);
+    this.ui.chatLine(friend ? `${name} 🤝` : name, text);
     audio.play("chat");
   }
 

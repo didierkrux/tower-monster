@@ -35,9 +35,12 @@ export class Multiplayer {
     n.on("hurt", (m) => this.onHurt(m));
     n.on("invite", (m) => void this.game.invited(String(m.name ?? "?"), String(m.code ?? ""), String(m.from)));
     n.on("chat", (m) => {
-      if (!n.inMyTeam(m.team)) return;
+      // From a teammate, or from a friend (wherever they are).
+      const pk = this.remotes.get(String(m.from))?.state?.pk;
+      const mate = n.inMyTeam(m.team), friend = !!pk && this.game.isFriend(pk);
+      if (!mate && !friend) return;
       const who = n.members.find((x) => x.id === m.from)?.name ?? String(m.name ?? "?");
-      this.game.chatReceived(who.slice(0, 20), String(m.text ?? "").slice(0, 140));
+      this.game.chatReceived(who.slice(0, 20), String(m.text ?? "").slice(0, 140), !mate);
     });
     n.on("shot", (m) => {
       if (m.area !== this.areaKey() || !n.inMyTeam(m.team)) return;
@@ -46,9 +49,16 @@ export class Multiplayer {
     });
   }
 
-  /** A line of chat to everyone in my team. */
+  /** A line of chat to my teammates and my friends who are online. */
   sendChat(text: string, name: string): void {
-    this.net.send({ t: "chat", text, name });
+    this.net.sendTo({ t: "chat", text, name }, this.chatPeers());
+  }
+
+  /** Who a chat line goes to: teammates, and friends online. */
+  chatPeers(): string[] {
+    const ids = new Set(this.net.members.map((m) => m.id).filter((id) => id !== this.net.id));
+    for (const [pk, r] of onlineById(this)) if (this.game.isFriend(pk)) ids.add(r.id);
+    return [...ids];
   }
 
   /** Connect once an account is chosen; join the team in the link, if any. */

@@ -117,6 +117,20 @@ export function createAccount(rawName: string): Account | AccountError {
   return account;
 }
 
+/** Rename an account: the same rules as a new one (1 to 16 characters, unique on this computer). */
+export function renameAccount(id: string, rawName: string): Account | AccountError {
+  const name = rawName.trim().replace(/\s+/g, " ").slice(0, 16);
+  if (!name) return "empty";
+  const accounts = listAccounts();
+  if (accounts.some((a) => a.id !== id && a.name.toLowerCase() === name.toLowerCase())) return "taken";
+  const acc = accounts.find((a) => a.id === id);
+  if (!acc) return "empty";
+  acc.name = name;
+  write(ACCOUNTS, accounts);
+  if (id === current) scheduleUpload(); // the online copy carries the name too
+  return acc;
+}
+
 export function deleteAccount(id: string): void {
   write(ACCOUNTS, listAccounts().filter((a) => a.id !== id));
   try {

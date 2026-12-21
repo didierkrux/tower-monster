@@ -50,7 +50,10 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**.
   💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
   the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
-  The first player in the team picks the level.
+  The first player in the team picks the level. Clearing a level beyond your own gives coins, but your own
+  adventure goes on where it was.
+  Team codes have 8 characters. Games prove to each other that they know the code (it is never sent), so
+  only teammates can affect your fight, and only teammates and friends can write to you or invite you.
 - **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest
   level each has reached, shared by all players.
 - **Versions**: the version number shows on the start screen (from `package.json`; raise it with every
@@ -61,9 +64,9 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | | |
 |---|---|
 | WASD / ZQSD, arrows | move (Shift: walk) |
-| Space / C | jump (twice: double jump with a flip) / crouch (dodges spells) |
+| Space / C | jump (twice: double jump with a flip) / crouch (dodges spells). A jump dodges a blow if you were on the ground for a moment before it |
 | J or left click | attack (with a bow: shoot) |
-| K, F or right click | cast the spell (1-9 to pick one, or tap the spell slot) |
+| K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |
 | R / T / B | health potion / mana potion / bomb |
 | I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
 | E | buy, talk, the hall portal (doors and other portals: automatic) |
@@ -87,7 +90,8 @@ game of each account (`src/game/move.ts`).
 ```bash
 npm install
 npm run dev        # http://localhost:5173 (multiplayer works locally too)
-npm run build      # checks + the online build in dist/
+npm test           # automatic tests (saves, balance, walls, network)
+npm run build      # checks + tests + the online build in dist/ (a failing test stops the deploy)
 ```
 
 ## Online: https://tower.meebits.studio
@@ -156,7 +160,9 @@ src/main.ts       boot
 public/motions    Bailey's motions from meebits-kit
 ```
 
-Balance (prices, damage, monsters per world) is all in `src/game/catalog.ts`. Monsters, buildings and
+Balance (prices, damage, monsters per world) is all in `src/game/catalog.ts`. The Tower is endless: after
+world 5 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
+always survives one hit. Monsters, buildings and
 weapons are original blocky models built in code; the only external art is the Meebits themselves.
 
 ## Rights

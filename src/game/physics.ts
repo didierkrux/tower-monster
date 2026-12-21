@@ -48,3 +48,13 @@ export function boxCollider(x: number, z: number, w: number, d: number, yaw = 0)
   const hw = (quarter ? d : w) / 2, hd = (quarter ? w : d) / 2;
   return { kind: "box", minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd };
 }
+
+/** Move `dist` along `dir` in small steps, stopped by walls: a single leap could land on the far side of one. */
+export function leap(pos: Vector3, dir: { x: number; z: number }, dist: number, radius: number, colliders: Collider[], bound: number): void {
+  const steps = Math.ceil(dist / 0.2);
+  for (let i = 0; i < steps; i++) {
+    pos.x += (dir.x * dist) / steps;
+    pos.z += (dir.z * dist) / steps;
+    resolve(pos, radius, colliders, bound);
+  }
+}

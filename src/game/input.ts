@@ -36,7 +36,11 @@ export class Input {
     target.addEventListener("pointerup", (e) => this.mouse.delete(e.button));
     target.addEventListener("keydown", (e) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
-      if (!this.down.has(e.code)) this.pressed.add(e.code);
+      if (!this.down.has(e.code)) {
+        this.pressed.add(e.code);
+        // The letter too, for keys named after it that move between keyboards (M: AZERTY has it elsewhere).
+        if (e.key?.length === 1) this.pressed.add(`char:${e.key.toLowerCase()}`);
+      }
       this.down.add(e.code);
     });
     target.addEventListener("keyup", (e) => this.down.delete(e.code));

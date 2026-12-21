@@ -29,15 +29,14 @@ export interface PlayerState {
   /** when they arrived in `area` (who arrived first runs a floor's monsters) */
   since: number;
   /** the leader's next floor: where the team goes */
-  tf?: number;
-  /** the player's account id (for friends) */
-  pk?: string;
+  tf: number;
 }
 
 /** Another player, as seen on this screen. */
 export class RemotePlayer {
   state: PlayerState | null = null;
-  team = "";
+  /** seconds since last shown; the model is let go after a while */
+  private hiddenFor = 0;
   lastSeen = performance.now();
   readonly pos = new Vector3();
   private meebit: Meebit | null = null;
@@ -58,9 +57,8 @@ export class RemotePlayer {
     layer.appendChild(this.tag);
   }
 
-  apply(s: PlayerState, team: string): void {
+  apply(s: PlayerState): void {
     const first = !this.state;
-    this.team = team;
     this.lastSeen = performance.now();
     if (first || this.state!.area !== s.area) this.pos.set(s.x, s.y, s.z); // appeared: no sliding in
     if (!first) {
@@ -70,7 +68,6 @@ export class RemotePlayer {
     this.atk = s.atk;
     this.cast = s.cast;
     this.state = s;
-    if (!this.meebit || this.meebit.token !== s.skin) void this.loadSkin(s.skin);
   }
 
   private async loadSkin(token: number): Promise<void> {
@@ -83,6 +80,7 @@ export class RemotePlayer {
       this.meebit = m;
       this.motion = null;
       this.weaponKey = this.gearKey = "";
+      this.parts = [];
       m.animator.overlay = (f) => {
         if (this.atkT >= 0) {
           const p = this.atkT / 0.45;
@@ -112,6 +110,16 @@ export class RemotePlayer {
   update(dt: number, visible: boolean, camera: Camera): void {
     const s = this.state, m = this.meebit;
     this.tag.style.display = visible && s ? "" : "none";
+    // Only the players on screen are downloaded and kept in memory: a phone can't hold a crowd.
+    if (visible && s) {
+      this.hiddenFor = 0;
+      if (m?.token !== s.skin) void this.loadSkin(s.skin);
+    } else if ((this.hiddenFor += dt) > 8 && (m || this.loading)) {
+      this.loading = 0;
+      m?.dispose();
+      this.meebit = null;
+      return;
+    }
     if (!m || !s) return;
     m.object.visible = visible;
     if (!visible) return;

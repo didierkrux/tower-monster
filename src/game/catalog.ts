@@ -225,15 +225,39 @@ export function levelInWorld(floor: number): number {
 export function worldDef(world: number): WorldDef {
   return WORLDS[Math.min(world, WORLDS.length) - 1];
 }
-/** How much tougher monsters are on a floor. Each world is a big step up. */
+/**
+ * How much tougher monsters are on a floor (their health). Each of the five worlds is a big step up;
+ * past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
+ */
 export function difficulty(floor: number): number {
-  return Math.pow(1.7, worldOf(floor) - 1) * (1 + 0.15 * (levelInWorld(floor) - 1));
+  const w = worldOf(floor), n = WORLDS.length;
+  return (Math.pow(1.7, Math.min(w, n) - 1) + 1.5 * Math.max(0, w - n)) * (1 + 0.15 * (levelInWorld(floor) - 1));
+}
+/**
+ * How much harder monsters hit. It grows more slowly than their health, and stops: with full health and all
+ * the armour (200, 45% less damage), even a guardian never beats you in one blow.
+ */
+export function damageScale(floor: number): number {
+  const w = worldOf(floor), n = WORLDS.length;
+  return Math.min(8.5, (Math.pow(1.4, Math.min(w, n) - 1) + 0.5 * Math.max(0, w - n)) * (1 + 0.1 * (levelInWorld(floor) - 1)));
+}
+
+/**
+ * Progress after clearing `floor`: only the level a player was up to opens the next one, so helping (or
+ * being helped by) a friend higher up gives coins but skips nothing.
+ */
+export function nextUnlocked(unlocked: number, floor: number): number {
+  return floor === unlocked ? floor + 1 : unlocked;
 }
 
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;
 export function weaponDamage(w: WeaponDef, level: number): number {
   return Math.round(w.damage * (1 + 0.3 * (Math.min(level, WEAPON_MAX_LEVEL) - 1)));
+}
+/** How far Blink goes at a level, in metres. */
+export function blinkDistance(s: SpellDef, level: number): number {
+  return (s.distance ?? 6) * (0.85 + 0.15 * level);
 }
 /** Spells go up to level 5; each level adds 30% (damage, or healing for the Heal spell). */
 export const SPELL_MAX_LEVEL = 5;

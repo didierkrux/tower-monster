@@ -2,13 +2,13 @@ import { MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Ve
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
+  CUSTOM_SKIN_PRICE, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { Monster, monstersFor } from "./monsters";
-import { resolve } from "./physics";
+import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
@@ -27,7 +27,7 @@ import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, sortFriends } from "./cloud";
+import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
 import { onlineById } from "./multiplayer";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
@@ -215,7 +215,7 @@ export class Game {
     const last = lastAccountId();
     const firstSkin = last ? loadSave(last).skin : DEFAULT_TOKEN;
     const preload = this.loadMeebit(firstSkin);
-    await preload.catch(() => undefined);
+    await Promise.race([preload.catch(() => undefined), new Promise((r) => setTimeout(r, 6000))]); // slow or down: accounts first
     // An account link (?account=...) opens that account straight away, on any device.
     const url = new URL(location.href);
     const token = url.searchParams.get("account");
@@ -242,18 +242,16 @@ export class Game {
     const accToken = currentAccount()?.token;
     if (accToken) {
       this.myId = await scoreId(accToken);
+      this.mp.net.setIdentity(await signingKey(accToken));
       // Friend requests that arrived while away (and every minute after).
-      setTimeout(() => void this.checkFriendRequests(), 8000);
+      setTimeout(() => void this.checkFriendRequests(), 2000);
       setInterval(() => void this.checkFriendRequests(), 60_000);
     }
     this.ui.setPlayerName(this.playerName);
     this.teamTarget = this.save.floor;
     this.mp.start(this.playerName);
-    let meebit = await preload;
-    if (this.save.skin !== firstSkin) {
-      meebit.dispose();
-      meebit = await this.loadMeebit(this.save.skin);
-    }
+    if (this.save.skin !== firstSkin) void preload.then((m) => m.dispose(), () => {});
+    const meebit = await this.firstMeebit(this.save.skin === firstSkin ? preload : this.loadMeebit(this.save.skin));
     this.ui.hideTitle();
 
     const weapon = WEAPONS.find((w) => w.id === this.save.weapon) ?? WEAPONS[0];
@@ -263,6 +261,7 @@ export class Game {
       onLand: () => this.landed(),
       onJumpLand: () => (audio.play("land", 0.7), this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1)),
     });
+    this.skinShown = this.save.skin;
     this.player.setGear(this.save.gear);
     this.player.hp = this.maxHp;
     // Meebits bought, sold or delegated since last time.
@@ -277,6 +276,23 @@ export class Game {
     this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
+  }
+
+  /** The Meebit to start with; if the Meebits server doesn't answer, offer to try again. */
+  private async firstMeebit(job: Promise<Meebit>): Promise<Meebit> {
+    for (;;) {
+      let late = false;
+      const slow = new Promise<never>((_, no) => setTimeout(() => ((late = true), no(new Error("too slow"))), 45_000));
+      slow.catch(() => {});
+      try {
+        return await Promise.race([job, slow]);
+      } catch (e) {
+        console.warn("Could not start:", e);
+        if (late) void job.then((m) => m.dispose(), () => {});
+        await this.ui.startFailed();
+        job = this.loadMeebit(this.save.skin);
+      }
+    }
   }
 
   /** The full-screen button. On iPhone (no full screen for web pages) explain how to install the game. */
@@ -329,14 +345,23 @@ export class Game {
 
   /** Put on Meebit `token` (already owned). */
   private wear(token: number): void {
-    this.save.skin = token;
+    this.save.skin = this.skinShown = token;
     writeSave(this.save);
     this.ui.loading(t("loading.skin", { n: token }));
+    const turn = ++this.wearing;
     void this.loadMeebit(token).then((m) => {
+      if (turn !== this.wearing) return m.dispose(); // another one was picked meanwhile
       this.stage.scene.add(m.object);
       this.player.setMeebit(m);
-    }).finally(() => this.ui.loading(null));
+    }).catch(() => {
+      if (turn === this.wearing) this.ui.toast(t("skin.failed"), "", 3);
+    }).finally(() => {
+      if (turn === this.wearing) this.ui.loading(null);
+    });
   }
+  /** counts skin changes, so the last one picked wins whatever order they load in */
+  private wearing = 0;
+  private skinShown = 0;
 
   private walletTokens(): number[] {
     const w = this.save.wallet;
@@ -459,6 +484,7 @@ export class Game {
     if (!this.player) return;
     this.player.setGear(this.save.gear);
     this.player.setWeapon(this.weaponInHand());
+    if (this.save.skin !== this.skinShown) this.wear(this.save.skin);
     if (JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins]) !== before) {
       this.ui.toast(t("sync.got"), t("sync.got.sub"), 3);
     }
@@ -592,10 +618,11 @@ export class Game {
         const r = online.get(p.id);
         const actions: Card["actions"] = [];
         if (r) {
-          if (r.team && r.team !== this.mp.net.team) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
+          if (this.mp.net.inOtherTeam(r.id)) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
             this.ui.closePanel();
-            this.mp.setTeam(r.team);
-            this.ui.toast(t("team.joined", { code: r.team }), t("team.joined.sub"), 3);
+            this.askedFor = p.id; // their invitation back is accepted at once
+            this.mp.net.send({ t: "ask", to: r.id, name: this.playerName });
+            this.ui.toast(t("fr.asked", { name: p.name }), "", 3);
           } });
           actions.push({ label: t("fr.message"), onClick: () => {
             this.ui.closePanel();
@@ -647,17 +674,41 @@ export class Game {
     }, () => this.save.coins);
   }
 
-  /** A friend invites this player into their team. */
-  async invited(name: string, code: string, _from: string): Promise<void> {
-    if (!code || this.mode !== "play" || code === this.mp.net.team) return;
+  /** An invitation, or a friend asking to join, waiting for the player to be free (not in a menu or a shop). */
+  private pending: { kind: "invite" | "ask"; name: string; code: string; from: string; until: number } | null = null;
+  /** the friend (account) whose team this player asked to join */
+  private askedFor = "";
+
+  /** A friend invites this player into their team, or asks to join this player's. */
+  invited(kind: "invite" | "ask", name: string, code: string, from: string): void {
+    if (kind === "invite" && (code.length < 4 || code === this.mp.net.team)) return;
+    if (kind === "invite" && this.askedFor && this.mp.net.accountOf(from) === this.askedFor) {
+      this.askedFor = "";
+      this.joinTeam(code);
+      return;
+    }
+    this.pending = { kind, name, code, from, until: Date.now() + 120_000 };
+  }
+
+  private joinTeam(code: string): void {
+    this.mp.setTeam(code);
+    this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
+  }
+
+  private async showPending(): Promise<void> {
+    const p = this.pending!;
+    this.pending = null;
+    if (Date.now() > p.until) return;
     this.mode = "busy";
-    const yes = (await this.ui.dialog(t("fr.inviteTitle", { name }), [t("fr.inviteText")], [t("fr.inviteYes"), t("fr.inviteNo")])) === 0;
+    this.input.reset();
+    const ask = p.kind === "ask";
+    const yes = (await this.ui.dialog(t(ask ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t("fr.inviteText")],
+      [t(ask ? "fr.askYes" : "fr.inviteYes"), t("fr.inviteNo")])) === 0;
     this.mode = "play";
     this.input.reset();
-    if (yes) {
-      this.mp.setTeam(code);
-      this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
-    }
+    if (!yes) return;
+    if (ask) this.mp.net.send({ t: "invite", to: p.from, code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
+    else this.joinTeam(p.code);
   }
 
   // ---- Dances on demand ------------------------------------------------------
@@ -683,7 +734,12 @@ export class Game {
     if (d) this.effects.text(this.player.position.clone().setY(2.4), `💃 ${tr(d.name)}`, "gold");
   }
 
-  /** Tapping the spell slot: the next spell you own. */
+  /** How to pick the spell in this slot: number keys reach the first nine, L goes through them all. */
+  private spellKey(slot: number): string {
+    return t("shop.key", { k: slot < SPELL_KEYS ? slot + 1 : "L" });
+  }
+
+  /** L, or tapping the spell slot: the next spell you own. */
   private nextSpell(): void {
     const list = this.save.spellSlots;
     if (list.length < 2) return;
@@ -725,6 +781,8 @@ export class Game {
     for (const p of this.projectiles) p.mesh.removeFromParent();
     this.projectiles = [];
     this.meteors = [];
+    for (const b of this.bombs) b.mesh.removeFromParent();
+    this.bombs = [];
     this.effects.clear();
     this.ui.setBoss(null);
   }
@@ -795,6 +853,7 @@ export class Game {
     this.floor = floor;
     this.teamTarget = floor;
     this.cleared = false;
+    this.fought = false;
     const world = worldDef(worldOf(floor));
     const area = buildFloor(world, () => this.floorTitle(floor), {
       // Up from here: the next level after this one (even when replaying an old level).
@@ -896,6 +955,7 @@ export class Game {
   private damageMonster(m: Monster, base: number, from: Vector3, knockback: number, slow: number, color: number): void {
     const dmg = Math.max(1, Math.round(base * (0.9 + Math.random() * 0.2)));
     const at = m.center();
+    this.fought = true;
     this.effects.text(at.clone().setY(at.y + 0.8), String(dmg), slow ? "frost" : "");
     this.effects.burst(at, color, 6, 3, 0.1);
     audio.play("hit");
@@ -927,8 +987,15 @@ export class Game {
     writeSave(this.save);
   }
 
+  /** did this player see any of this floor's fight? (no reward for walking into a level already cleared) */
+  private fought = false;
+
   /** The teammate running the floor says it's cleared. */
   teamCleared(): void {
+    if (!this.fought) {
+      this.cleared = true;
+      return;
+    }
     this.floorCleared();
   }
 
@@ -957,6 +1024,7 @@ export class Game {
     const world = worldDef(worldOf(this.floor));
     const m = new Monster(kind, this.floor, boss, this.ui.layer, world.accent);
     m.mirror = true;
+    this.fought = true;
     m.netId = id;
     m.position.set(x, 0, z);
     this.area!.group.add(m.group);
@@ -968,7 +1036,7 @@ export class Game {
   hurtByTeamMonster(dmg: number, from: Vector3, shot: boolean): void {
     const p = this.player;
     if (p.dead || this.area?.kind !== "floor") return;
-    if (!shot && p.inAir) return this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
+    if (!shot && p.dodging) return this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
     if (shot && p.crouching) return;
     p.hurt(this.armored(dmg), from);
   }
@@ -1097,22 +1165,26 @@ export class Game {
     const floor = this.floor;
     const bonus = Math.round(10 * difficulty(floor));
     this.save.coins += bonus;
-    this.save.floor = Math.max(this.save.floor, floor + 1);
-    const best = this.save.bestFloor;
-    this.save.bestFloor = Math.max(this.save.bestFloor, this.save.floor);
-    if (this.save.bestFloor > best) void this.publishScore();
+    const was = this.unlockedFloors(), now = nextUnlocked(was, floor);
+    const isNew = now > was;
+    if (isNew) {
+      this.save.floor = this.save.bestFloor = now;
+      void this.publishScore();
+    }
     writeSave(this.save);
     this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
     audio.play("levelup");
-    // A new dance for every level cleared (until all are unlocked); the Meebit dances it at once.
-    const fresh = DANCE_LIST.find((d) => !this.save.dances.includes(d.id));
+    // A new dance for every new level cleared (until all are unlocked); the Meebit dances it at once.
+    const fresh = isNew && DANCE_LIST.find((d) => !this.save.dances.includes(d.id));
     if (fresh) {
       this.save.dances.push(fresh.id);
       writeSave(this.save);
       setTimeout(() => this.ui.toast(t("dance.unlocked", { name: tr(fresh.name) }), t("dance.unlocked.sub"), 3.5), 3200);
     }
-    this.player.dance((fresh?.id ?? this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
-    if (levelInWorld(floor) === LEVELS_PER_WORLD) {
+    this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
+    if (floor > was) {
+      this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.helped", { n: bonus, floor: this.floorTitle(was) }), 4);
+    } else if (levelInWorld(floor) === LEVELS_PER_WORLD) {
       this.ui.toast(t("toast.worldDone"), t("toast.worldDone.sub", { n: bonus, world: tr(worldDef(worldOf(floor + 1)).name) }), 4);
     } else {
       this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
@@ -1204,8 +1276,7 @@ export class Game {
         // Leap ahead (walls and houses stop you), with a puff at both ends.
         const from = me.clone();
         this.effects.burst(from.clone().setY(1), spell.color, 18, 3, 0.12, true);
-        me.addScaledVector(this.player.forward(), (spell.distance ?? 6) * (0.85 + 0.15 * level));
-        resolve(me, 0.4, this.area!.colliders, this.area!.bound);
+        leap(me, this.player.forward(), blinkDistance(spell, level), 0.4, this.area!.colliders, this.area!.bound);
         this.effects.burst(me.clone().setY(1), spell.color, 18, 3, 0.12, true);
         this.effects.ring(me, spell.color, 1.6, 0.4);
         this.camLook.copy(me).setY(me.y + 1);
@@ -1518,13 +1589,13 @@ export class Game {
           const stats = sp.kind === "heal"
             ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
             : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
-            : sp.kind === "blink" ? [t("stat.blink", { n: sp.distance ?? 6 })]
+            : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) })]
             : [t("stat.damage", { n: spellDamage(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
             title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), stats, actions,
-            badge: owned ? `${t("shop.levelOf", { l: level, max: SPELL_MAX_LEVEL })} · ${t("shop.key", { k: slot + 1 })}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
+            badge: owned ? `${t("shop.levelOf", { l: level, max: SPELL_MAX_LEVEL })} · ${this.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
           };
         }) };
       case "heal":
@@ -1779,7 +1850,7 @@ export class Game {
         if (!sp) return;
         const on = s.spell === id;
         cards.push({
-          title: tr(sp.name), icon: hex(sp.color), badge: t("shop.key", { k: i + 1 }) + (on ? t("shop.selected") : ""),
+          title: tr(sp.name), icon: hex(sp.color), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
           stats: [t("stat.mana", { n: sp.mana })],
           actions: [{ label: on ? "✓" : t("shop.choose"), primary: !on, disabled: on, onClick: () => {
             s.spell = id;
@@ -1856,6 +1927,7 @@ export class Game {
           if (shift) this.danceNumber(i); // Shift + 1..9: that dance
           else if (this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
+        if (input.wasPressed("KeyL")) this.nextSpell();
         if (input.wasPressed("KeyG")) this.danceNext();
         if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyI")) this.openInventory();
@@ -1896,6 +1968,7 @@ export class Game {
         }
         if (!inPortal) this.portalArmed = true;
       }
+      if (playing && this.pending && !p.falling && !p.dead) void this.showPending();
       this.ui.prompt(near?.label ?? null, !near?.auto);
       // The mouse hint: only for a few seconds, and only until the mouse has been used once.
       if (input.locked && !this.mouseKnown) {
@@ -1907,7 +1980,7 @@ export class Game {
         }
       }
       this.ui.mouseHint(playing && !this.mouseKnown && performance.now() < this.mouseHintUntil && !document.body.classList.contains("touch"));
-      if (playing && input.wasPressed("KeyM")) document.getElementById("btn-menu")?.click();
+      if (playing && input.wasPressed("char:m")) document.getElementById("btn-menu")?.click();
       document.body.classList.toggle("playing", playing && !p.dead);
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
@@ -1918,7 +1991,7 @@ export class Game {
         others: this.monsters, colliders: area.colliders, bound: area.bound,
         hitPlayer: (dmg: number, from: Vector3, target: string) => {
           if (target !== targets[0]?.id || p.dead) return this.mp.sendHurt(target, dmg, from, "melee");
-          if (p.inAir) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
+          if (p.dodging) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
           else p.hurt(this.armored(dmg), from);
         },
         shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) =>
@@ -1988,7 +2061,6 @@ export class Game {
     if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana });
     if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs });
     this.ui.setSlots(slots);
-    document.body.classList.toggle("has-bombs", s.bombs > 0);
   }
 
   cycleView(): void {

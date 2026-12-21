@@ -1,5 +1,5 @@
 import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-import { difficulty, MonsterKind, worldOf } from "./catalog";
+import { damageScale, difficulty, MonsterKind, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
@@ -73,6 +73,8 @@ export class Monster {
   netId = 0;
   /** driven by snapshots from the teammate who runs this floor, instead of its own AI */
   mirror = false;
+  /** its coins were already given (a teammate runs it and said it was beaten) */
+  paid = false;
   private net = { x: 0, z: 0, yaw: 0, wind: false };
 
   private readonly body = new Group();
@@ -96,7 +98,7 @@ export class Monster {
     const k = difficulty(floor);
     this.scale = boss ? 1.9 : 1;
     this.maxHp = this.hp = Math.round(this.stats.hp * k * (boss ? 6 : 1));
-    this.damage = Math.round(this.stats.damage * k * (boss ? 1.6 : 1));
+    this.damage = Math.round(this.stats.damage * damageScale(floor) * (boss ? 1.6 : 1));
     this.coins = Math.round(this.stats.coins * (1 + 0.6 * (world - 1)) * (boss ? 8 : 1));
     this.radius = this.stats.radius * this.scale;
     this.accent = accent;

@@ -35,6 +35,11 @@ const unb64 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s), (
 let pool: SimplePool | null = null;
 const getPool = () => (pool ??= new SimplePool());
 
+/** The account's signing key (see identity.ts). */
+export async function signingKey(token: string): Promise<Uint8Array> {
+  return (await keysFor(token)).sk;
+}
+
 /** Store the account's game. Resolves true if at least one relay took it. */
 export async function putCopy(token: string, copy: CloudCopy): Promise<boolean> {
   try {
@@ -90,6 +95,9 @@ export interface Score {
   id: string;
 }
 
+/** Higher than this is not a real score. Scores can't be verified without a server: this only hides the absurd ones. */
+const MAX_SCORE = 200;
+
 /** Publish this account's best. Cheap to repeat: relays keep only the latest per account. */
 export async function putScore(token: string, name: string, floor: number): Promise<void> {
   if (!name.trim()) return;
@@ -100,7 +108,7 @@ export async function putScore(token: string, name: string, floor: number): Prom
       created_at: Math.floor(Date.now() / 1000),
       // The code tag lets friends find this account by its short friend code.
       tags: [["d", SCORE_TAG], ["t", CODE_TAG + getPublicKey(sk).slice(0, 8)]],
-      content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(9999, Math.floor(floor))) }),
+      content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(MAX_SCORE, Math.floor(floor))) }),
     }, sk);
     await Promise.allSettled(getPool().publish(RELAYS, event));
   } catch {
@@ -118,7 +126,7 @@ export async function getScores(limit = 20): Promise<Score[]> {
         const c = JSON.parse(ev.content) as { n?: unknown; f?: unknown };
         const name = String(c.n ?? "").slice(0, 16).trim();
         const floor = Math.floor(Number(c.f));
-        if (!name || !(floor >= 1 && floor <= 9999)) continue;
+        if (!name || !(floor >= 1 && floor <= MAX_SCORE) || ev.created_at > Date.now() / 1000 + 3600) continue;
         const old = latest.get(ev.pubkey);
         if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey } });
       } catch {

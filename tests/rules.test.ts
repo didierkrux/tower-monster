@@ -1,0 +1,39 @@
+import { describe, expect, test } from "vitest";
+import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, nextUnlocked, SPELLS, WEAPONS } from "../src/game/catalog";
+import { leap, type Collider } from "../src/game/physics";
+import { MOTION_NAMES } from "../src/meebits/names";
+
+describe("balance", () => {
+  test("a guardian never beats a fully equipped player in one blow, however high the floor", () => {
+    const hp = 100 + 20 * MAX_HEARTS;
+    const armor = GEAR.reduce((a, g) => a + (g.armor ?? 0), 0);
+    for (let f = 1; f <= 200; f++) expect(22 * 1.6 * damageScale(f) * (1 - armor)).toBeLessThan(hp);
+  });
+  test("each level of a world, and each world, is harder than the last", () => {
+    for (let f = 1; f <= 195; f++) expect(difficulty(f + 5)).toBeGreaterThan(difficulty(f));
+    for (const w of [0, 1, 4, 9]) for (let l = 1; l < 5; l++) expect(difficulty(w * 5 + l + 1)).toBeGreaterThan(difficulty(w * 5 + l));
+  });
+  test("ids are unique and every dance has its motion", () => {
+    for (const list of [WEAPONS, SPELLS, GEAR, DANCE_LIST]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
+    for (const d of DANCE_LIST) expect(MOTION_NAMES).toContain(d.id);
+  });
+});
+
+describe("progress", () => {
+  test("clearing your own level opens the next", () => expect(nextUnlocked(4, 4)).toBe(5));
+  test("replaying an old level opens nothing", () => expect(nextUnlocked(4, 1)).toBe(4));
+  test("helping a friend higher up skips nothing", () => expect(nextUnlocked(2, 20)).toBe(2));
+});
+
+test("Blink never crosses a wall", () => {
+  const wall: Collider[] = [
+    { kind: "box", minX: 8, maxX: 9, minZ: -9, maxZ: 9 }, { kind: "box", minX: -9, maxX: -8, minZ: -9, maxZ: 9 },
+    { kind: "box", minX: -9, maxX: 9, minZ: 7, maxZ: 8 }, { kind: "box", minX: -9, maxX: 9, minZ: -8, maxZ: -7 },
+  ];
+  for (let a = 0; a < 72; a++) for (const x of [-7, 0, 5, 7.5]) for (const dist of [6, 9.6]) {
+    const pos = { x, y: 0, z: 3 } as Parameters<typeof leap>[0];
+    leap(pos, { x: Math.sin(a * Math.PI / 36), z: Math.cos(a * Math.PI / 36) }, dist, 0.4, wall, 30);
+    expect(Math.abs(pos.x)).toBeLessThanOrEqual(7.601);
+    expect(Math.abs(pos.z)).toBeLessThanOrEqual(6.601);
+  }
+});

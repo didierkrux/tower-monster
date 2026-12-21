@@ -359,6 +359,7 @@ export class Ui {
   setBoss(name: string | null, frac = 1): void {
     const el = $("#bossbar");
     el.classList.toggle("hidden", !name);
+    document.body.classList.toggle("has-boss", !!name);
     if (name) {
       $("#boss-name").textContent = name;
       $("#boss-fill").style.width = `${100 * Math.max(0, frac)}%`;
@@ -387,6 +388,7 @@ export class Ui {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
     document.body.classList.toggle("can-use", !!text && key);
+    el.classList.toggle("soft", !key);
     if (text) el.innerHTML = key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`;
   }
 
@@ -627,6 +629,19 @@ export class Ui {
       };
       this.drawAccounts();
     });
+  }
+
+  /** The start screen could not load the game's Meebit: say so, and wait for "Try again". */
+  startFailed(): Promise<void> {
+    const wait = $("#title-loading"), el = $("#title-buttons");
+    wait.classList.add("hidden");
+    el.innerHTML = `<div id="accounts"><div class="acc-title">${esc(t("start.failed"))}</div><div class="acc-help">${esc(t("start.failed.sub"))}</div>
+      <button type="button" class="primary retry">${esc(t("start.retry"))}</button></div>`;
+    return new Promise((done) => (el.querySelector<HTMLButtonElement>(".retry")!.onclick = () => {
+      el.innerHTML = "";
+      wait.classList.remove("hidden");
+      done();
+    }));
   }
 
   hideTitle(): void {

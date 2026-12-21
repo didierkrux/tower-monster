@@ -94,6 +94,9 @@ export class Player {
   private jumpVy = 0;
   private airborne = false;
   private doubleJumped = false;
+  /** seconds on the ground since the last jump */
+  private groundFor = 1;
+  private freshJump = false;
   /** seconds into the double jump's flip, or -1 */
   private flipT = -1;
   crouching = false;
@@ -143,6 +146,11 @@ export class Player {
 
   get inAir(): boolean {
     return this.airborne && this.position.y > 0.3;
+  }
+
+  /** Over a blow: only a jump taken after a moment on the ground dodges, not hopping all the time. */
+  get dodging(): boolean {
+    return this.inAir && this.freshJump;
   }
 
   /** for a camera shake, decays by itself */
@@ -252,6 +260,8 @@ export class Player {
       this.flipT = 0;
       return true;
     }
+    this.freshJump = this.groundFor >= 0.7;
+    this.groundFor = 0;
     this.airborne = true;
     this.doubleJumped = false;
     this.jumpVy = JUMP_SPEED;
@@ -372,6 +382,7 @@ export class Player {
 
     this.crouchW += ((this.crouching || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : 12));
     this.deadT = this.dead ? this.deadT + dt : 0;
+    if (!this.airborne) this.groundFor += dt;
     this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
     this.updateDance(dt);
     m.object.position.copy(this.position);

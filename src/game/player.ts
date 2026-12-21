@@ -75,7 +75,6 @@ export class Player {
   private weaponMesh: Object3D | null = null;
   private gearOwned: string[] = [];
   private gearParts: Object3D[] = [];
-  private helmet?: Object3D;
   /** running boots: faster legs */
   speedBoost = 1;
   private weapon!: WeaponDef;
@@ -173,17 +172,24 @@ export class Player {
   setGear(owned: string[]): void {
     this.gearOwned = [...owned];
     for (const g of this.gearParts) g.removeFromParent();
-    const { helmet, parts } = attachGear(this.meebit.rig, owned);
-    this.gearParts = parts;
-    this.helmet = helmet;
+    this.gearParts = attachGear(this.meebit.rig, owned).parts;
     this.speedBoost = owned.includes("boots") ? 1.25 : 1;
     this.motionName = null; // replay at the new pace
   }
 
-  /** First person hides the head (and the helmet on it). */
-  setHeadVisible(visible: boolean): void {
-    this.meebit.setHeadVisible(visible);
-    if (this.helmet) this.helmet.visible = visible;
+  /** First person: nothing of the body, armour or weapon is drawn (see handview.ts), only the shadow. */
+  setFirstPerson(on: boolean): void {
+    this.meebit.setGhost(on);
+    for (const g of this.gearParts) g.visible = !on;
+    if (this.weaponMesh) this.weaponMesh.visible = !on;
+  }
+
+  /** 0..1 through the current attack or spell, or -1. */
+  get attackProgress(): number {
+    return this.attackT < 0 ? -1 : this.attackT / this.attackDur;
+  }
+  get castProgress(): number {
+    return this.castT < 0 ? -1 : this.castT / this.castDur;
   }
 
   setWeapon(w: WeaponDef): void {

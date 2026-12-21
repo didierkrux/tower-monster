@@ -271,7 +271,7 @@ body.touch .slot .name { font-size: 8px; }
 #menu .menu-head h2 { margin: 0; }
 #menu .menu-head .close { padding: 6px 12px; }
 #menu .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-#menu .menu-grid button { padding: 12px 10px; font-size: 15px; text-align: left; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
+#menu .menu-grid :is(button, a) { padding: 12px 10px; font-size: 15px; text-align: left; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
 #dialog .help-text { line-height: 1.9; font-size: 15px; }
 #objective:empty { display: none; }
 /* Phones: action bar at the bottom between the joystick and the buttons; bomb button only with bombs. */
@@ -384,3 +384,5 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
   user-select: all; -webkit-user-select: all; }
 #touch .dance { right: calc(max(24px, var(--sar)) + 190px); bottom: calc(96px + var(--sab)); width: 50px; height: 50px; font-size: 22px; }
 #dialog .team-code.name-field input { text-transform: none; letter-spacing: 0; }
+#menu .menu-grid a { color: #fff; font-weight: 600; text-decoration: none; border-radius: 10px; }
+#menu .menu-grid a:hover { filter: brightness(1.2); }

@@ -431,6 +431,7 @@ const STRINGS = {
   "wal.refresh": { fr: "🔄 Actualiser", en: "🔄 Refresh" },
   "wal.disconnect": { fr: "Déconnecter", en: "Disconnect" },
   "wal.wallet": { fr: "Wallet", en: "Wallet" },
+  "menu.github": { fr: "💻 Code sur GitHub", en: "💻 Code on GitHub" },
   "menu.musicOn": { fr: "🎵 Musique : oui", en: "🎵 Music: on" },
   "menu.musicOff": { fr: "🎵 Musique : non", en: "🎵 Music: off" },
   "menu.sfxOn": { fr: "🔊 Sons : oui", en: "🔊 Sounds: on" },

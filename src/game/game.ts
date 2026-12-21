@@ -22,6 +22,7 @@ import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
+import { HandView } from "./handview";
 import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
@@ -122,6 +123,7 @@ export class Game {
 
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
+    this.hand = new HandView(this.stage.scene);
     this.input = new Input(window, canvas);
     this.effects = new Effects(this.stage.scene, this.stage.camera, this.ui.layer);
     this.stage.camera.position.set(0, 20, 40);
@@ -1863,9 +1865,10 @@ export class Game {
       }
       if (this.mode !== "title" && !this.ui.isPanelOpen && input.wasPressed("KeyV")) this.cycleView();
       this.steerCamera(dt, playing);
-      const first = this.view === "first";
+      const first = this.inFirst;
       p.update(dt, input, area.colliders, area.bound, this.camYaw, first ? this.camYaw + Math.PI : undefined);
-      p.setHeadVisible(!first || p.falling);
+      p.setFirstPerson(first);
+      if (!first) this.hand.hide();
 
       // Rest in the village and the hall; mana always comes back.
       if (area.kind !== "floor" && !p.dead) p.hp = Math.min(this.maxHp, p.hp + 30 * dt);
@@ -2037,6 +2040,14 @@ export class Game {
     }
   }
 
+  private readonly hand: HandView;
+
+  /** Looking through the Meebit's eyes right now. */
+  private get inFirst(): boolean {
+    const p = this.player;
+    return this.view === "first" && !!p && !p.falling && !p.dead && !p.motion?.startsWith("dance-");
+  }
+
   private updateCamera(dt: number): void {
     const p = this.player;
     const cam = this.stage.camera;
@@ -2044,14 +2055,16 @@ export class Game {
     const inTower = area.kind !== "village";
     const look = p.position.clone().setY(p.position.y + 1);
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
-    if (this.view === "first" && !p.falling) {
+    if (this.inFirst) {
       // In the Meebit's head, looking where it faces. Zoom narrows the field of view.
       const fwd = p.forward();
-      const eye = p.position.clone().addScaledVector(fwd, 0.18).setY(p.position.y + p.meebit.height * 0.86 - (p.crouching ? 0.3 : 0));
+      const eye = p.position.clone().addScaledVector(fwd, 0.1).setY(p.position.y + p.meebit.height * 0.86 - (p.crouching ? 0.3 : 0) + this.hand.bob);
       cam.position.copy(eye);
       const c = Math.cos(this.fpsPitch);
       cam.lookAt(eye.clone().add(new Vector3(fwd.x * c, Math.sin(this.fpsPitch), fwd.z * c)));
       this.setFov(MathUtils.clamp(72 * this.zoom, 20, 100));
+      cam.updateMatrixWorld();
+      this.hand.update(dt, p, this.weaponInHand(), SPELLS.find((s) => s.id === this.save.spell)?.color ?? 0xffffff, cam, this.fpsPitch);
       this.camLook.copy(look);
       this.camDist = 0.5;
       this.stage.followWithSun(p.position.x, p.position.z);
@@ -2059,14 +2072,16 @@ export class Game {
       return;
     }
     this.setFov(40);
-    const [dist, pitch] = p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[this.view][inTower ? "tower" : "village"];
+    // First person steps out of the body to watch it fall, dance or die.
+    const view = this.view === "first" ? "behind" : this.view;
+    const [dist, pitch] = p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[view][inTower ? "tower" : "village"];
     const k = Math.min(1, dt * 3);
     this.camDist += (dist * this.zoom - this.camDist) * k;
     this.camPitch += (MathUtils.clamp(pitch + this.pitchAdjust, 0.08, 1.48) - this.camPitch) * k;
     const flat = Math.cos(this.camPitch) * this.camDist;
     const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
     // Close behind the player, look a little ahead of them.
-    const shift = this.view === "behind" && !p.falling
+    const shift = view === "behind" && !p.falling
       ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5)
       : new Vector3();
     this.lookShift.lerp(shift, Math.min(1, dt * 6));

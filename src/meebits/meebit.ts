@@ -66,10 +66,12 @@ export class Meebit {
     this.animator.update(dt);
   }
 
-  /** Show or hide the head, jaw and hat (hidden for a first-person camera). */
-  setHeadVisible(visible: boolean): void {
+  /** Not drawn, but still casting its shadow: for a camera placed in this Meebit's head. */
+  setGhost(ghost: boolean): void {
     this.model.traverse((o) => {
-      if ((o as Mesh).isMesh && /_(head|jaw|hat)_/.test(o.name)) o.visible = visible;
+      // Only the body itself: things held or worn hang from its bones, with materials shared by others.
+      if (!(o as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) return;
+      for (const m of ([] as Material[]).concat((o as Mesh).material)) m.colorWrite = m.depthWrite = !ghost;
     });
   }
 

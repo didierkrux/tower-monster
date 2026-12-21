@@ -71,7 +71,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | Enter or 💬 | chat with your team and friends |
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
-| V | view: Behind (default), Classic, First person, Top, Far |
+| V | view: Behind (default), Classic, First person (your hand and weapon in front of you), Top, Far |
 | M or ☰ | menu: account, friends, team, leaderboard, view, zoom, full screen, music, sounds, language, controls |
 
 **Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons

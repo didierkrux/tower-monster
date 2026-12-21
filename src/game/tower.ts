@@ -131,9 +131,10 @@ export interface LobbyActions {
 /** The tower's ground floor: a welcome desk, the way up and the way out. */
 /** People in the hall: Meebits chatting round the tables (token, position, facing, motion). */
 const GUESTS: [number, number, number, number, "chat1" | "chat2" | "chat3" | "idle2" | "idle4" | "greet2"][] = [
-  [21, -6.1, 3.4, 2.8, "chat1"], [22, -4.5, 1.6, -1.6, "chat2"],
-  [23, 3.9, 5.7, 2.4, "chat3"], [24, 5.8, 3.8, -0.8, "chat1"],
-  [25, -7.6, -3.4, 1.2, "idle4"], [26, -3.2, -6.3, 0.3, "idle2"],
+  // at opposite corners of their table, clear of its edge and of the stools, facing each other
+  [21, -6.45, 3.75, 2.36, "chat1"], [22, -4.15, 1.45, -0.79, "chat2"],
+  [23, 3.65, 5.95, 2.36, "chat3"], [24, 5.95, 3.65, -0.79, "chat1"],
+  [25, -7.75, -3.35, 0.79, "idle4"], [26, -3.2, -6.3, 0.3, "idle2"],
 ];
 
 /** The tower's ground floor: a welcome desk, tables with people, the way up and the way out. */

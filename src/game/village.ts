@@ -69,8 +69,8 @@ const HOME_COLORS: [number, number][] = [
 
 /** Villagers standing about, by Meebit token. */
 const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: MotionName }[] = [
-  { token: 11, x: -8.2, z: 10.7, yaw: 0.4, motion: "chat1" },
-  { token: 12, x: -5.9, z: 12.6, yaw: -1.9, motion: "chat2" },
+  { token: 11, x: -8.2, z: 10.7, yaw: 1.82, motion: "chat1" },
+  { token: 12, x: -6.6, z: 10.3, yaw: -1.33, motion: "chat2" },
   { token: 13, x: 8, z: -6.5, yaw: -0.6, motion: "idle4" },
   { token: 14, x: 12.5, z: 8.5, yaw: -2.2, motion: "idle2" },
 ];

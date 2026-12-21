@@ -17,6 +17,11 @@ export function keepMaterial<T extends object>(m: T): T {
   return m;
 }
 
+/** Is this one of the boxes made by `box()`? */
+export function isBox(m: Mesh): boolean {
+  return m.geometry === unitBox;
+}
+
 export function isShared(o: object): boolean {
   return o === unitBox || shared.has(o);
 }

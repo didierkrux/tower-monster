@@ -2,7 +2,10 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#8fd0ff" />
     <title>Tower Monster</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -20,7 +23,7 @@
       <div id="bossbar" class="hidden"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
       <div id="slots"></div>
       <div id="help" data-i18n="help"></div>
-      <div id="top-buttons"><button id="btn-zoom-in" title="Zoom +">＋</button><button id="btn-zoom-out" title="Zoom −">−</button><button id="btn-view"></button><button id="btn-lang"></button></div>
+      <div id="top-buttons"><button id="btn-zoom-in" title="Zoom +">＋</button><button id="btn-zoom-out" title="Zoom −">−</button><button id="btn-view"></button><button id="btn-full" title="Plein écran / Full screen">⛶</button><button id="btn-lang"></button></div>
       <div id="prompt" class="hidden"></div>
       <div id="mouse-hint" class="hidden" data-i18n="mouse.hint"></div>
     </div>
@@ -39,6 +42,7 @@
       </div>
       <div class="credits" data-i18n="title.credits"></div>
     </div>
+    <div id="rotate" data-i18n="rotate"></div>
     <div id="fade"></div>
 
     <script type="module" src="/src/main.ts"></script>

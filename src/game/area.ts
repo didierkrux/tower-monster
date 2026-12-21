@@ -16,7 +16,7 @@ export interface Interactable {
 
 /** A place the player can be: the village, the tower's hall, or a tower floor. */
 export interface Area {
-  readonly kind: "village" | "lobby" | "floor";
+  readonly kind: "village" | "lobby" | "floor" | "shop";
   readonly group: Group;
   readonly colliders: Collider[];
   /** the player stays within this distance of the origin */

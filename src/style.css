@@ -105,3 +105,76 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 #fade.on { opacity: 1; }
 #mouse-hint { position: absolute; bottom: 92px; right: 14px; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--panel); opacity: 0.85; }
+
+/* ---- Phones and tablets ------------------------------------------------ */
+html, body { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+#slots, #prompt { pointer-events: auto; }
+#slots .slot { cursor: pointer; }
+#prompt { cursor: pointer; }
+#touch { display: none; }
+body.touch.playing #touch { display: block; }
+#touch .zone { position: fixed; touch-action: none; }
+#touch .zone.look { inset: 0; }
+#touch .zone.stick { left: 0; bottom: 0; width: 42%; height: 72%; }
+#touch .base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  background: rgb(255 255 255 / 0.12); border: 3px solid rgb(255 255 255 / 0.45); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+#touch .zone.stick::after { content: ""; position: absolute; left: max(40px, env(safe-area-inset-left)); bottom: 40px; width: 110px; height: 110px;
+  border-radius: 50%; border: 3px dashed rgb(255 255 255 / 0.35); pointer-events: none; }
+#touch .base.on { opacity: 1; }
+#touch .zone.stick:has(.base.on)::after { display: none; }
+#touch .knob { position: absolute; left: 30px; top: 30px; width: 54px; height: 54px; border-radius: 50%; background: rgb(255 255 255 / 0.85); box-shadow: 0 2px 8px rgb(0 0 0 / 0.4); }
+#touch .tb { position: fixed; width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 26px; line-height: 1;
+  background: rgb(26 22 38 / 0.6); border: 3px solid rgb(255 255 255 / 0.55); color: #fff; touch-action: none; }
+#touch .tb.on { background: rgb(255 255 255 / 0.4); transform: scale(0.92); }
+#touch .attack { right: max(24px, env(safe-area-inset-right)); bottom: 30px; width: 92px; height: 92px; font-size: 38px; background: rgb(200 50 50 / 0.6); }
+#touch .spell { right: calc(max(24px, env(safe-area-inset-right)) + 104px); bottom: 26px; background: rgb(120 70 230 / 0.6); }
+#touch .jump { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 136px; background: rgb(40 140 90 / 0.6); }
+#touch .crouch { right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 104px; width: 54px; height: 54px; font-size: 22px; }
+#touch .use { right: calc(max(24px, env(safe-area-inset-right)) + 116px); bottom: 172px; width: 70px; height: 70px; font-size: 28px; font-weight: 900;
+  background: rgb(255 255 255 / 0.9); color: var(--ink); display: none; }
+body.can-use #touch .use { display: block; animation: pulse 0.9s infinite alternate; }
+@keyframes pulse { to { box-shadow: 0 0 0 8px rgb(255 255 255 / 0.25); } }
+
+/* Touch layout: hints off, action bar at the top, everything a bit smaller. */
+body.touch #help, body.touch #mouse-hint { display: none !important; }
+body.touch #slots { bottom: auto; top: 64px; gap: 4px; }
+body.touch .slot { width: 56px; height: 46px; }
+body.touch .slot .name { font-size: 9px; }
+body.touch #bossbar { top: 118px; }
+body.touch #prompt { bottom: auto; top: 40%; }
+body.touch #toast { top: 30%; }
+body.touch #toast .t { font-size: 30px; }
+
+@media (max-width: 900px), (max-height: 520px) {
+  #stats { width: 170px; top: 8px; left: max(8px, env(safe-area-inset-left)); gap: 4px; }
+  .bar { height: 17px; }
+  .bar.mana { height: 13px; }
+  .bar span { font-size: 10px; }
+  #coins { font-size: 16px; }
+  #where { top: 6px; max-width: 46vw; }
+  #location { font-size: 15px; }
+  #objective { font-size: 11px; }
+  #top-buttons { top: 8px; right: max(8px, env(safe-area-inset-right)); gap: 4px; }
+  #top-buttons button { padding: 5px 9px; font-size: 12px; }
+  #panel .box { padding: 14px; max-height: 94vh; width: 96vw; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+  .card { padding: 8px; }
+  .card .img { height: 110px; }
+  #dialog .box { padding: 14px 18px; max-height: 92vh; overflow-y: auto; }
+  #dialog p { font-size: 14px; margin: 5px 0; }
+  #title-buttons button { font-size: 18px; padding: 10px 26px; }
+}
+
+/* Phones held upright: ask to turn them. */
+#rotate { display: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  body.touch #rotate { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; padding: 30px; text-align: center;
+    background: rgb(20 16 32 / 0.94); font-size: 22px; font-weight: 800; line-height: 1.4; }
+}
+#touch { position: relative; z-index: 1; }
+#hud { z-index: 2; }
+body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
+@media (max-width: 900px), (max-height: 520px) {
+  #where { max-width: 38vw; }
+  #objective { white-space: normal; line-height: 1.2; }
+}

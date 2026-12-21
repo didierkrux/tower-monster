@@ -86,6 +86,10 @@ const STRINGS = {
   "prompt.leaveLobby": { fr: "Sortir au village", en: "Go out to the village" },
   "prompt.leaveFloor": { fr: "Retour au village", en: "Back to the village" },
   "prompt.hall": { fr: "Portail vers l'accueil", en: "Portal to reception" },
+  "prompt.keeper": { fr: "Parler au vendeur (tout voir)", en: "Talk to the shopkeeper (see everything)" },
+  "prompt.leaveShop": { fr: "Sortir", en: "Go out" },
+  "shop.inside": { fr: "Approche-toi d'un objet pour l'acheter, ou parle au vendeur.", en: "Walk up to an item to buy it, or talk to the shopkeeper." },
+  "shop.cannot": { fr: "Pas possible", en: "Can't do that" },
   "prompt.climb": { fr: "Monter au niveau {l} ({world})", en: "Go up to level {l} ({world})" },
   "prompt.newWorld": { fr: "Nouveau monde : {world}", en: "New world: {world}" },
 
@@ -179,6 +183,7 @@ const STRINGS = {
   "sign.floors": { fr: "ÉTAGES", en: "FLOORS" },
 
   "mouse.hint": { fr: "🖱 Clique dans le jeu pour tourner la caméra avec la souris (Échap pour la libérer)", en: "🖱 Click in the game to turn the camera with the mouse (Esc to free it)" },
+  rotate: { fr: "📱↻ Tourne ton téléphone pour jouer en paysage", en: "📱↻ Turn your phone sideways to play" },
   "view.label": { fr: "Vue : {v}", en: "View: {v}" },
   "view.classic": { fr: "Classique", en: "Classic" },
   "view.behind": { fr: "Derrière", en: "Behind" },

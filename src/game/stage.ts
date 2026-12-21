@@ -14,8 +14,10 @@ export class Stage {
   readonly sun = new DirectionalLight(0xffe2c4, 3.2);
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Phones and tablets: fewer pixels and a smaller shadow map keep the game smooth.
+    const mobile = matchMedia("(pointer: coarse)").matches;
+    this.renderer = new WebGLRenderer({ canvas, antialias: !mobile || devicePixelRatio < 2, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -28,7 +30,7 @@ export class Stage {
     this.scene.add(new HemisphereLight(0xf2f0ff, 0x8a7a68, 1.3));
     this.sun.position.set(6, 5, 8);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
     this.sun.shadow.camera.left = this.sun.shadow.camera.bottom = -8;
     this.sun.shadow.camera.right = this.sun.shadow.camera.top = 8;
     this.sun.shadow.bias = -0.0005;

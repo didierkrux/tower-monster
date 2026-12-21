@@ -5,6 +5,7 @@ import {
 import type { Area, Interactable } from "./area";
 import { WorldDef } from "./catalog";
 import { t, tr } from "./i18n";
+import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
@@ -17,7 +18,7 @@ const CEILING_H = 5.6;
  * door at +Z. Returns `walls(camera)`: call it every frame to lower the stretch of wall between
  * the camera and the room (and only that), so the player is always in view.
  */
-function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number) {
+function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number, keep: Set<Object3D>) {
   const rand = seeded(seed);
   const floor = new Mesh(new CircleGeometry(radius + 1, 48), new MeshStandardMaterial({ color: floorColor, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
@@ -46,6 +47,7 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
     let torch: Object3D | undefined;
     if (i % 6 === 3) torch = box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false });
     group.add(g);
+    keep.add(g);
     segs.push({ g, a, torch, cur: 1 });
   }
   // The way out: a wooden door set in the wall at +Z.
@@ -56,6 +58,7 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
   for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0x4a4a52, 0, y, 0);
   box(door, 2.6, 0.05, 0.12, accent, 0, 0.05, -0.5, { emissive: accent, glow: 1.5, shadow: false });
   group.add(door);
+  keep.add(door);
 
   return (camera: Vector3, dt: number) => {
     const camAz = Math.atan2(camera.z, camera.x);
@@ -130,7 +133,8 @@ const GUESTS: [number, number, number, number, "chat1" | "chat2" | "chat3" | "id
 export function buildLobby(actions: LobbyActions): Area {
   const group = new Group();
   const R = 11;
-  const walls = room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3);
+  const keep = new Set<Object3D>();
+  const walls = room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3, keep);
   // Carpet to the desk.
   box(group, 2.4, 0.04, 14, 0x8a2a3a, 0, 0.03, 2, { shadow: false });
   // Reception desk.
@@ -147,6 +151,7 @@ export function buildLobby(actions: LobbyActions): Area {
   stairs.position.set(6.4, 0, -5.4);
   stairs.rotation.y = -0.7;
   group.add(stairs);
+  keep.add(stairs);
   const up = sign(t("sign.floors"), 2.6);
   up.position.set(6.4, 6.6, -5.4);
   up.rotation.y = -0.7;
@@ -183,6 +188,7 @@ export function buildLobby(actions: LobbyActions): Area {
     bn.rotation.y = -a - Math.PI / 2;
   }
 
+  mergeStatic(group, keep);
   const npcs = [receptionist];
   for (const [token, x, z, yaw, motion] of GUESTS) {
     npcs.push(new Npc(group, token, new Vector3(x, 0, z), yaw, motion));
@@ -192,7 +198,7 @@ export function buildLobby(actions: LobbyActions): Area {
   const interactables: Interactable[] = [
     { x: 0, z: -3, r: 2.2, label: "", action: actions.talk },
     { x: 6.4, z: -5.4, r: 1.5, label: "", action: actions.climb, auto: true },
-    { x: 0, z: R - 0.5, r: 2.0, label: "", action: actions.leave },
+    { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
   ];
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.talk") });
   Object.defineProperty(interactables[1], "label", { get: actions.nextFloorLabel });
@@ -218,6 +224,7 @@ export function buildLobby(actions: LobbyActions): Area {
     },
     dispose() {
       for (const n of npcs) n.dispose();
+      disposeMerged(group);
       group.removeFromParent();
     },
   };
@@ -240,7 +247,8 @@ const HALL_PORTAL = { x: -8, z: 6.5 };
 export function buildFloor(world: WorldDef, title: () => string, actions: FloorActions, seed: number): Area & { portal: Group } {
   const group = new Group();
   const R = FLOOR_RADIUS;
-  const walls = room(group, R, world.floor, world.wall, world.accent, seed);
+  const keep = new Set<Object3D>();
+  const walls = room(group, R, world.floor, world.wall, world.accent, seed, keep);
   const colliders: Collider[] = [];
   const rand = seeded(seed * 31 + 1);
   // Pillars.
@@ -270,13 +278,15 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   hallSign.position.set(HALL_PORTAL.x, 3.5, HALL_PORTAL.z);
   hallSign.rotation.y = hall.rotation.y;
   group.add(hallSign);
+  keep.add(up).add(hall);
+  mergeStatic(group, keep);
   const label = sign(`${title()} · ${tr(world.name)}`, 5);
   label.position.set(0, 4.8, -R - 0.05);
   group.add(label);
 
   const interactables: Interactable[] = [
     { x: 0, z: 0, r: 1.0, label: "", action: actions.climb, enabled: actions.isCleared, auto: true },
-    { x: 0, z: R - 0.5, r: 2.0, label: "", action: actions.leave },
+    { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
     { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.0, label: "", action: actions.hall, auto: true },
   ];
   Object.defineProperty(interactables[2], "label", { get: () => t("prompt.hall") });
@@ -304,6 +314,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
       walls(camera, dt);
     },
     dispose() {
+      disposeMerged(group);
       group.removeFromParent();
     },
   };

@@ -21,10 +21,19 @@ Chaque monstre rapporte des pièces à dépenser au village. La partie est sauve
 | J ou clic gauche | attaquer |
 | K, F ou clic droit | lancer le sort (1-5 pour choisir) |
 | R / T | potion de vie / de mana |
-| E | interagir (entrer, parler) ; les portails se traversent sans touche |
+| E | acheter un objet exposé, parler (les portes et portails sont automatiques) |
 | souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
 | molette, + / − | zoomer / dézoomer, dans toutes les vues |
 | V | changer de vue : Classique, Derrière, Première personne, Dessus, Loin |
+
+**Sur téléphone et tablette** : joystick à gauche pour marcher (pousser un peu = marcher, à fond = courir),
+glisser à droite pour tourner la caméra, pincer pour zoomer, et des boutons Attaque, Sort, Saut, Accroupi
+et E. Tout marche en même temps (plusieurs doigts). On touche une case de sort ou de potion pour la
+choisir / la boire. Le bouton ⛶ met en plein écran.
+
+**Boutiques** : on entre en marchant dans la porte. Dedans, le vendeur est derrière son comptoir et les
+objets sont exposés : on s'approche d'un objet et on appuie sur E pour l'acheter, l'équiper ou l'améliorer,
+ou on parle au vendeur pour voir toute la liste. Les portes et les portails sont automatiques.
 
 Le bouton FR/EN en haut à droite (ou sur l'écran titre) change la langue. Le logo est dans
 `public/logo.jpg`.
@@ -77,7 +86,7 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 ```
 src/meebits/      the Meebits integration (engine-level, no game logic)
 src/game/game.ts  the game: places, combat, levels, shops, saving
-src/game/         catalog (balance), i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
+src/game/         catalog (balance), shopRoom (shop interiors), touch (phone controls), merge (fewer draw calls), i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
 src/main.ts       boot
 public/motions    Bailey's motions from meebits-kit
 ```

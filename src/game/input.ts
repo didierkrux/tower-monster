@@ -17,6 +17,7 @@ export class Input {
   constructor(target: Window = window, private readonly canvas?: HTMLElement) {
     if (canvas) {
       canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return; // fingers use the touch controls
         if (this.lockOnClick && !this.locked) canvas.requestPointerLock?.();
         this.mouse.add(e.button);
         this.clicked.add(e.button);
@@ -54,6 +55,42 @@ export class Input {
     return this.pressed.has(code);
   }
 
+  // ---- Virtual input, for the touch controls ---------------------------
+
+  private stick = { x: 0, z: 0 };
+
+  /** Joystick direction (x right, z towards the camera), each -1..1. */
+  setStick(x: number, z: number): void {
+    this.stick.x = x;
+    this.stick.z = z;
+  }
+
+  /** Hold a key down, as if pressed on a keyboard. */
+  press(code: string): void {
+    if (!this.down.has(code)) this.pressed.add(code);
+    this.down.add(code);
+  }
+
+  releaseKey(code: string): void {
+    this.down.delete(code);
+  }
+
+  /** A quick press and release. */
+  tap(code: string): void {
+    this.press(code);
+    setTimeout(() => this.releaseKey(code), 80);
+  }
+
+  /** Turn the camera / zoom, as the mouse would. */
+  addLook(dx: number, dy: number): void {
+    this.dx += dx;
+    this.dy += dy;
+  }
+
+  addWheel(steps: number): void {
+    this.wheel += steps;
+  }
+
   /** The mouse is captured and moves the camera. */
   get locked(): boolean {
     return !!this.canvas && document.pointerLockElement === this.canvas;
@@ -83,6 +120,7 @@ export class Input {
   reset(): void {
     this.down.clear();
     this.mouse.clear();
+    this.stick.x = this.stick.z = 0;
     this.endFrame();
   }
 
@@ -95,9 +133,10 @@ export class Input {
   /** Movement axes from WASD / arrows: x = right, z = towards the camera. */
   moveAxes(): { x: number; z: number } {
     const k = (...codes: string[]) => (codes.some((c) => this.down.has(c)) ? 1 : 0);
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     return {
-      x: k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft"),
-      z: k("KeyS", "ArrowDown") - k("KeyW", "ArrowUp"),
+      x: clamp(k("KeyD", "ArrowRight") - k("KeyA", "ArrowLeft") + this.stick.x),
+      z: clamp(k("KeyS", "ArrowDown") - k("KeyW", "ArrowUp") + this.stick.z),
     };
   }
 }

@@ -15,9 +15,11 @@ import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { onLangChange, t, tr } from "./i18n";
+import { TouchControls } from "./touch";
 import { Card, Ui } from "./ui";
 import { box } from "./voxel";
-import { buildVillage, LANDING, ShopKind } from "./village";
+import { buildShopRoom } from "./shopRoom";
+import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
 /** Each view: distance from the player and how steeply the camera looks down (radians). */
@@ -57,6 +59,17 @@ interface Projectile {
   color: number;
   life: number;
   hit: Set<Monster>;
+}
+
+/** Full screen, and landscape on phones that allow locking it. */
+async function toggleFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) return void (await document.exitFullscreen());
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+  } catch {
+    /* not allowed here (e.g. iPhone Safari): carry on */
+  }
 }
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
@@ -108,6 +121,10 @@ export class Game {
     this.ui.applyLanguage();
     this.ui.onViewButton(() => this.cycleView());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
+    new TouchControls(this.input);
+    this.ui.onPromptTap(() => this.input.tap("KeyE"));
+    this.ui.onSlotTap((key) => this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`));
+    this.ui.onFullscreenButton(() => void toggleFullscreen());
     onLangChange(() => this.languageChanged());
   }
 
@@ -120,7 +137,7 @@ export class Game {
     const keep = p ? { at: p.position.clone(), yaw: p.yaw } : null;
     const fresh = this.mode === "title"
       ? buildVillage({ openShop: () => {}, enterTower: () => {} })
-      : area.kind === "village" ? this.makeVillage() : this.makeLobby();
+      : area.kind === "village" ? this.makeVillage() : area.kind === "shop" ? this.makeShopRoom(this.shopKind) : this.makeLobby();
     this.setArea(fresh);
     if (p && keep) {
       p.position.copy(keep.at);
@@ -224,7 +241,7 @@ export class Game {
 
   private makeVillage(): Area {
     return buildVillage({
-      openShop: (kind) => this.openShop(kind),
+      openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby(), () => {
         if (!this.save.seenWelcome) {
           this.save.seenWelcome = true;
@@ -235,11 +252,14 @@ export class Game {
     });
   }
 
-  private goVillage(): void {
+  /** Back to the village: by default out of the tower door, or at `at` (a shop's door). */
+  private goVillage(at?: Vector3, yaw = 0): void {
     this.go(() => {
       const v = this.makeVillage();
-      // Come out of the tower door rather than falling again.
-      v.spawn.set(0, 0, 7.5);
+      if (at) {
+        v.spawn.copy(at);
+        (v as { spawnYaw: number }).spawnYaw = yaw;
+      } else v.spawn.set(0, 0, 8.2);
       return v;
     });
   }
@@ -509,21 +529,12 @@ export class Game {
     return price ? t("shop.price", { verb, n: price }) : verb;
   }
 
-  openShop(kind: ShopKind): void {
-    if (this.mode !== "play") return;
-    this.mode = "busy";
-    this.input.reset();
-    this.player.frozen = true;
-    const close = () => {
-      this.player.frozen = false;
-      this.mode = "play";
-      this.input.reset();
-    };
-    const coins = () => this.save.coins;
+  /** What a shop sells, as cards: shown in the shopkeeper's list and on the displays inside. */
+  shopInfo(kind: ShopKind, images = true): { title: string; sub: string; cards: () => Card[] } {
     const s = this.save;
     switch (kind) {
       case "armory":
-        this.ui.panel(t("armory.title"), t("armory.sub"), () => WEAPONS.map((w): Card => {
+        return { title: t("armory.title"), sub: t("armory.sub"), cards: () => WEAPONS.map((w): Card => {
           const level = s.weapons[w.id];
           const owned = level !== undefined;
           const cost = owned ? upgradeCost(w.price, level) : w.price;
@@ -556,10 +567,9 @@ export class Game {
             stats: [t("stat.damage", { n: weaponDamage(w, level ?? 1) }), t("stat.range", { n: w.range }), t("stat.rate", { n: (1 / w.cooldown).toFixed(1) })],
             actions,
           };
-        }), close, coins);
-        break;
+        }) };
       case "magic":
-        this.ui.panel(t("magic.title"), t("magic.sub"), () => SPELLS.map((sp): Card => {
+        return { title: t("magic.title"), sub: t("magic.sub"), cards: () => SPELLS.map((sp): Card => {
           const level = s.spells[sp.id];
           const owned = level !== undefined;
           const cost = owned ? upgradeCost(sp.price || 60, level) : sp.price;
@@ -594,10 +604,9 @@ export class Game {
             title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), stats, actions,
             badge: owned ? t("shop.key", { k: slot + 1 }) + (s.spell === sp.id ? t("shop.selected") : "") : undefined,
           };
-        }), close, coins);
-        break;
+        }) };
       case "heal":
-        this.ui.panel(t("heal.title"), t("heal.sub"), () => ITEMS.map((it): Card => {
+        return { title: t("heal.title"), sub: t("heal.sub"), cards: () => ITEMS.map((it): Card => {
           const price = it.id === "heart" ? it.price * (1 + s.hearts) : it.price;
           const have = it.id === "hp-potion" ? s.potions.hp : it.id === "mana-potion" ? s.potions.mana : s.hearts;
           return {
@@ -615,8 +624,7 @@ export class Game {
               writeSave(s);
             } }],
           };
-        }), close, coins);
-        break;
+        }) };
       case "skins": {
         const wear = (token: number) => {
           s.skin = token;
@@ -627,13 +635,13 @@ export class Game {
             this.player.setMeebit(m);
           }).finally(() => this.ui.loading(null));
         };
-        this.ui.panel(t("skins.title"), t("skins.sub"), () => {
+        return { title: t("skins.title"), sub: t("skins.sub"), cards: () => {
           const tokens = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))];
           const cards = tokens.map((token): Card => {
             const price = SKINS.find((k) => k.token === token)?.price ?? 0;
             const owned = s.skins.includes(token);
             return {
-              title: `Meebit #${token}`, image: meebitThumb(token),
+              title: `Meebit #${token}`, image: images ? meebitThumb(token) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
               actions: [owned
                 ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
@@ -662,11 +670,56 @@ export class Game {
             } }],
           });
           return cards;
-        }, close, coins);
-        break;
+        } };
       }
     }
   }
+  /** Walk into a shop. */
+  private enterShop(kind: ShopKind): void {
+    this.go(() => this.makeShopRoom(kind));
+  }
+
+  private shopKind: ShopKind = "armory";
+
+  private makeShopRoom(kind: ShopKind): Area {
+    this.shopKind = kind;
+    const info = this.shopInfo(kind, false);
+    return buildShopRoom(kind, info.title, {
+      talk: () => this.openShop(kind),
+      leave: () => {
+        const d = shopDoor(kind);
+        this.goVillage(d.at, d.yaw);
+      },
+      card: (i) => this.shopInfo(kind, false).cards()[i] ?? null,
+      use: (i) => {
+        const card = this.shopInfo(kind, false).cards()[i];
+        const act = card?.actions.find((a) => !a.disabled);
+        const at = this.player.position.clone().setY(2.3);
+        if (!act) {
+          this.effects.text(at, t("shop.cannot"), "mana");
+          return;
+        }
+        act.onClick();
+        this.effects.burst(at.setY(1.2), 0xffd23f, 16, 3, 0.1, true);
+        this.effects.text(at.setY(2.4), "✓", "gold");
+      },
+    });
+  }
+
+  /** Talk to the shopkeeper: the full list, with everything the shop sells. */
+  openShop(kind: ShopKind): void {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    this.player.frozen = true;
+    const info = this.shopInfo(kind);
+    this.ui.panel(info.title, info.sub, info.cards, () => {
+      this.player.frozen = false;
+      this.mode = "play";
+      this.input.reset();
+    }, () => this.save.coins);
+  }
+
 
   // ---- Frame ---------------------------------------------------------------
 
@@ -722,7 +775,8 @@ export class Game {
         if (!inPortal) this.portalArmed = true;
       }
       this.ui.prompt(near?.label ?? null, !near?.auto);
-      this.ui.mouseHint(playing && !input.locked);
+      this.ui.mouseHint(playing && !input.locked && !document.body.classList.contains("touch"));
+      document.body.classList.toggle("playing", playing && !p.dead);
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
       // Monsters.
@@ -769,6 +823,8 @@ export class Game {
     if (area.kind === "floor") {
       this.ui.setLocation(`${area.name} · ${tr(worldDef(worldOf(this.floor)).name)}`,
         this.cleared ? t("floor.done") : t("floor.left", { n: alive }));
+    } else if (area.kind === "shop") {
+      this.ui.setLocation(area.name, t("shop.inside"));
     } else if (area.kind === "lobby") {
       this.ui.setLocation(area.name, t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {

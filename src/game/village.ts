@@ -4,6 +4,7 @@ import {
 import type { MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import { Key, t } from "./i18n";
+import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { boxCollider, Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
@@ -23,16 +24,15 @@ interface ShopDef {
   yaw: number;
   wall: number;
   roof: number;
-  keeper: number;
 }
 
 const R90 = Math.PI / 2;
 
 const SHOPS: ShopDef[] = [
-  { kind: "armory", x: -17, z: 3, yaw: R90, wall: 0x9a948a, roof: 0xa8402e, keeper: 1 },
-  { kind: "magic", x: -11, z: -15, yaw: 0, wall: 0x6c5a8e, roof: 0x3a2a6a, keeper: 6 },
-  { kind: "heal", x: 11, z: -15, yaw: 0, wall: 0xf2ece0, roof: 0xd8434a, keeper: 2 },
-  { kind: "skins", x: 17, z: 3, yaw: -R90, wall: 0xe8d8e8, roof: 0x3a6ab8, keeper: 4 },
+  { kind: "armory", x: -17, z: 3, yaw: R90, wall: 0x9a948a, roof: 0xa8402e },
+  { kind: "magic", x: -11, z: -15, yaw: 0, wall: 0x6c5a8e, roof: 0x3a2a6a },
+  { kind: "heal", x: 11, z: -15, yaw: 0, wall: 0xf2ece0, roof: 0xd8434a },
+  { kind: "skins", x: 17, z: 3, yaw: -R90, wall: 0xe8d8e8, roof: 0x3a6ab8 },
 ];
 
 /** Where the villagers live: plain houses between the shops. */
@@ -54,6 +54,12 @@ const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: Mot
   { token: 13, x: 8, z: -6.5, yaw: -0.6, motion: "idle4" },
   { token: 14, x: 12.5, z: 8.5, yaw: -2.2, motion: "idle2" },
 ];
+
+/** Where you come back out of a shop: just in front of its door, facing away from it. */
+export function shopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
+  const h = SHOPS.find((x) => x.kind === kind)!;
+  return { at: new Vector3(h.x + Math.sin(h.yaw) * 5, 0, h.z + Math.cos(h.yaw) * 5), yaw: h.yaw };
+}
 
 export const VILLAGE_RADIUS = 27;
 export const TOWER_RADIUS = 4.5;
@@ -96,7 +102,7 @@ export function buildVillage(actions: VillageActions): Area {
   // The tower.
   const tower = buildTower(group);
   colliders.push({ kind: "box", minX: -TOWER_RADIUS - 0.7, maxX: TOWER_RADIUS + 0.7, minZ: -TOWER_RADIUS - 0.7, maxZ: TOWER_RADIUS + 0.7 });
-  interactables.push({ x: 0, z: TOWER_RADIUS + 1.4, r: 2.4, label: "", action: actions.enterTower });
+  interactables.push({ x: 0, z: TOWER_RADIUS + 1.3, r: 1.1, label: "", action: actions.enterTower, auto: true });
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.tower") });
 
   // Shops.
@@ -104,14 +110,10 @@ export function buildVillage(actions: VillageActions): Area {
     buildShop(group, h, rand);
     colliders.push(boxCollider(h.x, h.z, 6.4, 5.4, h.yaw));
     const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
-    const it: Interactable = { x: h.x + fx * 4, z: h.z + fz * 4, r: 2.2, label: "", action: () => actions.openShop(h.kind) };
+    // Walking up to the door is enough to go in.
+    const it: Interactable = { x: h.x + fx * 3.3, z: h.z + fz * 3.3, r: 1.0, label: "", action: () => actions.openShop(h.kind), auto: true };
     Object.defineProperty(it, "label", { get: () => t(`prompt.${h.kind}` as Key) });
     interactables.push(it);
-    // Shopkeeper beside the door.
-    const side = new Vector3(Math.cos(h.yaw), 0, -Math.sin(h.yaw)).multiplyScalar(2.2);
-    const at = new Vector3(h.x + fx * 3.4, 0, h.z + fz * 3.4).add(side);
-    npcs.push(new Npc(group, h.keeper, at, h.yaw, "idle2"));
-    colliders.push({ kind: "circle", x: at.x, z: at.z, r: 0.45 });
   }
 
   // Homes.
@@ -157,6 +159,8 @@ export function buildVillage(actions: VillageActions): Area {
     tree(group, Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 0.8, rand);
   }
 
+  mergeStatic(group);
+
   for (const v of VILLAGERS) {
     npcs.push(new Npc(group, v.token, new Vector3(v.x, 0, v.z), v.yaw, v.motion));
     colliders.push({ kind: "circle", x: v.x, z: v.z, r: 0.45 });
@@ -188,6 +192,7 @@ export function buildVillage(actions: VillageActions): Area {
     },
     dispose() {
       for (const n of npcs) n.dispose();
+      disposeMerged(group);
       group.removeFromParent();
     },
   };

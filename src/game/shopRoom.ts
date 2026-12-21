@@ -1,0 +1,307 @@
+import {
+  CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3,
+} from "three";
+import type { Area, Interactable } from "./area";
+import { ITEMS, SKINS, SPELLS, WEAPONS } from "./catalog";
+import { t, tr } from "./i18n";
+import { disposeMerged, mergeStatic } from "./merge";
+import { Npc } from "./npc";
+import { Collider } from "./physics";
+import type { Card } from "./ui";
+import type { ShopKind } from "./village";
+import { box, seeded, sign, vary } from "./voxel";
+import { buildWeapon } from "./weapons";
+
+export interface ShopRoomActions {
+  /** talk to the shopkeeper: the full list */
+  talk(): void;
+  leave(): void;
+  /** what display `i` currently offers (its first action is used) */
+  card(i: number): Card | null;
+  /** buy / equip / upgrade what display `i` offers */
+  use(i: number): void;
+}
+
+interface Theme {
+  wall: number;
+  floor: number;
+  trim: number;
+  keeper: number;
+}
+
+const THEMES: Record<ShopKind, Theme> = {
+  armory: { wall: 0x8a8580, floor: 0x5a3e2a, trim: 0xa8402e, keeper: 1 },
+  magic: { wall: 0x4e3f6e, floor: 0x2e2442, trim: 0xb48cff, keeper: 6 },
+  heal: { wall: 0xece6da, floor: 0xb89a74, trim: 0xd8434a, keeper: 2 },
+  skins: { wall: 0xe8d8ee, floor: 0x8a8ab8, trim: 0x3a6ab8, keeper: 4 },
+};
+
+const W = 14, D = 11, H = 4.4;
+
+/** Where the displays stand, and where to stand to use them. */
+const SLOTS: { at: [number, number]; use: [number, number] }[] = [
+  { at: [-5.6, -2.4], use: [-4.2, -2.4] }, { at: [5.6, -2.4], use: [4.2, -2.4] },
+  { at: [-5.6, 0.4], use: [-4.2, 0.4] }, { at: [5.6, 0.4], use: [4.2, 0.4] },
+  { at: [-5.6, 3.0], use: [-4.2, 3.0] }, { at: [5.6, 3.0], use: [4.2, 3.0] },
+  { at: [-2.6, 1.0], use: [-2.6, 2.4] }, { at: [2.6, 1.0], use: [2.6, 2.4] },
+];
+
+/**
+ * Inside a shop: the shopkeeper behind the counter and the goods on display, for real.
+ * Walls are whole; the ones between the camera and the shop lower themselves.
+ */
+export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
+  const group = new Group();
+  const keep = new Set<Object3D>();
+  const theme = THEMES[kind];
+  const rand = seeded(kind.length * 17 + 3);
+  const colliders: Collider[] = [];
+  const npcs: Npc[] = [];
+  const spinners: { obj: Object3D; bob: number; spin: number; y: number }[] = [];
+
+  // Floor of planks, ceiling seen only from below.
+  for (let x = -W / 2; x < W / 2; x += 1) {
+    box(group, 1, 0.1, D, vary(theme.floor, 0.18, rand), x + 0.5, -0.05, 0, { shadow: false });
+  }
+  const ceiling = new Mesh(new PlaneGeometry(W + 1, D + 1), new MeshStandardMaterial({ color: new Color(theme.wall).multiplyScalar(0.6) }));
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = H + 0.2;
+  group.add(ceiling);
+  const rug = new Mesh(new CircleGeometry(2.2, 24), new MeshStandardMaterial({ color: theme.trim, roughness: 1 }));
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(0, 0.02, 1.2);
+  rug.receiveShadow = true;
+  group.add(rug);
+
+  // Walls in segments, each knowing which way is out.
+  const segs: { g: Group; n: Vector3; p: Vector3; cur: number }[] = [];
+  const wall = (x: number, z: number, nx: number, nz: number, len: number, door = false) => {
+    const g = new Group();
+    g.position.set(x, 0, z);
+    if (!door) {
+      box(g, nz ? len : 0.5, H, nz ? 0.5 : len, vary(theme.wall, 0.12, rand), 0, H / 2, 0);
+      box(g, nz ? len : 0.52, 0.3, nz ? 0.52 : len, theme.trim, 0, 0.15, 0);
+    } else {
+      box(g, len, H - 3.2, 0.5, theme.wall, 0, 3.2 + (H - 3.2) / 2, 0);
+      box(g, 2.0, 3.0, 0.2, 0x8a5a30, 0, 1.5, nz * 0.1);
+      for (const k of [-0.5, 0, 0.5]) box(g, 0.08, 3.0, 0.24, 0x5a3a20, k, 1.5, nz * 0.1);
+      box(g, 2.2, 0.05, 0.12, theme.trim, 0, 0.05, -nz * 0.6, { emissive: theme.trim, glow: 1.2, shadow: false });
+    }
+    group.add(g);
+    keep.add(g);
+    segs.push({ g, n: new Vector3(nx, 0, nz), p: new Vector3(x, 0, z), cur: 1 });
+  };
+  const L = 1.4;
+  for (let x = -W / 2 + L / 2; x < W / 2; x += L) {
+    wall(x, -D / 2 - 0.25, 0, -1, L);
+    wall(x, D / 2 + 0.25, 0, 1, L, Math.abs(x) < 1);
+  }
+  for (let z = -D / 2 + L / 2 - 0.15; z < D / 2; z += L) {
+    wall(-W / 2 - 0.25, z, -1, 0, L);
+    wall(W / 2 + 0.25, z, 1, 0, L);
+  }
+  colliders.push(
+    { kind: "box", minX: -W / 2 - 1, maxX: W / 2 + 1, minZ: -D / 2 - 1, maxZ: -D / 2 },
+    { kind: "box", minX: -W / 2 - 1, maxX: W / 2 + 1, minZ: D / 2, maxZ: D / 2 + 1 },
+    { kind: "box", minX: -W / 2 - 1, maxX: -W / 2, minZ: -D / 2 - 1, maxZ: D / 2 + 1 },
+    { kind: "box", minX: W / 2, maxX: W / 2 + 1, minZ: -D / 2 - 1, maxZ: D / 2 + 1 },
+  );
+
+  // Counter and shopkeeper.
+  box(group, 5, 1.1, 1, vary(0x6b4a2b, 0.1, rand), 0, 0.55, -3.3);
+  box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, -3.3);
+  box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, -3.3, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
+  colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: -3.9, maxZ: -2.7 });
+  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, -4.4), 0, "idle1"));
+  const banner = sign(title.toUpperCase(), 3.4);
+  banner.position.set(0, 3.3, -D / 2 + 0.02);
+  group.add(banner);
+  // Lamps.
+  for (const [x, z] of [[-3, -1], [3, -1], [0, 3]]) {
+    box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
+    box(group, 0.45, 0.35, 0.45, 0xffe9a8, x, H - 0.75, z, { emissive: 0xffc56a, glow: 1.6, shadow: false });
+  }
+  decorate(group, kind, rand);
+
+  // The goods.
+  const interactables: Interactable[] = [];
+  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length }[kind];
+  for (let i = 0; i < Math.min(count, SLOTS.length); i++) {
+    const [x, z] = SLOTS[i].at;
+    const ped = kind === "skins" ? 0.35 : 1.0;
+    box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
+    box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);
+    colliders.push({ kind: "circle", x, z, r: 0.75 });
+    const name = itemName(kind, i);
+    const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
+    const face = Math.sign(-x) || 1;
+    tag.position.set(x + (z > 0.9 && Math.abs(x) < 3 ? 0 : face * 0.58), ped * 0.55, z + (z > 0.9 && Math.abs(x) < 3 ? 0.58 : 0));
+    tag.rotation.y = z > 0.9 && Math.abs(x) < 3 ? 0 : face * Math.PI / 2;
+    tag.scale.setScalar(0.5);
+    group.add(tag);
+
+    const top = ped + 0.12;
+    if (kind === "skins") {
+      npcs.push(new Npc(group, SKINS[i].token, new Vector3(x, top, z), Math.atan2(-x, 2 - z), i % 2 ? "idle2" : "idle4"));
+    } else {
+      const item = showpiece(kind, i);
+      item.position.set(x, top + 0.2, z);
+      group.add(item);
+      keep.add(item);
+      spinners.push({ obj: item, bob: rand() * 6, spin: 0.8 + rand() * 0.4, y: top + 0.2 });
+    }
+    const [ux, uz] = SLOTS[i].use;
+    const it: Interactable = { x: ux, z: uz, r: 1.0, label: "", action: () => actions.use(i) };
+    Object.defineProperty(it, "label", {
+      get: () => {
+        const card = actions.card(i);
+        if (!card) return "";
+        const act = card.actions.find((a) => !a.disabled) ?? card.actions[0];
+        return `${act.disabled ? "🔒 " : ""}${card.title} : ${act.label}`;
+      },
+    });
+    interactables.push(it);
+  }
+
+  const talk: Interactable = { x: 0, z: -2.0, r: 1.2, label: "", action: actions.talk };
+  Object.defineProperty(talk, "label", { get: () => t("prompt.keeper") });
+  const out: Interactable = { x: 0, z: D / 2 - 0.5, r: 0.9, label: "", action: actions.leave, auto: true };
+  Object.defineProperty(out, "label", { get: () => t("prompt.leaveShop") });
+  interactables.push(talk, out);
+
+  mergeStatic(group, keep);
+
+  let time = 0;
+  return {
+    kind: "shop",
+    get name() {
+      return title;
+    },
+    group, colliders, interactables,
+    bound: 20,
+    spawn: new Vector3(0, 0, D / 2 - 2),
+    spawnYaw: Math.PI,
+    sky: new Color(theme.wall).multiplyScalar(0.15).getHex(),
+    fog: [24, 45],
+    update(dt, player, camera) {
+      time += dt;
+      for (const s of spinners) {
+        s.obj.rotation.y += dt * s.spin;
+        s.obj.position.y = s.y + Math.sin(time * 2 + s.bob) * 0.08;
+      }
+      // Lower the walls the camera is behind.
+      for (const s of segs) {
+        const outside = (camera.x - s.p.x) * s.n.x + (camera.z - s.p.z) * s.n.z > 0.3;
+        s.cur += ((outside ? 0.12 : 1) - s.cur) * Math.min(1, dt * 8);
+        s.g.scale.y = s.cur;
+      }
+      for (const n of npcs) n.update(dt, player);
+    },
+    dispose() {
+      for (const n of npcs) n.dispose();
+      disposeMerged(group);
+      group.removeFromParent();
+    },
+  };
+}
+
+function itemName(kind: ShopKind, i: number): string {
+  switch (kind) {
+    case "armory": return tr(WEAPONS[i].name);
+    case "magic": return tr(SPELLS[i].name);
+    case "heal": return tr(ITEMS[i].name);
+    case "skins": return `Meebit #${SKINS[i].token}`;
+  }
+}
+
+/** The thing on a pedestal: a weapon standing up, a glowing spell orb, a potion or a heart. */
+function showpiece(kind: ShopKind, i: number): Object3D {
+  const g = new Group();
+  switch (kind) {
+    case "armory": {
+      const w = buildWeapon(WEAPONS[i]);
+      w.rotation.x = -Math.PI / 2; // blade up
+      w.position.y = 0.25;
+      w.scale.setScalar(WEAPONS[i].style === "spear" ? 0.75 : 1.1);
+      g.add(w);
+      break;
+    }
+    case "magic": {
+      const c = SPELLS[i].color;
+      const orb = box(g, 0.45, 0.45, 0.45, c, 0, 0.5, 0, { emissive: c, glow: 1.8, shadow: false });
+      orb.rotation.set(Math.PI / 4, 0, Math.PI / 4);
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        box(g, 0.1, 0.1, 0.1, c, Math.cos(a) * 0.45, 0.5, Math.sin(a) * 0.45, { emissive: c, glow: 2, shadow: false });
+      }
+      break;
+    }
+    case "heal": {
+      const id = ITEMS[i].id;
+      if (id === "heart") {
+        const red = 0xff3a5a;
+        for (const [x, y] of [[-1, 2], [1, 2], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 0], [0, 0], [1, 0], [0, -1]]) {
+          box(g, 0.13, 0.13, 0.13, red, x * 0.13, 0.4 + y * 0.13, 0, { emissive: red, glow: 0.8, shadow: false });
+        }
+      } else {
+        const c = id === "hp-potion" ? 0xff4a4a : 0x4a7aff;
+        box(g, 0.36, 0.42, 0.36, c, 0, 0.25, 0, { emissive: c, glow: 0.9 });
+        box(g, 0.16, 0.18, 0.16, 0xdde8f0, 0, 0.55, 0);
+        box(g, 0.18, 0.1, 0.18, 0x8a5a30, 0, 0.68, 0);
+        box(g, 0.3, 0.32, 0.3, c, 0.5, 0.17, 0.25, { emissive: c, glow: 0.9 });
+        box(g, 0.3, 0.32, 0.3, c, -0.45, 0.17, -0.2, { emissive: c, glow: 0.9 });
+      }
+      break;
+    }
+  }
+  return g;
+}
+
+/** Things on the walls and in the corners that say what the shop is. */
+function decorate(group: Group, kind: ShopKind, rand: () => number): void {
+  const back = -D / 2 + 0.3;
+  switch (kind) {
+    case "armory":
+      for (const x of [-4.5, -3.3, 3.3, 4.5]) {
+        const c = [0xa8402e, 0x2f6ad8, 0xffc93a][Math.floor(rand() * 3)];
+        box(group, 0.9, 1.1, 0.1, c, x, 2.4, back);
+        box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
+      }
+      box(group, 1.0, 0.5, 0.6, 0x3a3a42, 4.8, 0.65, -4.2);
+      box(group, 0.6, 0.4, 0.4, 0x2a2a32, 4.8, 0.2, -4.2);
+      box(group, 0.8, 1.0, 0.8, 0x7a5530, -5, 0.5, -4.4);
+      break;
+    case "magic":
+      for (const x of [-4.6, -3.2, 3.2, 4.6]) {
+        box(group, 1.3, 3, 0.5, 0x4a3020, x, 1.5, back);
+        for (let y = 0; y < 4; y++) for (let k = 0; k < 5; k++) {
+          box(group, 0.18, 0.45, 0.35, [0xa8402e, 0x2f6ad8, 0x3a7a4a, 0xffc93a][(k + y) % 4], x - 0.45 + k * 0.22, 0.45 + y * 0.7, back + 0.05, { shadow: false });
+        }
+      }
+      box(group, 1.1, 0.7, 1.1, 0x2a2a2a, -4.8, 0.35, -4.2);
+      box(group, 0.9, 0.1, 0.9, 0x6dff8a, -4.8, 0.72, -4.2, { emissive: 0x3aff6a, glow: 1.2, shadow: false });
+      break;
+    case "heal":
+      for (const x of [-4.2, 4.2]) {
+        box(group, 2.4, 0.1, 0.5, 0x8a6538, x, 1.6, back);
+        box(group, 2.4, 0.1, 0.5, 0x8a6538, x, 2.4, back);
+        for (let k = 0; k < 6; k++) {
+          const c = k % 2 ? 0xff4a4a : 0x4a7aff;
+          box(group, 0.22, 0.3, 0.22, c, x - 1 + k * 0.4, 1.8 + (k % 3 === 0 ? 0.8 : 0), back + 0.05, { emissive: c, glow: 0.6, shadow: false });
+        }
+      }
+      box(group, 0.9, 0.25, 0.1, 0xd8434a, 0, 2.6, back, { emissive: 0xd8434a, glow: 0.5 });
+      box(group, 0.25, 0.9, 0.1, 0xd8434a, 0, 2.6, back, { emissive: 0xd8434a, glow: 0.5 });
+      break;
+    case "skins":
+      for (const x of [-4.4, 4.4]) {
+        box(group, 1.4, 2.6, 0.12, 0xd8c8a0, x, 1.5, back);
+        box(group, 1.2, 2.4, 0.14, 0xcfefff, x, 1.5, back + 0.02, { emissive: 0x8fd8ff, glow: 0.35 });
+      }
+      for (let k = 0; k < 7; k++) {
+        box(group, 0.12, 0.9, 0.5, [0xff6b8a, 0xffe066, 0x9b7bff, 0x6dd8ff][k % 4], -2.4 + k * 0.25, 2.6, back + 0.2, { shadow: false });
+      }
+      box(group, 3.6, 0.08, 0.08, 0x8a8a8a, -1.6, 3.1, back + 0.2);
+      break;
+  }
+}

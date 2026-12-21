@@ -57,6 +57,30 @@ export class Ui {
     noFocus($("#btn-view"));
   }
 
+  /** A slot (spell, potion, weapon) was tapped or clicked. */
+  onSlotTap(f: (key: string) => void): void {
+    $("#slots").addEventListener("pointerdown", (e) => {
+      const slot = (e.target as HTMLElement).closest<HTMLElement>(".slot");
+      if (!slot?.dataset.key) return;
+      e.preventDefault();
+      f(slot.dataset.key);
+    });
+  }
+
+  /** The "E: ..." prompt was tapped. */
+  onPromptTap(f: () => void): void {
+    $("#prompt").addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      f();
+    });
+  }
+
+  onFullscreenButton(f: () => void): void {
+    const b = $("#btn-full");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
+  }
+
   onZoomButtons(f: (steps: number) => void): void {
     for (const [id, steps] of [["#btn-zoom-in", -1], ["#btn-zoom-out", 1]] as const) {
       const b = $(id);
@@ -124,7 +148,7 @@ export class Ui {
     if (key !== this.slotsKey) {
       this.slotsKey = key;
       bar.innerHTML = slots
-        .map((s) => `<div class="slot${s.selected ? " selected" : ""}${s.empty ? " empty" : ""}" style="--c:${s.color}">
+        .map((s) => `<div class="slot${s.selected ? " selected" : ""}${s.empty ? " empty" : ""}" style="--c:${s.color}" data-key="${esc(s.key)}">
             <span class="key">${esc(s.key)}</span><span class="name">${esc(s.label)}</span>
             ${s.count !== undefined ? `<span class="count">×${s.count}</span>` : ""}<div class="cd"></div></div>`)
         .join("");
@@ -138,6 +162,7 @@ export class Ui {
   prompt(text: string | null, key = true): void {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
+    document.body.classList.toggle("can-use", !!text && key);
     if (text) el.innerHTML = key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`;
   }
 

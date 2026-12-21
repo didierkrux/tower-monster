@@ -21,7 +21,8 @@ import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
-import { Card, Ui } from "./ui";
+import { accountCode, Card, Ui } from "./ui";
+import { getScores, putScore, scoreId } from "./cloud";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
 import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
@@ -137,6 +138,7 @@ export class Game {
     // Tapping the weapon opens the bag (to switch weapons); other slots act like their key.
     this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`)));
     this.ui.onInventoryButton(() => this.openInventory());
+    this.ui.onLeaderboardButton(() => void this.showLeaderboard());
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
@@ -188,6 +190,8 @@ export class Game {
       await pullNewer(id); // played on another device since? take the newer game
     }
     useAccount(id);
+    void uploadNow(); // keep the account findable from other devices (older accounts were never online)
+    void this.publishScore();
     this.save = loadSave();
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
@@ -244,8 +248,10 @@ export class Game {
     const online = await uploadNow();
     const link = acc ? accountLink(acc) : "";
     const qr = online && link ? await QRCode.toDataURL(link, { margin: 1, width: 220 }).catch(() => "") : "";
+    const code = acc?.token ? accountCode(acc.token) : "";
     const html = online
-      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p>${qr ? `<img class="qr" src="${qr}" alt="QR" />` : ""}`
+      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p>${qr ? `<img class="qr" src="${qr}" alt="QR" />` : ""}
+         <p class="code-label">${t("acc.codeLabel")}</p><p class="code">${code}</p>`
       : "";
     const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
       [online ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
@@ -344,6 +350,7 @@ export class Game {
   private makeLobby(): Area {
     return buildLobby({
       talk: () => void this.welcome(),
+      leaderboard: () => void this.showLeaderboard(),
       climb: () => this.chooseFloor(),
       leave: () => this.goVillage(),
       nextFloorLabel: () => (this.unlockedFloors() > 1 && !this.followingTeam() ? t("prompt.chooseLevel") : this.nextFloorLabel(this.mp.teamFloor(this.save.floor))),
@@ -624,7 +631,9 @@ export class Game {
     const bonus = Math.round(10 * difficulty(floor));
     this.save.coins += bonus;
     this.save.floor = Math.max(this.save.floor, floor + 1);
+    const best = this.save.bestFloor;
     this.save.bestFloor = Math.max(this.save.bestFloor, this.save.floor);
+    if (this.save.bestFloor > best) void this.publishScore();
     writeSave(this.save);
     this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
     if (levelInWorld(floor) === LEVELS_PER_WORLD) {
@@ -1040,6 +1049,32 @@ export class Game {
       [t("keeper.list"), t("keeper.thanks")], t(`${k}.name`));
     this.input.reset();
     if (choice === 0) this.openShop(kind);
+  }
+
+  /** Put this account's best level on the shared leaderboard. */
+  private async publishScore(): Promise<void> {
+    const acc = currentAccount();
+    if (acc?.token) await putScore(acc.token, this.playerName, Math.max(this.save.bestFloor, this.save.floor));
+  }
+
+  /** The strongest players, with the level each has reached. */
+  async showLeaderboard(): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    this.ui.loading(t("lb.loading"));
+    await this.publishScore();
+    const acc = currentAccount();
+    const [scores, me] = await Promise.all([getScores(20), acc?.token ? scoreId(acc.token) : Promise.resolve("")]);
+    this.ui.loading(null);
+    const medal = ["🥇", "🥈", "🥉"];
+    const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const rows = scores.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank">${medal[i] ?? i + 1}</td>
+      <td class="who">${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("");
+    const html = scores.length ? `<table class="lb">${rows}</table>` : `<p>${esc(t("lb.empty"))}</p>`;
+    await this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, html);
+    this.mode = "play";
+    this.input.reset();
   }
 
   /** The bag: switch to any weapon or spell you own, drink a potion, see your gear. */

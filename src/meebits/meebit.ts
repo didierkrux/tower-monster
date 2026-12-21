@@ -84,6 +84,8 @@ export class Meebit {
     this.object.traverse((o) => {
       const mesh = o as Mesh;
       if (!mesh.isMesh) return;
+      // Skinned parts keep their bones in a texture on the GPU: free it too.
+      (mesh as Mesh & { skeleton?: { dispose(): void } }).skeleton?.dispose();
       mesh.geometry.dispose();
       for (const mat of ([] as Material[]).concat(mesh.material)) {
         for (const v of Object.values(mat)) if ((v as Texture)?.isTexture) (v as Texture).dispose();

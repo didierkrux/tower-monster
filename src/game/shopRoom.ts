@@ -1,5 +1,5 @@
 import {
-  CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3,
+  CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
 import { GEAR, ITEMS, SKINS, SPELLS, WEAPONS } from "./catalog";
@@ -23,6 +23,8 @@ export interface ShopRoomActions {
   use(i: number): void;
 }
 
+const GOLD_TRIM = 0xd4a017;
+
 interface Theme {
   wall: number;
   floor: number;
@@ -31,7 +33,7 @@ interface Theme {
 }
 
 const THEMES: Record<ShopKind, Theme> = {
-  armory: { wall: 0x8a8580, floor: 0x5a3e2a, trim: 0xa8402e, keeper: 1 },
+  armory: { wall: 0x8a8580, floor: 0x4a2e22, trim: GOLD_TRIM, keeper: 1 },
   magic: { wall: 0x4e3f6e, floor: 0x2e2442, trim: 0xb48cff, keeper: 6 },
   heal: { wall: 0xece6da, floor: 0xb89a74, trim: 0xd8434a, keeper: 2 },
   skins: { wall: 0xe8d8ee, floor: 0x8a8ab8, trim: 0x3a6ab8, keeper: 4 },
@@ -56,19 +58,42 @@ const SLOTS: Slot[] = [
  * Inside a shop: the shopkeeper behind the counter and the goods on display, for real.
  * Walls are whole; the ones between the camera and the shop lower themselves.
  */
-/** The armory's 16 stands: four down each side wall, and two rows of four in the middle (path left free). */
+/** The armory's aisles, one per family of weapons (in catalog order), left to right: the hammers,
+ *  mightiest of all, take the middle. Three gold stands per aisle, front to back. */
+const ARMORY_AISLES: { x: number; family: "swords" | "bows" | "spears" | "axes" | "hammers" }[] = [
+  { x: -9.2, family: "swords" }, { x: -4.6, family: "bows" }, { x: 4.6, family: "spears" },
+  { x: 9.2, family: "axes" }, { x: 0, family: "hammers" },
+];
+const ARMORY_ROWS = [2.6, 0, -2.6];
+
 function bigSlots(): Slot[] {
   const out: Slot[] = [];
-  const sx = W / 2 - 1.4;
-  for (const z of [-3.6, -1.6, 0.4, 2.4]) {
-    out.push({ at: [-sx, z], use: [-sx + 1.4, z] }, { at: [sx, z], use: [sx - 1.4, z] });
+  for (const { x } of ARMORY_AISLES) {
+    for (const z of ARMORY_ROWS) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
   }
-  for (const z of [0.2, 2.9]) for (const x of [-4.9, -2.6, 2.6, 4.9]) out.push({ at: [x, z], use: [x, z + 1.4] });
   return out;
 }
 
+const GOLD = 0xffb81c, GOLD_DARK = 0xc98a00, VELVET = 0x5a1a2a;
+
+/** A gold pedestal with red velvet and a glowing ring on the floor. Returns its height. */
+function goldStand(group: Group, x: number, z: number): number {
+  box(group, 1.4, 0.2, 1.4, GOLD_DARK, x, 0.1, z, { emissive: 0x8a5a00, glow: 0.7 });
+  box(group, 1.0, 0.75, 1.0, VELVET, x, 0.55, z);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    box(group, 0.12, 0.85, 0.12, GOLD, x + dx * 0.5, 0.6, z + dz * 0.5, { emissive: 0xa86a00, glow: 0.8 });
+  }
+  box(group, 1.2, 0.1, 1.2, GOLD, x, 1.0, z, { emissive: 0xa86a00, glow: 0.9 });
+  const halo = new Mesh(new RingGeometry(0.85, 1.05, 32), new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.55, depthWrite: false }));
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.set(x, 0.03, z);
+  group.add(halo);
+  return 1.05;
+}
+
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [18, 13] : [14, 11];
+  [W, D] = kind === "armory" ? [22, 17] : [14, 11];
+  const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
@@ -88,7 +113,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   group.add(ceiling);
   const rug = new Mesh(new CircleGeometry(2.2, 24), new MeshStandardMaterial({ color: theme.trim, roughness: 1 }));
   rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.02, 1.2);
+  rug.position.set(0, 0.02, kind === "armory" ? D / 2 - 2.2 : 1.2);
   rug.receiveShadow = true;
   group.add(rug);
 
@@ -127,34 +152,51 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   );
 
   // Counter and shopkeeper.
-  box(group, 5, 1.1, 1, vary(0x6b4a2b, 0.1, rand), 0, 0.55, -3.3);
-  box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, -3.3);
-  box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, -3.3, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
-  colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: -3.9, maxZ: -2.7 });
-  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, -4.4), 0, "idle1"));
+  box(group, 5, 1.1, 1, vary(0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
+  box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
+  box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
+  colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: counterZ - 0.6, maxZ: counterZ + 0.6 });
+  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1"));
   const banner = sign(title.toUpperCase(), 3.4);
   banner.position.set(0, 3.3, -D / 2 + 0.02);
   group.add(banner);
   // Lamps.
-  for (const [x, z] of [[-3, -1], [3, -1], [0, 3]]) {
+  const lamps = kind === "armory"
+    ? [[-6.9, -1.3], [6.9, -1.3], [-2.3, 1.3], [2.3, 1.3], [-6.9, 4.5], [6.9, 4.5]]
+    : [[-3, -1], [3, -1], [0, 3]];
+  for (const [x, z] of lamps) {
     box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
     box(group, 0.45, 0.35, 0.45, 0xffe9a8, x, H - 0.75, z, { emissive: 0xffc56a, glow: 1.6, shadow: false });
   }
   decorate(group, kind, rand);
+  if (kind === "armory") {
+    // A golden sign at the back of each aisle.
+    for (const { x, family } of ARMORY_AISLES) {
+      const z = ARMORY_ROWS[ARMORY_ROWS.length - 1] - 1.6;
+      const plate = sign(t(`family.${family}`), 2.6, "#6a4300", "#ffe58a");
+      plate.position.set(x, x === 0 ? 3.7 : 2.9, z);
+      group.add(plate);
+      if (x !== 0) for (const k of [-1, 1]) box(group, 0.12, 2.9, 0.12, GOLD, x + k * 1.25, 1.45, z, { emissive: 0x8a5a00, glow: 0.5 });
+    }
+  }
 
   // The goods.
   const interactables: Interactable[] = [];
   const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length, gear: GEAR.length }[kind];
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
-    const ped = kind === "skins" ? 0.35 : 1.0;
-    box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
-    box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);
+    let ped = kind === "skins" ? 0.35 : 1.0;
+    if (kind === "armory") ped = goldStand(group, x, z) - 0.12;
+    else {
+      box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
+      box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);
+    }
     colliders.push({ kind: "circle", x, z, r: 0.75 });
     const name = itemName(kind, i);
     const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
-    const face = Math.sign(-x) || 1;
-    const inner = Math.abs(x) < W / 2 - 2; // in the middle rows: label faces the door
+    const face = kind === "armory" ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
+    // Middle rows: label faces the door; the armory's aisles: the side you buy from.
+    const inner = kind !== "armory" && Math.abs(x) < W / 2 - 2;
     tag.position.set(x + (inner ? 0 : face * 0.58), ped * 0.55, z + (inner ? 0.58 : 0));
     tag.rotation.y = inner ? 0 : face * Math.PI / 2;
     tag.scale.setScalar(0.5);
@@ -296,9 +338,10 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.9, 1.1, 0.1, c, x, 2.4, back);
         box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
       }
-      box(group, 1.0, 0.5, 0.6, 0x3a3a42, 4.8, 0.65, -4.2);
-      box(group, 0.6, 0.4, 0.4, 0x2a2a32, 4.8, 0.2, -4.2);
-      box(group, 0.8, 1.0, 0.8, 0x7a5530, -5, 0.5, -4.4);
+      // Anvil and barrel in the back corners, out of the aisles.
+      box(group, 1.0, 0.5, 0.6, 0x3a3a42, W / 2 - 1.6, 0.65, back + 1.2);
+      box(group, 0.6, 0.4, 0.4, 0x2a2a32, W / 2 - 1.6, 0.2, back + 1.2);
+      box(group, 0.8, 1.0, 0.8, 0x7a5530, -W / 2 + 1.6, 0.5, back + 1.2);
       break;
     case "magic":
       for (const x of [-4.6, -3.2, 3.2, 4.6]) {

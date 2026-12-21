@@ -9,6 +9,8 @@ const SITE_URL = (process.env.SITE_URL ?? "https://tower-monster.vercel.app").re
 const VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 
 export default defineConfig(({ command }) => ({
+  // Old enough for iPhones on iOS 15 (the oldest with WebGL 2, which the 3D needs).
+  build: { target: ["es2020", "safari15"] },
   define: {
     __BUILD_ID__: JSON.stringify(command === "build" ? BUILD_ID : "dev"),
     __APP_VERSION__: JSON.stringify(VERSION),

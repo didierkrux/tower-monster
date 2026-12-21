@@ -1,4 +1,5 @@
-import { BufferGeometry, Material, Matrix4, Mesh, Object3D } from "three";
+import { BufferGeometry, Material, Matrix4, Mesh, Object3D, Texture } from "three";
+import { isShared } from "./voxel";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -42,9 +43,25 @@ export function mergeStatic(root: Object3D, keep: Set<Object3D> = new Set()): vo
   }
 }
 
-/** Free the geometry mergeStatic made (materials are shared and stay). */
+/**
+ * Free everything a place made for itself when it goes away: its geometry (merged or not), and
+ * its own materials and their textures (signs, walls...). Shared voxel materials and the shared
+ * box stay. Without this, every trip between places left a little more on the GPU.
+ */
 export function disposeMerged(root: Object3D): void {
+  const done = new Set<object>();
   root.traverse((o) => {
-    if (o.userData.merged) (o as Mesh).geometry.dispose();
+    const mesh = o as Mesh;
+    if (!mesh.isMesh) return;
+    if (!isShared(mesh.geometry) && !done.has(mesh.geometry)) {
+      done.add(mesh.geometry);
+      mesh.geometry.dispose();
+    }
+    for (const m of ([] as Material[]).concat(mesh.material)) {
+      if (isShared(m) || done.has(m)) continue;
+      done.add(m);
+      for (const v of Object.values(m)) if ((v as Texture)?.isTexture) (v as Texture).dispose();
+      m.dispose();
+    }
   });
 }

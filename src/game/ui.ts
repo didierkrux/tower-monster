@@ -1,4 +1,16 @@
 // All the HTML on top of the 3D view, in French or English.
+
+/** The account token in a pasted link, or a typed code (dashes, spaces and capitals allowed). */
+export function accountTokenFrom(raw: string): string {
+  const fromLink = raw.match(/account=([a-z0-9]+)/i)?.[1];
+  const token = (fromLink ?? raw).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return /^[a-z0-9]{16,40}$/.test(token) ? token : "";
+}
+
+/** A token written in groups of four, easier to read and type: abcd-efgh-... */
+export function accountCode(token: string): string {
+  return token.match(/.{1,4}/g)!.join("-").toUpperCase();
+}
 import { getLang, Lang, setLang, t } from "./i18n";
 import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor } from "./save";
 import { levelInWorld, worldOf } from "./catalog";
@@ -88,6 +100,12 @@ export class Ui {
       b.addEventListener("mousedown", (e) => e.preventDefault());
       b.onclick = () => f(steps);
     }
+  }
+
+  onLeaderboardButton(f: () => void): void {
+    const b = $("#btn-lb");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
   }
 
   onInventoryButton(f: () => void): void {
@@ -322,6 +340,7 @@ export class Ui {
 
   private accountPick: ((id: string) => void) | null = null;
   private accountError = "";
+  private recovering = false;
 
   /** Draw the account chooser in the title screen's button area. */
   private drawAccounts(): void {
@@ -339,8 +358,13 @@ export class Ui {
       }).join("")}</div>` : ""}
       <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" />
         <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
-      <form class="acc-link"><input placeholder="${esc(t("acc.paste"))}" autocomplete="off" />
-        <button type="submit">${esc(t("acc.pasteBtn"))}</button></form>
+      ${this.recovering
+        ? `<form class="acc-link"><div class="acc-help">${esc(t("acc.recoverHelp"))}</div>
+            <input placeholder="${esc(t("acc.paste"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+            <div class="row"><button type="button" class="paste">📋 ${esc(t("acc.pasteClip"))}</button>
+            <button type="submit" class="primary">${esc(t("acc.pasteBtn"))}</button>
+            <button type="button" class="cancel">✕</button></div></form>`
+        : `<button type="button" class="acc-recover">🔑 ${esc(t("acc.recover"))}</button>`}
       <div class="acc-error">${esc(this.accountError)}</div>
     </div>`;
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
@@ -352,20 +376,56 @@ export class Ui {
       }
     }));
     // An account link (or just its code), e.g. pasted into the iPhone home-screen app.
-    const linkForm = el.querySelector<HTMLFormElement>("form.acc-link")!;
-    linkForm.onsubmit = async (e) => {
-      e.preventDefault();
-      const raw = linkForm.querySelector("input")!.value.trim();
-      const token = (raw.match(/account=([a-z0-9]+)/)?.[1] ?? raw).toLowerCase();
-      const id = await importAccount(token);
-      if (!id) {
-        this.accountError = t("acc.linkBad");
-        this.drawAccounts();
-        return;
-      }
+    // Recovering an account made on another device (e.g. in the iPhone home-screen app, which
+    // can't open links): paste the account link, or type its code.
+    el.querySelector<HTMLButtonElement>(".acc-recover")?.addEventListener("click", () => {
+      this.recovering = true;
       this.accountError = "";
-      this.accountPick?.(id);
-    };
+      this.drawAccounts();
+      el.querySelector<HTMLInputElement>("form.acc-link input")?.focus();
+    });
+    const linkForm = el.querySelector<HTMLFormElement>("form.acc-link");
+    if (linkForm) {
+      const input = linkForm.querySelector("input")!;
+      const errorEl = el.querySelector<HTMLDivElement>(".acc-error")!;
+      const open = async () => {
+        const token = accountTokenFrom(input.value);
+        if (!token) {
+          errorEl.textContent = t("acc.recoverEmpty");
+          return;
+        }
+        errorEl.textContent = t("acc.recoverSearching");
+        const id = await importAccount(token);
+        if (!id) {
+          this.accountError = t("acc.recoverNotFound");
+          const keep = input.value;
+          this.drawAccounts();
+          el.querySelector<HTMLInputElement>("form.acc-link input")!.value = keep;
+          return;
+        }
+        this.accountError = "";
+        this.recovering = false;
+        this.accountPick?.(id);
+      };
+      linkForm.onsubmit = (e) => {
+        e.preventDefault();
+        void open();
+      };
+      linkForm.querySelector<HTMLButtonElement>(".paste")!.onclick = async () => {
+        try {
+          input.value = await navigator.clipboard.readText();
+          void open();
+        } catch {
+          errorEl.textContent = t("acc.pasteDenied");
+          input.focus();
+        }
+      };
+      linkForm.querySelector<HTMLButtonElement>(".cancel")!.onclick = () => {
+        this.recovering = false;
+        this.accountError = "";
+        this.drawAccounts();
+      };
+    }
     const form = el.querySelector<HTMLFormElement>("form.acc-new")!;
     form.onsubmit = (e) => {
       e.preventDefault();

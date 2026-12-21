@@ -3,7 +3,7 @@ import { difficulty, MonsterKind, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
-import { box } from "./voxel";
+import { box, keepMaterial } from "./voxel";
 
 interface Stats {
   name: Text;
@@ -38,7 +38,7 @@ const COLORS: Record<MonsterKind, number[]> = {
   shaman: [0x6a4a8a, 0x4a3a7a, 0x7a2a2a, 0x3a6a9a, 0x1a1a2a],
 };
 
-const WHITE = new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 });
+const WHITE = keepMaterial(new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 }));
 
 /** Someone a monster can go after: this player, or a teammate on the same floor. */
 export interface Target {

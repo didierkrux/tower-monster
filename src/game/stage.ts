@@ -1,3 +1,4 @@
+import { textureBudget } from "../meebits";
 import {
   AgXToneMapping, Color, DirectionalLight, Fog, HemisphereLight,
   PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
@@ -16,6 +17,9 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement) {
     // Phones and tablets: fewer pixels and a smaller shadow map keep the game smooth.
     const mobile = matchMedia("(pointer: coarse)").matches;
+    // Meebits' textures: colours only at 512 on phones (~11 MB each instead of ~100), all maps at 512 elsewhere.
+    textureBudget.maxSize = 512;
+    textureBudget.detailMaps = !mobile;
     this.renderer = new WebGLRenderer({ canvas, antialias: !mobile || devicePixelRatio < 2, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -39,6 +43,11 @@ export class Stage {
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
+    // If the browser takes the graphics away (out of memory, often on iPhone), say so instead of freezing.
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      document.getElementById("gl-lost")?.classList.remove("hidden");
+    });
     // iPhones report the new size a moment after turning, and when Safari's bars show or hide.
     window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 300));
     window.visualViewport?.addEventListener("resize", () => this.resize());

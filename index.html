@@ -43,7 +43,7 @@
       <div id="bossbar" class="hidden"><div id="boss-name"></div><div class="bar"><div id="boss-fill"></div></div></div>
       <div id="slots"></div>
       <div id="help" data-i18n="help"></div>
-      <div id="top-buttons"><button id="btn-account"></button><button id="btn-bag" data-i18n="inv.button"></button><button id="btn-team" data-i18n="team.button"></button><button id="btn-zoom-in" title="Zoom +">＋</button><button id="btn-zoom-out" title="Zoom −">−</button><button id="btn-view"></button><button id="btn-full" title="Plein écran / Full screen">⛶</button><button id="btn-lang"></button></div>
+      <div id="top-buttons"><button id="btn-account"></button><button id="btn-bag" data-i18n="inv.button"></button><button id="btn-team" data-i18n="team.button"></button><button id="btn-lb" title="Classement / Leaderboard">🏆</button><button id="btn-zoom-in" title="Zoom +">＋</button><button id="btn-zoom-out" title="Zoom −">−</button><button id="btn-view"></button><button id="btn-full" title="Plein écran / Full screen">⛶</button><button id="btn-lang"></button></div>
       <div id="prompt" class="hidden"></div>
       <div id="mouse-hint" class="hidden" data-i18n="mouse.hint"></div>
     </div>
@@ -64,6 +64,8 @@
       <div class="credits"><span id="version"></span> · <span data-i18n="title.credits"></span></div>
     </div>
     <div id="rotate" data-i18n="rotate"></div>
+    <div id="gl-lost" class="modal hidden"><div class="box"><h2 data-i18n="gl.title"></h2><p data-i18n="gl.text"></p>
+      <div class="buttons"><button class="primary" onclick="location.reload()" data-i18n="gl.reload"></button></div></div></div>
     <div id="fade"></div>
 
     <script type="module" src="/src/main.ts"></script>

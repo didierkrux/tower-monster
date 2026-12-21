@@ -13,8 +13,9 @@ export const RELAYS = [
 ];
 
 const APP_ID = "tower-monster.vercel.app";
-/** Everyone meets in one room; teams are a field in each player's state. */
-const WORLD = "world-v1";
+/** Everyone meets in one room; teams are a field in each player's state. Under `npm run dev` the room
+ *  is a separate one, so local tests never meet real players. */
+const WORLD = import.meta.env.DEV ? "world-dev" : "world-v1";
 /** Messages only a team needs: sent to teammates alone. */
 const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot"]);
 

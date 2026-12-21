@@ -122,6 +122,7 @@ function table(group: Group, x: number, z: number, cloth: number): void {
 
 export interface LobbyActions {
   talk(): void;
+  leaderboard(): void;
   climb(): void;
   leave(): void;
   nextFloorLabel(): string;
@@ -195,6 +196,21 @@ export function buildLobby(actions: LobbyActions): Area {
   }
 
   mergeStatic(group, keep);
+  // The leaderboard on the back-left wall.
+  const board = new Group();
+  board.position.set(-6.4, 0, -7.4);
+  board.rotation.y = Math.atan2(6.4, 7.4);
+  box(board, 3.4, 2.3, 0.2, 0x5a3b22, 0, 2.1, 0);
+  box(board, 3.6, 0.2, 0.3, 0xffb81c, 0, 3.3, 0, { emissive: 0xa86a00, glow: 0.8 });
+  box(board, 3.6, 0.2, 0.3, 0xffb81c, 0, 0.9, 0, { emissive: 0xa86a00, glow: 0.8 });
+  for (const k of [-1, 1]) box(board, 0.2, 3.4, 0.25, 0xffb81c, k * 1.7, 1.7, 0, { emissive: 0xa86a00, glow: 0.8 });
+  const lbSign = sign(t("sign.leaderboard"), 3, "#6a4300", "#ffe58a");
+  lbSign.position.set(0, 2.55, 0.12);
+  board.add(lbSign);
+  for (let i = 0; i < 3; i++) box(board, 2.4 - i * 0.4, 0.12, 0.05, [0xffd23f, 0xd8d8e0, 0xcd7f32][i], 0, 1.95 - i * 0.3, 0.12, { emissive: [0xa86a00, 0x6a6a72, 0x6a3a10][i], glow: 0.6 });
+  group.add(board);
+  colliders.push({ kind: "circle", x: -6.4, z: -7.4, r: 1.2 });
+
   const npcs = [receptionist];
   for (const [token, x, z, yaw, motion] of GUESTS) {
     npcs.push(new Npc(group, token, new Vector3(x, 0, z), yaw, motion));
@@ -203,12 +219,14 @@ export function buildLobby(actions: LobbyActions): Area {
 
   const interactables: Interactable[] = [
     { x: 0, z: -3, r: 2.2, label: "", action: actions.talk },
+    { x: -5.4, z: -6.2, r: 1.6, label: "", action: actions.leaderboard },
     { x: 6.4, z: -5.4, r: 1.5, label: "", action: actions.climb, auto: true },
     { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
   ];
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.talk") });
-  Object.defineProperty(interactables[1], "label", { get: actions.nextFloorLabel });
-  Object.defineProperty(interactables[2], "label", { get: () => t("prompt.leaveLobby") });
+  Object.defineProperty(interactables[1], "label", { get: () => t("prompt.leaderboard") });
+  Object.defineProperty(interactables[2], "label", { get: actions.nextFloorLabel });
+  Object.defineProperty(interactables[3], "label", { get: () => t("prompt.leaveLobby") });
 
   let time = 0;
   return {

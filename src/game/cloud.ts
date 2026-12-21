@@ -75,3 +75,61 @@ export async function getCopy(token: string): Promise<CloudCopy | null> {
     return null;
   }
 }
+
+// ---- Leaderboard: every account publishes its best level, in the clear and signed ----------
+
+/** The live leaderboard, or a separate one under `npm run dev`, so tests never show up for real players
+ *  (v1 got test scores during development, hence v2). */
+const SCORE_TAG = import.meta.env.DEV ? "tower-monster-score-dev" : "tower-monster-score-v2";
+
+export interface Score {
+  name: string;
+  /** the highest floor reached (1-based, across worlds) */
+  floor: number;
+  /** who (the account's public key), to spot "me" */
+  id: string;
+}
+
+/** Publish this account's best. Cheap to repeat: relays keep only the latest per account. */
+export async function putScore(token: string, name: string, floor: number): Promise<void> {
+  try {
+    const { sk } = await keysFor(token);
+    const event = finalizeEvent({
+      kind: KIND,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: [["d", SCORE_TAG]],
+      content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(9999, Math.floor(floor))) }),
+    }, sk);
+    await Promise.allSettled(getPool().publish(RELAYS, event));
+  } catch {
+    /* offline: next time */
+  }
+}
+
+/** The best players, strongest first (one line per account). */
+export async function getScores(limit = 20): Promise<Score[]> {
+  try {
+    const events = await getPool().querySync(RELAYS, { kinds: [KIND], "#d": [SCORE_TAG], limit: 500 }, { maxWait: 4000 });
+    const latest = new Map<string, { at: number; s: Score }>();
+    for (const ev of events) {
+      try {
+        const c = JSON.parse(ev.content) as { n?: unknown; f?: unknown };
+        const name = String(c.n ?? "").slice(0, 16).trim();
+        const floor = Math.floor(Number(c.f));
+        if (!name || !(floor >= 1 && floor <= 9999)) continue;
+        const old = latest.get(ev.pubkey);
+        if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey } });
+      } catch {
+        /* skip */
+      }
+    }
+    return [...latest.values()].map((v) => v.s).sort((a, b) => b.floor - a.floor || a.name.localeCompare(b.name)).slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+/** This account's id on the leaderboard. */
+export async function scoreId(token: string): Promise<string> {
+  return (await keysFor(token)).pk;
+}

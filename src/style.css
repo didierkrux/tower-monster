@@ -11,7 +11,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .coin { display: inline-block; width: 18px; height: 18px; background: url("/coin.svg") center / contain no-repeat; vertical-align: -3px; margin-right: 6px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
 
 /* Things placed over the 3D view */
-#world-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#world-layer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; overflow: hidden; }
 #world-layer > * { position: absolute; left: 0; top: 0; }
 .floater { font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; white-space: nowrap; }
 .floater.gold { color: var(--gold); font-size: 18px; }
@@ -23,11 +23,11 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .hpbar.boss { display: none; }
 
 /* HUD */
-#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
 #stats { position: absolute; top: 14px; left: 14px; display: grid; gap: 6px; width: 260px; }
 .bar { position: relative; height: 22px; border-radius: 11px; background: rgb(0 0 0 / 0.55); overflow: hidden; border: 2px solid rgb(0 0 0 / 0.4); }
 .bar > div { height: 100%; transition: width 0.15s; }
-.bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.bar span { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; text-shadow: 0 1px 2px #000; }
 .bar.hp > div { background: linear-gradient(#ff7a7a, #e02c2c); }
 .bar.mana { height: 16px; }
 .bar.mana > div { background: linear-gradient(#8ab0ff, #3a64e0); }
@@ -57,7 +57,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 @keyframes pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
 
 /* Modals */
-.modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.45); }
+.modal { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.45); }
 .modal .box { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 22px 26px; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
 #dialog .box { width: min(560px, 92vw); }
 #dialog .speaker { color: #c9a8ff; font-weight: 800; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; }
@@ -87,8 +87,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .card .actions button { flex: 1; padding: 8px 10px; font-size: 13px; }
 
 /* Screens */
-#title { position: fixed; inset: 0; background: #8fd0ff; }
-#logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+#title { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #8fd0ff; }
+#logo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
 #title-bottom { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #title-loading { font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #2a5a1a, 0 0 10px rgb(0 0 0 / 0.5); animation: blink 1s infinite alternate; }
 @keyframes blink { to { opacity: 0.5; } }
@@ -102,7 +102,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 #top-buttons { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; pointer-events: auto; }
 #top-buttons button { background: var(--panel); border: 2px solid var(--line); font-size: 13px; padding: 7px 12px; }
 #loading { position: fixed; bottom: 40%; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; background: var(--panel); font-weight: 700; }
-#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+#fade { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 #fade.on { opacity: 1; }
 #mouse-hint { position: absolute; bottom: 92px; right: 14px; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--panel); opacity: 0.85; }
 
@@ -114,7 +114,7 @@ html, body { touch-action: none; -webkit-user-select: none; -webkit-touch-callou
 #touch { display: none; }
 body.touch.playing #touch { display: block; }
 #touch .zone { position: fixed; touch-action: none; }
-#touch .zone.look { inset: 0; }
+#touch .zone.look { top: 0; right: 0; bottom: 0; left: 0; }
 #touch .zone.stick { left: 0; bottom: 0; width: 42%; height: 72%; }
 #touch .base { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
   background: rgb(255 255 255 / 0.12); border: 3px solid rgb(255 255 255 / 0.45); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
@@ -168,7 +168,7 @@ body.touch #toast .t { font-size: 30px; }
 /* Phones held upright: ask to turn them. */
 #rotate { display: none; }
 @media (orientation: portrait) and (max-width: 700px) {
-  body.touch #rotate { display: grid; place-items: center; position: fixed; inset: 0; z-index: 50; padding: 30px; text-align: center;
+  body.touch #rotate { display: grid; place-items: center; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; padding: 30px; text-align: center;
     background: rgb(20 16 32 / 0.94); font-size: 22px; font-weight: 800; line-height: 1.4; }
 }
 #touch { position: relative; z-index: 1; }
@@ -209,7 +209,7 @@ body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
 #dialog .qr { display: block; margin: 8px auto 0; width: 180px; height: 180px; border-radius: 10px; image-rendering: pixelated; }
 
 /* iPhone: no page scrolling or bounce under the game; keep clear of the notch and home bar. */
-html, body { position: fixed; inset: 0; width: 100%; }
+html, body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; }
 #accounts form.acc-link input { width: 210px; font-size: 13px; background: rgb(255 255 255 / 0.8); }
 #accounts form.acc-link button { background: rgb(255 255 255 / 0.2) !important; }
 body.installed #btn-full { display: none; }
@@ -233,3 +233,24 @@ body.installed #btn-full { display: none; }
 #title { z-index: 40; }
 #rotate { z-index: 45; }
 #fade { z-index: 50; }
+#gl-lost { z-index: 60; }
+#gl-lost .box { width: min(460px, 92vw); }
+#gl-lost .buttons { display: flex; justify-content: flex-end; margin-top: 12px; }
+#accounts .acc-recover { background: rgb(255 255 255 / 0.15) !important; border: 2px solid rgb(255 255 255 / 0.6) !important; font-size: 15px !important; padding: 8px 16px !important; box-shadow: none !important; }
+#accounts form.acc-link { flex-direction: column; align-items: stretch; gap: 6px; max-width: 320px; }
+#accounts form.acc-link .acc-help { font-size: 12px; line-height: 1.35; opacity: 0.9; }
+#accounts form.acc-link input { width: auto; font-size: 15px; background: #fff; }
+#accounts form.acc-link .row { display: flex; gap: 6px; }
+#accounts form.acc-link .row button { flex: 1; font-size: 14px !important; padding: 7px 10px !important; border: 0 !important; box-shadow: none !important; }
+#accounts form.acc-link .row .paste { background: linear-gradient(#ffb43a, #e0801a) !important; }
+#accounts form.acc-link .row .cancel { flex: 0 0 auto; background: rgb(255 255 255 / 0.15) !important; }
+#dialog .code-label { font-size: 13px; opacity: 0.85; margin-bottom: 2px; text-align: center; }
+#dialog .code { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 800; letter-spacing: 1px; text-align: center; margin-top: 0; user-select: text; }
+#title-loading.too-old { animation: none; max-width: 80vw; text-align: center; font-size: 18px; background: rgb(20 16 32 / 0.8); padding: 12px 16px; border-radius: 12px; text-shadow: none; }
+#dialog table.lb { width: 100%; border-collapse: collapse; margin-top: 6px; }
+#dialog table.lb td { padding: 6px 8px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+#dialog table.lb td.rank { width: 2.5em; text-align: center; font-weight: 900; font-size: 18px; }
+#dialog table.lb td.who { font-weight: 800; }
+#dialog table.lb td.lvl { text-align: right; opacity: 0.85; font-size: 13px; }
+#dialog table.lb tr.me td { background: rgb(255 210 63 / 0.18); }
+#dialog .box { max-height: 92vh; overflow-y: auto; }

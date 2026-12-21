@@ -15,7 +15,7 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 - **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
   personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
   Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
-  - **Armurerie** (15 armes) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
+  - **Armurerie** (15 armes, rangées par allée sur des socles en or) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
     marteau du Titan, chacun en version simple, en fer/acier et en cristal (qui brille).
   - **Sorts** : boule de feu, givre, soin, éclair, tempête.
   - **Soins** : potions de vie et de mana, cœur de géant.
@@ -31,6 +31,8 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 - **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer. Dans le village, l'accueil et
   les boutiques, tout le monde se voit. Dans les niveaux, seulement ton équipe : vous combattez les mêmes
   monstres, et chaque monstre vaincu donne des pièces à tous. Le premier de l'équipe choisit le niveau.
+- **Classement** (bouton 🏆, ou le grand panneau à l'accueil de la tour) : les joueurs les plus forts
+  et le plus haut niveau atteint, partagé entre tous les joueurs.
 - **Versions** : le numéro de version s'affiche sur l'écran de démarrage (il vient de `package.json`, à
   augmenter à chaque mise à jour). Quand une nouvelle version est en ligne, un bandeau propose de rafraîchir.
 
@@ -71,10 +73,17 @@ met en ligne, sans rien à configurer. Il n'y a **pas de serveur à faire tourne
 - **Comptes sur plusieurs appareils** : la partie de chaque compte est gardée chiffrée sur ces mêmes
   relais (`src/game/cloud.ts`). Le lien du compte contient la seule clé qui permet de la lire et de la
   modifier.
+- **Classement** (bouton 🏆, ou le grand panneau à l'accueil de la tour) : les joueurs les plus forts
+  et le plus haut niveau atteint, partagé entre tous les joueurs.
 - **Versions** : augmente `version` dans `package.json` à chaque mise à jour ; les joueurs voient le
   numéro sur l'écran de démarrage, et un bandeau leur propose de rafraîchir quand une nouvelle version
   est en ligne.
 - **Image de partage** : `public/og.jpg`, avec l'adresse Vercel (ou `SITE_URL` pour une autre).
+
+`npm run dev` utilise un monde et un classement séparés : les tests en local ne se mélangent jamais aux
+vrais joueurs. Sur iPhone, l'appli ajoutée à l'écran d'accueil a sa propre mémoire : « J'ai déjà un
+compte » sur l'écran de départ permet d'y coller le lien (ou de taper le code) du compte. Le jeu a besoin
+d'iOS 15 ou plus récent.
 
 Limites à connaître : la connexion directe passe presque partout, mais certains réseaux très fermés
 (écoles, entreprises) peuvent la bloquer ; et si tous les relais publics de la liste tombaient, on

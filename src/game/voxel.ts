@@ -8,6 +8,18 @@ import {
 
 const unitBox = new BoxGeometry(1, 1, 1);
 const mats = new Map<string, MeshStandardMaterial>();
+/** Materials shared by many things (never freed with a place). */
+const shared = new WeakSet<object>();
+
+/** Mark a material as shared, so disposing a place leaves it alone. */
+export function keepMaterial<T extends object>(m: T): T {
+  shared.add(m);
+  return m;
+}
+
+export function isShared(o: object): boolean {
+  return o === unitBox || shared.has(o);
+}
 
 export function mat(color: number, emissive = 0, emissiveIntensity = 1): MeshStandardMaterial {
   const key = `${color}/${emissive}/${emissiveIntensity}`;
@@ -15,6 +27,7 @@ export function mat(color: number, emissive = 0, emissiveIntensity = 1): MeshSta
   if (!m) {
     m = new MeshStandardMaterial({ color, roughness: 0.85, emissive, emissiveIntensity });
     mats.set(key, m);
+    shared.add(m);
   }
   return m;
 }

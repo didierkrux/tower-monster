@@ -199,13 +199,19 @@ export function difficulty(floor: number): number {
   return Math.pow(1.7, worldOf(floor) - 1) * (1 + 0.15 * (levelInWorld(floor) - 1));
 }
 
+/** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
+export const WEAPON_MAX_LEVEL = 3;
 export function weaponDamage(w: WeaponDef, level: number): number {
-  return Math.round(w.damage * (1 + 0.25 * (level - 1)));
+  return Math.round(w.damage * (1 + 0.3 * (Math.min(level, WEAPON_MAX_LEVEL) - 1)));
+}
+/** Spells go up to level 5; each level adds 30% (damage, or healing for the Heal spell). */
+export const SPELL_MAX_LEVEL = 5;
+export function spellPower(level: number): number {
+  return 1 + 0.3 * (Math.min(level, SPELL_MAX_LEVEL) - 1);
 }
 export function spellDamage(s: SpellDef, level: number): number {
-  return Math.round(s.damage * (1 + 0.25 * (level - 1)));
+  return Math.round(s.damage * spellPower(level));
 }
-export const MAX_UPGRADE = 10;
 export function upgradeCost(price: number, level: number): number {
   return Math.round(Math.max(30, price * 0.5) * level);
 }

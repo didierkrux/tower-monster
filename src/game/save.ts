@@ -1,4 +1,4 @@
-import { SKINS } from "./catalog";
+import { SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
@@ -19,7 +19,7 @@ export interface Account {
 
 export interface SaveData {
   coins: number;
-  /** owned weapons -> upgrade level (1..MAX_UPGRADE) */
+  /** owned weapons -> upgrade level (1..WEAPON_MAX_LEVEL) */
   weapons: Record<string, number>;
   weapon: string;
   spells: Record<string, number>;
@@ -136,10 +136,30 @@ export function currentAccount(): Account | null {
   return listAccounts().find((a) => a.id === current) ?? null;
 }
 
+/** Coins given back the last time a save was brought up to date (shown once by the game). */
+export let lastRefund = 0;
+
 /** The account's saved game (or a fresh one), with any fields added since filled in. */
 export function loadSave(id = current): SaveData {
   const saved = id ? read<Partial<SaveData>>(saveKey(id)) : null;
-  return { ...newSave(), ...saved };
+  const data = { ...newSave(), ...saved };
+  // Weapons used to go up to level 10; now 3. Bring them down and pay back the extra upgrades.
+  lastRefund = 0;
+  for (const [wid, level] of Object.entries(data.weapons)) {
+    if (level <= WEAPON_MAX_LEVEL) continue;
+    const w = WEAPONS.find((x) => x.id === wid);
+    for (let l = WEAPON_MAX_LEVEL; l < level; l++) lastRefund += w ? upgradeCost(w.price, l) : 0;
+    data.weapons[wid] = WEAPON_MAX_LEVEL;
+  }
+  // Spells too: up to 10 before, 5 now (the magic shop prices upgrades from at least 60).
+  for (const [sid, level] of Object.entries(data.spells)) {
+    if (level <= SPELL_MAX_LEVEL) continue;
+    const sp = SPELLS.find((x) => x.id === sid);
+    for (let l = SPELL_MAX_LEVEL; l < level; l++) lastRefund += sp ? upgradeCost(sp.price || 60, l) : 0;
+    data.spells[sid] = SPELL_MAX_LEVEL;
+  }
+  data.coins += lastRefund;
+  return data;
 }
 
 /** A peek at an account's progress, for the account list. */

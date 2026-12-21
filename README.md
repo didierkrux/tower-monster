@@ -15,6 +15,7 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 - **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
   personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
   Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
+  - Chaque arme s'améliore jusqu'au **niveau 3**, chaque sort jusqu'au **niveau 5** (+30 % par niveau).
   - **Armurerie** (15 armes, rangées par allée sur des socles en or) : épées en bois et en fer, lame de cristal ; arc, lance, hache de guerre et
     marteau du Titan, chacun en version simple, en fer/acier et en cristal (qui brille).
   - **Sorts** : boule de feu, givre, soin, éclair, tempête.

@@ -2,7 +2,7 @@ import { MathUtils, Mesh, Object3D, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, difficulty, GEAR, ITEMS, LEVELS_PER_WORLD, levelInWorld, MAX_UPGRADE, SKINS, SPELLS, SpellDef,
+  CUSTOM_SKIN_PRICE, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, SKINS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
@@ -22,6 +22,7 @@ import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { accountCode, Card, Ui } from "./ui";
+import { lastRefund } from "./save";
 import { getScores, putScore, scoreId } from "./cloud";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
@@ -193,6 +194,7 @@ export class Game {
     void uploadNow(); // keep the account findable from other devices (older accounts were never online)
     void this.publishScore();
     this.save = loadSave();
+    const refund = lastRefund; // coins given back for weapon levels above the new maximum
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
     this.ui.setPlayerName(this.playerName);
@@ -220,6 +222,7 @@ export class Game {
     this.player.dropFrom(FALL_HEIGHT);
     this.camLook.copy(this.player.position);
     this.ui.showHud(true);
+    this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
   }
@@ -280,7 +283,14 @@ export class Game {
     return m;
   }
 
+  private pendingRefund = 0;
+
   private landed(): void {
+    if (this.pendingRefund) {
+      const n = this.pendingRefund;
+      this.pendingRefund = 0;
+      setTimeout(() => this.ui.toast(t("shop.refund", { n }), "", 5), 3800);
+    }
     const at = this.player.position;
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
@@ -678,7 +688,7 @@ export class Game {
         }
         break;
       case "heal": {
-        const heal = Math.round(spell.heal! * (1 + 0.25 * (level - 1)));
+        const heal = Math.round(spell.heal! * spellPower(level));
         this.player.hp = Math.min(this.maxHp, this.player.hp + heal);
         this.effects.ring(me, spell.color, 2.2, 0.6);
         this.effects.burst(me.clone().setY(1), spell.color, 16, 2, 0.1, true);
@@ -868,7 +878,7 @@ export class Game {
               this.player.setWeapon(w);
               writeSave(s);
             } });
-            actions.push(level >= MAX_UPGRADE
+            actions.push(level >= WEAPON_MAX_LEVEL
               ? { label: t("shop.max"), disabled: true, onClick: () => {} }
               : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
@@ -878,7 +888,7 @@ export class Game {
           }
           return {
             title: tr(w.name), desc: tr(w.desc), icon: hex(w.color),
-            badge: s.weapon === w.id ? t("shop.equipped") : owned ? t("shop.level", { l: level }) : undefined,
+            badge: owned ? t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
             stats: [t("stat.damage", { n: weaponDamage(w, level ?? 1) }), t("stat.range", { n: w.range }), t("stat.rate", { n: (1 / w.cooldown).toFixed(1) })],
             actions,
           };
@@ -902,7 +912,7 @@ export class Game {
               s.spell = sp.id;
               writeSave(s);
             } });
-            actions.push(level >= MAX_UPGRADE
+            actions.push(level >= SPELL_MAX_LEVEL
               ? { label: t("shop.max"), disabled: true, onClick: () => {} }
               : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
@@ -911,13 +921,13 @@ export class Game {
               } });
           }
           const stats = sp.kind === "heal"
-            ? [t("stat.heals", { n: Math.round(sp.heal! * (1 + 0.25 * ((level ?? 1) - 1))) })]
+            ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
             : [t("stat.damage", { n: spellDamage(sp, level ?? 1) })];
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
             title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), stats, actions,
-            badge: owned ? t("shop.key", { k: slot + 1 }) + (s.spell === sp.id ? t("shop.selected") : "") : undefined,
+            badge: owned ? `${t("shop.levelOf", { l: level, max: SPELL_MAX_LEVEL })} · ${t("shop.key", { k: slot + 1 })}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
           };
         }) };
       case "heal":
@@ -1090,7 +1100,7 @@ export class Game {
         const level = s.weapons[w.id];
         const on = s.weapon === w.id;
         cards.push({
-          title: tr(w.name), icon: hex(w.color), badge: on ? t("shop.equipped") : t("shop.level", { l: level }),
+          title: tr(w.name), icon: hex(w.color), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
           stats: [t("stat.damage", { n: weaponDamage(w, level) }), t("stat.range", { n: w.range })],
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;

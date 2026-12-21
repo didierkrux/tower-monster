@@ -9,7 +9,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 
 - **Account**: on the start screen, pick your nickname or make a new one. Each account has its own
   game, kept on the device and online (encrypted). The 👤 button gives the **account link** (and a QR
-  code): opened on a phone or another computer, it picks up the same game. The newest copy wins. The 👤
+  code): opened on a phone or another computer, it picks up the same game. Copies are merged: nothing bought or unlocked on any device is lost. The 👤
   button also changes your nickname and switches accounts.
 - **The village**: your Meebit falls from the sky through the clouds, next to a big square tower whose top
   no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the

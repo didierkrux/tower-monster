@@ -130,14 +130,15 @@ export function renameAccount(id: string, rawName: string): Account | AccountErr
   if (!acc) return "empty";
   acc.name = name;
   write(ACCOUNTS, accounts);
-  if (id === current) scheduleUpload(); // the online copy carries the name too
+  write(`${saveKey(id)}:t`, Date.now()); // the online copy carries the name too
+  if (id === current) scheduleSync();
   return acc;
 }
 
 export function deleteAccount(id: string): void {
   write(ACCOUNTS, listAccounts().filter((a) => a.id !== id));
   try {
-    localStorage.removeItem(saveKey(id));
+    for (const k of ["", ":t", ":base", ":common"]) localStorage.removeItem(saveKey(id) + k);
   } catch {
     /* ignore */
   }
@@ -193,33 +194,150 @@ export function peekFloor(id: string): number {
 
 export function writeSave(data: SaveData): void {
   if (!current) return;
-  write(saveKey(current), data);
-  write(`${saveKey(current)}:t`, Date.now());
-  scheduleUpload();
+  const key = saveKey(current);
+  // Nothing changed (e.g. the game was just opened): don't make this copy look newer than it is.
+  if (canon(read(key)) === canon(data)) return;
+  write(key, data);
+  write(`${key}:t`, Date.now());
+  scheduleSync();
 }
 
-// ---- The copy online (see cloud.ts), for playing on another device -----------------------
+// ---- The copy online (see cloud.ts), for playing on several devices ------------------------
+//
+// Each device remembers the online copy it last matched (":base"). If the online copy has moved on
+// since, another device played: take it, or merge it with what changed here. Nothing bought or
+// unlocked on either side is ever lost.
 
-let uploadTimer = 0;
+/** The same text for the same content, whatever the order of the fields. */
+const canon = (v: unknown) => JSON.stringify(v, (_k, x) =>
+  x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
 
-/** Put the game online a moment after it changes. */
-function scheduleUpload(): void {
-  clearTimeout(uploadTimer);
-  uploadTimer = window.setTimeout(() => void uploadNow(), 3000);
+const stamp = (id: string) => read<number>(`${saveKey(id)}:t`) ?? 0;
+const baseOf = (id: string) => read<number>(`${saveKey(id)}:base`) ?? 0;
+
+/** What comes and goes. Kept from the last common copy, to add up what each device earned and spent since. */
+type Counts = Pick<SaveData, "coins" | "bombs" | "potions">;
+const countsOf = (s: SaveData): Counts => ({ coins: s.coins ?? 0, bombs: s.bombs ?? 0, potions: { hp: s.potions?.hp ?? 0, mana: s.potions?.mana ?? 0 } });
+
+/** Both games in one: everything owned on either side, and coins, bombs and potions added up since `common`. */
+export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | null = null): SaveData {
+  const n = countsOf(newer), o = countsOf(older);
+  const sum = (a: number, b: number, c: number) => Math.max(0, a + b - c);
+  const counts: Counts = !common ? n : {
+    coins: sum(n.coins, o.coins, common.coins),
+    bombs: sum(n.bombs, o.bombs, common.bombs),
+    potions: { hp: sum(n.potions.hp, o.potions.hp, common.potions.hp), mana: sum(n.potions.mana, o.potions.mana, common.potions.mana) },
+  };
+  const best = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
+    const out = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = Math.max(out[k] ?? 0, v);
+    return out;
+  };
+  const union = <T>(a: T[] = [], b: T[] = []) => [...new Set([...a, ...b])];
+  return {
+    ...older,
+    ...newer,
+    ...counts,
+    weapons: best(newer.weapons, older.weapons),
+    spells: best(newer.spells, older.spells),
+    spellSlots: union(newer.spellSlots, older.spellSlots),
+    gear: union(newer.gear, older.gear),
+    skins: union(newer.skins, older.skins),
+    // left out when neither game has any yet, so loadSave gives the ones already earned
+    ...(newer.dances || older.dances ? { dances: union(newer.dances, older.dances) } : {}),
+    hearts: Math.max(newer.hearts ?? 0, older.hearts ?? 0),
+    bestFloor: Math.max(newer.bestFloor ?? 1, older.bestFloor ?? 1),
+    seenWelcome: !!(newer.seenWelcome || older.seenWelcome),
+    training: best(newer.training as Record<string, number>, older.training as Record<string, number>),
+  } as SaveData;
 }
 
-export async function uploadNow(): Promise<boolean> {
-  const acc = currentAccount();
-  if (!acc?.token) return false;
-  const save = read<SaveData>(saveKey(acc.id));
+let onRemote: ((save: SaveData, name: string) => void) | null = null;
+/** Called when another device's changes arrive while playing. */
+export function onRemoteSave(fn: (save: SaveData, name: string) => void): void {
+  onRemote = fn;
+}
+
+let syncTimer = 0;
+function scheduleSync(): void {
+  if (!syncTimer) syncTimer = window.setTimeout(() => void uploadNow(), 3000);
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Match this device's copy of an account with the one online, one at a time. True if the two now agree. */
+export function syncAccount(id: string): Promise<boolean> {
+  const job = queue.then(() => doSync(id)).catch(() => false);
+  queue = job;
+  return job;
+}
+
+async function doSync(id: string): Promise<boolean> {
+  const token = listAccounts().find((a) => a.id === id)?.token;
+  if (!token) return false;
+  const remote = await download(token);
+  const acc = listAccounts().find((a) => a.id === id);
+  if (!acc) return false;
+  const base = baseOf(id);
+  // Matched before, yet nothing found now: the relays didn't answer. Don't risk covering a newer copy.
+  if (!remote && base) return false;
+
+  if (remote && remote.updated !== base) {
+    const local = read<SaveData>(saveKey(id));
+    const t = stamp(id);
+    const common = read<Counts>(`${saveKey(id)}:common`);
+    const save = !local ? remote.save : remote.updated > t || t <= base ? mergeSaves(remote.save, local, common) : mergeSaves(local, remote.save, common);
+    if (remote.name && remote.name !== acc.name && remote.updated > t) {
+      const list = listAccounts();
+      if (!list.some((a) => a.id !== id && a.name.toLowerCase() === remote.name.toLowerCase())) {
+        list.find((a) => a.id === id)!.name = acc.name = remote.name;
+        write(ACCOUNTS, list);
+      }
+    }
+    write(saveKey(id), save);
+    write(`${saveKey(id)}:base`, remote.updated);
+    write(`${saveKey(id)}:common`, countsOf(remote.save));
+    // Only a merge that adds something needs to go back online.
+    const same = canon(save) === canon(remote.save);
+    write(`${saveKey(id)}:t`, same ? remote.updated : Math.max(Date.now(), remote.updated + 1000));
+    if (id === current) onRemote?.(loadSave(id), acc.name);
+  }
+
+  const save = read<SaveData>(saveKey(id));
   if (!save) return false;
-  return putCopy(acc.token, { name: acc.name, save, updated: read<number>(`${saveKey(acc.id)}:t`) ?? Date.now() });
+  if (remote && stamp(id) <= baseOf(id)) return true; // nothing new here
+  // Relays keep the newest note, to the second: always be at least a second past the last one.
+  const updated = Math.max(stamp(id), baseOf(id) + 1000);
+  if (!(await putCopy(token, { name: acc.name, save, updated }))) return false;
+  write(`${saveKey(id)}:base`, updated);
+  write(`${saveKey(id)}:common`, countsOf(save));
+  if (stamp(id) < updated) write(`${saveKey(id)}:t`, updated);
+  return true;
 }
 
-// Leaving the page (or the phone going to sleep): make sure the latest game is online.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") void uploadNow();
-});
+/** Match the account being played with its online copy, now. */
+export async function uploadNow(): Promise<boolean> {
+  clearTimeout(syncTimer);
+  syncTimer = 0;
+  if (!current) return false;
+  const id = current;
+  const ok = await syncAccount(id);
+  if (id === current && stamp(id) > baseOf(id)) scheduleRetry(); // changed meanwhile, or no answer
+  return ok;
+}
+
+let retryTimer = 0;
+function scheduleRetry(): void {
+  clearTimeout(retryTimer);
+  retryTimer = window.setTimeout(() => void uploadNow(), 10_000);
+}
+
+// Leaving the page (or the phone going to sleep): send the latest. Coming back, and every minute
+// while playing: fetch what another device did.
+document.addEventListener("visibilitychange", () => void uploadNow());
+setInterval(() => {
+  if (document.visibilityState === "visible") void uploadNow();
+}, 60_000);
 
 interface Remote {
   name: string;
@@ -231,16 +349,9 @@ async function download(token: string): Promise<Remote | null> {
   return (await getCopy(token)) as Remote | null;
 }
 
-/** If the online copy is newer of this account's game (played on another device), take it. */
+/** Before playing an account: bring in what another device did. */
 export async function pullNewer(id: string): Promise<void> {
-  const acc = listAccounts().find((a) => a.id === id);
-  if (!acc?.token) return;
-  const remote = await download(acc.token);
-  const local = read<number>(`${saveKey(id)}:t`) ?? 0;
-  if (remote && remote.updated > local) {
-    write(saveKey(id), remote.save);
-    write(`${saveKey(id)}:t`, remote.updated);
-  }
+  await syncAccount(id);
 }
 
 /** Open an account from its link on this device. Returns its local id, or null if unknown. */
@@ -260,6 +371,8 @@ export async function importAccount(token: string): Promise<string | null> {
   write(ACCOUNTS, [...accounts, account]);
   write(saveKey(account.id), remote.save);
   write(`${saveKey(account.id)}:t`, remote.updated);
+  write(`${saveKey(account.id)}:base`, remote.updated);
+  write(`${saveKey(account.id)}:common`, countsOf(remote.save));
   return account.id;
 }
 

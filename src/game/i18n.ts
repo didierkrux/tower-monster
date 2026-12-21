@@ -409,6 +409,8 @@ const STRINGS = {
   "dance.lockedDesc": { fr: "Réussis un niveau de plus pour la débloquer.", en: "Clear one more level to unlock it." },
   "dance.key": { fr: "Maj+{n}", en: "Shift+{n}" },
   "dance.play": { fr: "Danser", en: "Dance" },
+  "sync.got": { fr: "Partie synchronisée", en: "Game synced" },
+  "sync.got.sub": { fr: "Tes achats faits sur un autre appareil sont là.", en: "What you got on another device is here." },
   "menu.musicOn": { fr: "🎵 Musique : oui", en: "🎵 Music: on" },
   "menu.musicOff": { fr: "🎵 Musique : non", en: "🎵 Music: off" },
   "menu.sfxOn": { fr: "🔊 Sons : oui", en: "🔊 Sounds: on" },

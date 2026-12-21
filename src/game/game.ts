@@ -11,7 +11,7 @@ import { Monster, monstersFor } from "./monsters";
 import { resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
-import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave } from "./save";
+import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
@@ -229,6 +229,7 @@ export class Game {
     useAccount(id);
     void uploadNow(); // keep the account findable from other devices (older accounts were never online)
     this.save = loadSave();
+    onRemoteSave((save, name) => this.takeRemoteSave(save, name));
     const refund = lastRefund; // coins given back for weapon levels above the new maximum
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
@@ -316,6 +317,24 @@ export class Game {
     }
     this.mode = "play";
     this.input.reset();
+  }
+
+  /** Another device played this account: use its purchases and progress here, without a restart. */
+  private takeRemoteSave(save: SaveData, name: string): void {
+    if (!this.save) return;
+    const before = JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins]);
+    Object.assign(this.save, save); // same object: open shops and menus hold on to it
+    if (name && name !== this.playerName) {
+      this.playerName = name;
+      this.ui.setPlayerName(name);
+      this.mp.net.name = name;
+    }
+    if (!this.player) return;
+    this.player.setGear(this.save.gear);
+    this.player.setWeapon(this.weaponInHand());
+    if (JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins]) !== before) {
+      this.ui.toast(t("sync.got"), t("sync.got.sub"), 3);
+    }
   }
 
   /** Change this account's nickname: on screen, for other players, on the leaderboard and online. */

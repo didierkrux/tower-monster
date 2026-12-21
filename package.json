@@ -1,16 +1,19 @@
 {
-  "name": "meebits-game",
+  "name": "tower-monster",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev:mp": "node scripts/dev-mp.mjs",
+    "start": "node server/index.mjs"
   },
   "dependencies": {
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

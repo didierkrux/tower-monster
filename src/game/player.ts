@@ -8,8 +8,8 @@ import { buildWeapon } from "./weapons";
 
 const ARMS_DOWN = armsDownFrame();
 const idx = (b: MotionBone) => MOTION_BONES.indexOf(b);
-const RIGHT_ARM = [idx("upperarm_r"), idx("lowerarm_r"), idx("hand_r")];
-const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
+export const RIGHT_ARM = [idx("upperarm_r"), idx("lowerarm_r"), idx("hand_r")];
+export const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
 const LEFT_LEG = [idx("thigh_l"), idx("calf_l"), idx("foot_l"), idx("ball_l")];
 const RIGHT_LEG = [idx("thigh_r"), idx("calf_r"), idx("foot_r"), idx("ball_r")];
 const X_AXIS = new Vector3(1, 0, 0);
@@ -18,7 +18,7 @@ const _q = new Quaternion();
 const _t = new Quaternion();
 
 /** Turn an arm chain to `angle` about the Meebit's side-to-side axis (negative = forward/up), blended by `w`. */
-function swingArm(frame: Frame, chain: number[], angle: number, w: number): void {
+export function swingArm(frame: Frame, chain: number[], angle: number, w: number): void {
   _q.setFromAxisAngle(X_AXIS, angle);
   for (const i of chain) frame.rot[i].slerp(_t.multiplyQuaternions(_q, ARMS_DOWN.rot[i]), w);
 }
@@ -36,7 +36,7 @@ function bendLeg(frame: Frame, chain: number[], hip: number, knee: number, footF
   });
 }
 
-const smooth = (t: number) => t * t * (3 - 2 * t);
+export const smooth = (t: number) => t * t * (3 - 2 * t);
 const GRAVITY = 22;
 const JUMP_SPEED = 7.5;
 export const PLAYER_RADIUS = 0.4;
@@ -65,6 +65,9 @@ export class Player {
 
   private vy = 0;
   private motionName: MotionName | null = null;
+  /** counts attacks and casts, so other players' screens can show them */
+  attackCount = 0;
+  castCount = 0;
   private weaponMesh: Object3D | null = null;
   private gearOwned: string[] = [];
   private gearParts: Object3D[] = [];
@@ -91,6 +94,8 @@ export class Player {
   /** 0..1, eased, so crouching and jumping blend in and out */
   private crouchW = 0;
   private airW = 0;
+  /** seconds since dying, for the fall */
+  private deadT = 0;
 
   constructor(meebit: Meebit, weapon: WeaponDef, private readonly hooks: PlayerHooks) {
     this.setMeebit(meebit);
@@ -106,6 +111,22 @@ export class Player {
   get invulnerable(): boolean {
     return this.invulnFor > 0;
   }
+  get motion(): MotionName | null {
+    return this.motionName;
+  }
+
+  get style(): "swing" | "shoot" {
+    return this.attackStyle;
+  }
+
+  get gear(): string[] {
+    return this.gearOwned;
+  }
+
+  get weaponId(): string {
+    return this.weapon.id;
+  }
+
   /** off the ground from a jump (dodges melee blows) */
   get inAir(): boolean {
     return this.airborne && this.position.y > 0.3;
@@ -166,6 +187,15 @@ export class Player {
     this.falling = true;
   }
 
+  /** Back on your feet (after the death screen). */
+  revive(): void {
+    this.dead = false;
+    this.frozen = false;
+    this.deadT = 0;
+    this.crouchW = 0;
+    this.meebit.object.rotation.x = 0;
+  }
+
   place(at: Vector3, yaw: number): void {
     this.airborne = false;
     this.position.copy(at);
@@ -177,6 +207,7 @@ export class Player {
   attack(duration: number, style: "swing" | "shoot" = "swing"): boolean {
     if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.attackStyle = style;
+    this.attackCount++;
     this.attackT = 0;
     this.attackDur = duration;
     this.swung = false;
@@ -186,6 +217,7 @@ export class Player {
   startCast(): boolean {
     if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.castT = 0;
+    this.castCount++;
     this.cast = false;
     return true;
   }
@@ -308,10 +340,15 @@ export class Player {
       if (this.castT >= this.castDur) this.castT = -1;
     }
 
-    this.crouchW += ((this.crouching ? 1 : 0) - this.crouchW) * Math.min(1, dt * 12);
+    this.crouchW += ((this.crouching || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : 12));
+    this.deadT = this.dead ? this.deadT + dt : 0;
     this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
     m.object.position.copy(this.position);
     m.object.rotation.y = this.yaw;
+    // Dying: the knees give way (the crouch above), then the Meebit topples over backwards.
+    const fall = smooth(Math.min(1, Math.max(0, (this.deadT - 0.35) / 0.55)));
+    m.object.rotation.x = -fall * Math.PI * 0.5;
+    m.object.position.y = this.position.y + fall * 0.12;
     m.update(dt);
   }
 

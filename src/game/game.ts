@@ -17,6 +17,7 @@ import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
+import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { Card, Ui } from "./ui";
 import { box } from "./voxel";
@@ -61,6 +62,8 @@ interface Projectile {
   color: number;
   life: number;
   hit: Set<Monster>;
+  /** a teammate's monster's shot, shown here but harmless */
+  visual?: boolean;
 }
 
 /** Full screen, and landscape on phones that allow locking it. */
@@ -94,6 +97,9 @@ export class Game {
   /** the floor being fought on, when in a floor */
   private floor = 0;
   private cleared = false;
+  readonly mp: Multiplayer;
+  /** the floor this player is playing or heading for (the team follows its leader's) */
+  teamTarget = 1;
   private deadFor = 0;
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
@@ -126,6 +132,11 @@ export class Game {
     this.ui.onViewButton(() => this.cycleView());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     this.ui.onAccountButton(() => void this.switchAccount());
+    this.mp = new Multiplayer(this);
+    this.ui.onTeamButton(() => void this.teamMenu());
+    // A newer version online? Check now and then (the server also says so when we connect).
+    setInterval(() => void fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), String(v.version ?? ""))).catch(() => {}), 120_000);
     this.nameTag.className = "nametag me";
     this.ui.layer.appendChild(this.nameTag);
     new TouchControls(this.input);
@@ -172,6 +183,8 @@ export class Game {
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
     this.ui.setPlayerName(this.playerName);
+    this.teamTarget = this.save.floor;
+    this.mp.start(this.playerName);
     let meebit = await preload;
     if (this.save.skin !== firstSkin) {
       meebit.dispose();
@@ -230,6 +243,7 @@ export class Game {
   // ---- Places --------------------------------------------------------------
 
   private setArea(area: Area): void {
+    this.mp?.arrived();
     this.area?.dispose();
     this.area = area;
     this.stage.scene.add(area.group);
@@ -289,9 +303,9 @@ export class Game {
   private makeLobby(): Area {
     return buildLobby({
       talk: () => void this.welcome(),
-      climb: () => this.go(() => this.makeFloor(this.save.floor), () => this.announceFloor()),
+      climb: () => this.chooseFloor(),
       leave: () => this.goVillage(),
-      nextFloorLabel: () => this.nextFloorLabel(this.save.floor),
+      nextFloorLabel: () => (this.unlockedFloors() > 1 && !this.followingTeam() ? t("prompt.chooseLevel") : this.nextFloorLabel(this.mp.teamFloor(this.save.floor))),
     });
   }
 
@@ -308,13 +322,18 @@ export class Game {
 
   private makeFloor(floor: number): Area {
     this.floor = floor;
+    this.teamTarget = floor;
     this.cleared = false;
     const world = worldDef(worldOf(floor));
     const area = buildFloor(world, () => this.floorTitle(floor), {
-      climb: () => this.go(() => this.makeFloor(this.save.floor), () => this.announceFloor()),
+      // Up from here: the next level after this one (even when replaying an old level).
+      climb: () => {
+        const next = this.followingTeam() ? this.mp.teamFloor(this.floor + 1) : this.floor + 1;
+        this.go(() => this.makeFloor(next), () => this.announceFloor());
+      },
       leave: () => this.goVillage(),
       hall: () => this.go(() => this.makeLobby()),
-      nextFloorLabel: () => this.nextFloorLabel(this.save.floor),
+      nextFloorLabel: () => this.nextFloorLabel(this.floor + 1),
       isCleared: () => this.cleared,
     }, floor);
     const level = levelInWorld(floor);
@@ -325,6 +344,7 @@ export class Game {
       m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - (spec.boss ? 3 : 2));
       if (m.position.z > 4) m.position.z = 4 - Math.random() * 3;
       resolve(m.position, m.radius, area.colliders, FLOOR_RADIUS);
+      this.mp.tag(m);
       area.group.add(m.group);
       this.monsters.push(m);
     }
@@ -392,21 +412,169 @@ export class Game {
 
   private damageMonster(m: Monster, base: number, from: Vector3, knockback: number, slow: number, color: number): void {
     const dmg = Math.max(1, Math.round(base * (0.9 + Math.random() * 0.2)));
-    const died = m.hit(dmg, from, knockback, slow);
     const at = m.center();
     this.effects.text(at.clone().setY(at.y + 0.8), String(dmg), slow ? "frost" : "");
     this.effects.burst(at, color, 6, 3, 0.1);
-    if (died) this.killed(m);
+    // A teammate runs this monster: send them the hit.
+    if (m.mirror) return this.mp.sendHit(m, dmg, from, knockback, slow);
+    if (m.hit(dmg, from, knockback, slow)) this.killed(m);
+  }
+
+  /** A teammate's hit on a monster this player runs. */
+  applyHit(m: Monster, dmg: number, from: Vector3, knockback: number, slow: number): void {
+    this.effects.burst(m.center(), 0xffffff, 5, 3, 0.1);
+    if (m.hit(dmg, from, knockback, slow)) this.killed(m);
   }
 
   private killed(m: Monster): void {
-    const at = m.center();
-    const coins = this.save.gear.includes("clover") ? Math.round(m.coins * 1.5) : m.coins;
-    this.save.coins += coins;
-    this.effects.burst(at, 0xffd23f, m.boss ? 40 : 14, m.boss ? 7 : 4, 0.14, true);
-    this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: coins }), "gold");
+    this.rewardKill(m.coins, m.center(), m.boss);
+    this.mp.sendKill(m);
     if (this.monsters.every((x) => !x.alive)) this.floorCleared();
+  }
+
+  /** Coins for a monster beaten (by this player or a teammate). */
+  rewardKill(base: number, at: Vector3, boss: boolean): void {
+    const coins = this.save.gear.includes("clover") ? Math.round(base * 1.5) : base;
+    this.save.coins += coins;
+    this.effects.burst(at, 0xffd23f, boss ? 40 : 14, boss ? 7 : 4, 0.14, true);
+    this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: coins }), "gold");
     writeSave(this.save);
+  }
+
+  /** The teammate running the floor says it's cleared. */
+  teamCleared(): void {
+    this.floorCleared();
+  }
+
+  get currentFloor(): number {
+    return this.floor;
+  }
+
+  get currentShop(): ShopKind {
+    return this.shopKind;
+  }
+
+  isCleared(): boolean {
+    return this.cleared;
+  }
+
+  isPlaying(): boolean {
+    return this.mode !== "title" && !!this.player;
+  }
+
+  /** A monster run by a teammate, shown here. */
+  spawnMirror(kind: Monster["kind"], boss: boolean, id: number, x: number, z: number): Monster {
+    const world = worldDef(worldOf(this.floor));
+    const m = new Monster(kind, this.floor, boss, this.ui.layer, world.accent);
+    m.mirror = true;
+    m.netId = id;
+    m.position.set(x, 0, z);
+    this.area!.group.add(m.group);
+    this.monsters.push(m);
+    return m;
+  }
+
+  /** A teammate's monster hit this player. */
+  hurtByTeamMonster(dmg: number, from: Vector3, shot: boolean): void {
+    const p = this.player;
+    if (p.dead || this.area?.kind !== "floor") return;
+    if (!shot && p.inAir) return this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
+    if (shot && p.crouching) return;
+    p.hurt(this.armored(dmg), from);
+  }
+
+  /** A sorcerer's shot fired on a teammate's screen: just for show here. */
+  spawnShot(from: Vector3, vel: Vector3, color: number): void {
+    this.shoot(from, vel, 0, false, undefined, color, false, true);
+  }
+
+  private versionWarned = false;
+
+  checkVersion(id: string, label = ""): void {
+    if (this.versionWarned || !id || id === "dev" || __BUILD_ID__ === "dev" || id === __BUILD_ID__) return;
+    this.versionWarned = true;
+    this.ui.updateBanner(() => {
+      writeSave(this.save);
+      location.reload();
+    }, label && label !== __APP_VERSION__ ? label : "");
+  }
+
+  private followingTeam(): boolean {
+    const n = this.mp.net;
+    return !!n.team && !!n.leaderId && n.leaderId !== n.id;
+  }
+
+  /** How many levels this player can pick: every one up to the next to beat. */
+  private unlockedFloors(): number {
+    return Math.max(this.save.floor, this.save.bestFloor);
+  }
+
+  /** The big portal in the hall: straight up for a beginner or a teammate, otherwise pick a level. */
+  private chooseFloor(): void {
+    if (this.mode !== "play") return;
+    const n = this.unlockedFloors();
+    if (this.followingTeam() || n <= 1) {
+      const floor = this.followingTeam() ? this.mp.teamFloor(this.save.floor) : 1;
+      this.go(() => this.makeFloor(floor), () => this.announceFloor());
+      return;
+    }
+    this.mode = "busy";
+    this.input.reset();
+    this.player.frozen = true;
+    let pick = 0;
+    this.ui.panel(t("levels.title"), t("levels.sub"), () => Array.from({ length: n }, (_, i): Card => {
+      const f = n - i;
+      const w = worldDef(worldOf(f));
+      return {
+        title: this.floorTitle(f), desc: tr(w.name), icon: hex(w.accent),
+        badge: f === this.save.floor ? t("levels.next") : levelInWorld(f) === LEVELS_PER_WORLD ? t("levels.boss") : undefined,
+        actions: [{ label: t("levels.go"), primary: f === this.save.floor, onClick: () => {
+          pick = f;
+          this.ui.closePanel();
+        } }],
+      };
+    }), () => {
+      this.player.frozen = false;
+      this.mode = "play";
+      this.input.reset();
+      if (pick) this.go(() => this.makeFloor(pick), () => this.announceFloor());
+    }, () => this.save.coins);
+  }
+
+  /** The team button: make a team and share its link, or see who's in yours. */
+  private async teamMenu(): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    const mp = this.mp, n = mp.net;
+    try {
+      if (!n.connected) {
+        await this.ui.dialog(t("team.title"), [t("team.offline")], ["OK"]);
+      } else if (!n.team) {
+        const c = await this.ui.dialog(t("team.title"), [t("team.intro"), t("team.everyone")], [t("team.create"), t("team.close")]);
+        if (c === 0) {
+          mp.createTeam();
+          await this.shareTeam();
+        }
+      } else {
+        await this.shareTeam();
+      }
+    } finally {
+      this.mode = "play";
+      this.input.reset();
+    }
+  }
+
+  private async shareTeam(): Promise<void> {
+    const mp = this.mp, n = mp.net;
+    const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name)).join(", ");
+    const c = await this.ui.dialog(t("team.code", { code: n.team }), [t("team.share"), mp.link(), t("team.members", { names })],
+      [t("team.copy"), t("team.leave"), t("team.close")]);
+    if (c === 0) {
+      await navigator.clipboard?.writeText(mp.link()).catch(() => {});
+      this.ui.toast(t("team.copied"), mp.link(), 3);
+    } else if (c === 1) {
+      mp.setTeam("");
+    }
   }
 
   private floorCleared(): void {
@@ -470,7 +638,8 @@ export class Game {
     }
   }
 
-  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false): void {
+  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false, visual = false): void {
+    if (!fromPlayer && !visual) this.mp.sendShot(from, vel, color);
     const c = spell?.color ?? color;
     const size = fromPlayer ? 0.35 : 0.3;
     const mesh = arrow
@@ -482,7 +651,7 @@ export class Game {
     }
     this.projectiles.push({
       mesh, vel, damage, fromPlayer, color: c,
-      pierce: !!spell?.pierce, slow: spell?.slow ?? 0, life: 2, hit: new Set(),
+      pierce: !!spell?.pierce, slow: spell?.slow ?? 0, life: 2, hit: new Set(), visual,
     });
   }
 
@@ -509,7 +678,18 @@ export class Game {
             }
           }
         }
-      } else if (!done && this.player && !this.player.dead) {
+      } else if (!done && !p.visual) {
+        // A shot at a teammate on this floor? Tell them.
+        for (const r of this.mp.floorMates()) {
+          const dodged = (r.state!.cr && pos.y > 0.8) || pos.y < r.pos.y + 0.2;
+          if (!dodged && Math.hypot(pos.x - r.pos.x, pos.z - r.pos.z) < 0.6) {
+            this.mp.sendHurt(r.id, p.damage, pos, "shot");
+            done = true;
+            break;
+          }
+        }
+      }
+      if (!done && !p.fromPlayer && !p.visual && this.player && !this.player.dead) {
         const pp = this.player.position;
         // Ducking lets chest-high shots fly over; a jump lets them pass under.
         const dodged = (this.player.crouching && pos.y > 0.8) || pos.y < pp.y + 0.2;
@@ -589,19 +769,17 @@ export class Game {
 
   private async died(): Promise<void> {
     this.mode = "busy";
-    const start = (worldOf(this.floor) - 1) * LEVELS_PER_WORLD + 1;
-    this.save.floor = Math.min(this.save.floor, start);
     writeSave(this.save);
-    await this.ui.dialog(t("dead.title"), [
-      t("dead.p1"), t("dead.p2", { world: tr(worldDef(worldOf(start)).name) }),
-    ], [t("dead.ok")]);
-    this.player.dead = false;
-    this.player.frozen = false;
+    const floor = this.floor;
+    const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")]);
+    this.player.revive();
     this.player.hp = this.maxHp;
     this.player.mana = this.player.maxMana;
     this.mode = "play";
-    this.goVillage();
+    if (choice === 0) this.go(() => this.makeFloor(floor), () => this.announceFloor());
+    else this.go(() => this.makeLobby());
   }
+
 
   // ---- Shops ---------------------------------------------------------------
 
@@ -898,10 +1076,12 @@ export class Game {
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
       // Monsters.
+      const targets = this.mp.targets(!p.dead && this.mode === "play", p.position);
       const ctx = {
-        player: p.position, playerAlive: !p.dead && this.mode === "play",
+        targets, playerAlive: targets.length > 0,
         others: this.monsters, colliders: area.colliders, bound: area.bound,
-        hitPlayer: (dmg: number, from: Vector3) => {
+        hitPlayer: (dmg: number, from: Vector3, target: string) => {
+          if (target !== targets[0]?.id || p.dead) return this.mp.sendHurt(target, dmg, from, "melee");
           if (p.inAir) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
           else p.hurt(this.armored(dmg), from);
         },
@@ -915,10 +1095,11 @@ export class Game {
       });
       this.updateProjectiles(dt);
       this.updateBombs(dt);
+      this.mp.update(dt);
 
       if (p.dead && this.mode === "play") {
         this.deadFor += dt;
-        if (this.deadFor > 1.2) {
+        if (this.deadFor > 1.8) { // let the fall play out first
           this.deadFor = 0;
           void this.died();
         }

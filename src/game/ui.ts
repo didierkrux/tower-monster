@@ -90,6 +90,34 @@ export class Ui {
     }
   }
 
+  onTeamButton(f: () => void): void {
+    const b = $("#btn-team");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
+  }
+
+  /** Teammates and their health, under the coins. */
+  setTeamList(list: { name: string; hp: number; me: boolean }[]): void {
+    const el = $("#team");
+    el.classList.toggle("hidden", list.length < 2);
+    el.innerHTML = list.map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
+      <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div></div>`).join("");
+  }
+
+  /** A newer version of the game is online. */
+  updateBanner(refresh: () => void, version = ""): void {
+    const el = $("#update");
+    el.innerHTML = `<span>${esc(version ? t("update.textVersion", { v: version }) : t("update.text"))}</span><button class="primary">${esc(t("update.button"))}</button><button class="later">✕</button>`;
+    el.classList.remove("hidden");
+    el.querySelector<HTMLButtonElement>(".primary")!.onclick = refresh;
+    el.querySelector<HTMLButtonElement>(".later")!.onclick = () => el.classList.add("hidden");
+  }
+
+  closePanel(): void {
+    this.closeCurrentPanel?.();
+  }
+  private closeCurrentPanel: (() => void) | null = null;
+
   onAccountButton(f: () => void): void {
     const b = $("#btn-account");
     b.addEventListener("mousedown", (e) => e.preventDefault());
@@ -114,6 +142,7 @@ export class Ui {
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     $("#btn-lang").textContent = lang === "fr" ? "FR · en" : "EN · fr";
     $("#btn-view").textContent = t("view.button");
+    $("#version").textContent = t("version", { v: __APP_VERSION__ });
     if (this.accountPick) this.drawAccounts();
   }
 
@@ -264,11 +293,13 @@ export class Ui {
       });
     };
     const close = () => {
+      this.closeCurrentPanel = null;
       el.classList.add("hidden");
       window.removeEventListener("keydown", onKey, true);
       this.panelOpen = false;
       onClose();
     };
+    this.closeCurrentPanel = close;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
         e.preventDefault();

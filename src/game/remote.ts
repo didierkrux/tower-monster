@@ -1,0 +1,155 @@
+import { Camera, MathUtils, Object3D, Vector3 } from "three";
+import { Meebit, MotionName } from "../meebits";
+import { WEAPONS } from "./catalog";
+import { placeOnScreen } from "./effects";
+import { attachGear } from "./gear";
+import { LEFT_ARM, RIGHT_ARM, smooth, swingArm } from "./player";
+import { buildWeapon } from "./weapons";
+
+/** What each player sends about themselves, about ten times a second. */
+export interface PlayerState {
+  /** where: village, lobby, shop:<kind> or floor:<n> */
+  area: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  m: MotionName | null;
+  /** attack / cast counters: when they go up, play the move */
+  atk: number;
+  st: "swing" | "shoot";
+  cast: number;
+  cr: boolean;
+  name: string;
+  skin: number;
+  w: string;
+  g: string[];
+  hp: number;
+  mhp: number;
+  /** when they arrived in `area` (who arrived first runs a floor's monsters) */
+  since: number;
+  /** the leader's next floor: where the team goes */
+  tf?: number;
+}
+
+/** Another player, as seen on this screen. */
+export class RemotePlayer {
+  state: PlayerState | null = null;
+  team = "";
+  lastSeen = performance.now();
+  readonly pos = new Vector3();
+  private meebit: Meebit | null = null;
+  private loading = 0;
+  private yaw = 0;
+  private motion: MotionName | null = null;
+  private weaponKey = "";
+  private gearKey = "";
+  private parts: Object3D[] = [];
+  private atk = -1;
+  private cast = -1;
+  private atkT = -1;
+  private castT = -1;
+  private readonly tag = document.createElement("div");
+
+  constructor(readonly id: string, private readonly parent: Object3D, layer: HTMLElement) {
+    this.tag.className = "nametag";
+    layer.appendChild(this.tag);
+  }
+
+  apply(s: PlayerState, team: string): void {
+    const first = !this.state;
+    this.team = team;
+    this.lastSeen = performance.now();
+    if (first || this.state!.area !== s.area) this.pos.set(s.x, s.y, s.z); // appeared: no sliding in
+    if (!first) {
+      if (s.atk > this.atk && this.atk >= 0) this.atkT = 0;
+      if (s.cast > this.cast && this.cast >= 0) this.castT = 0;
+    }
+    this.atk = s.atk;
+    this.cast = s.cast;
+    this.state = s;
+    if (!this.meebit || this.meebit.token !== s.skin) void this.loadSkin(s.skin);
+  }
+
+  private async loadSkin(token: number): Promise<void> {
+    if (this.loading === token) return;
+    this.loading = token;
+    try {
+      const m = await Meebit.load(token);
+      if (this.loading !== token || !this.state) return m.dispose();
+      this.meebit?.dispose();
+      this.meebit = m;
+      this.motion = null;
+      this.weaponKey = this.gearKey = "";
+      m.animator.overlay = (f) => {
+        if (this.atkT >= 0) {
+          const p = this.atkT / 0.45;
+          if (this.state?.st === "shoot") {
+            const w = p < 0.25 ? smooth(p / 0.25) : 1 - smooth(Math.max(0, (p - 0.6) / 0.4));
+            swingArm(f, RIGHT_ARM, -1.45, w);
+            swingArm(f, LEFT_ARM, -1.6, w);
+          } else {
+            const angle = p < 0.4 ? MathUtils.lerp(-0.3, -2.7, smooth(p / 0.4)) : p < 0.6 ? MathUtils.lerp(-2.7, -0.35, smooth((p - 0.4) / 0.2)) : -0.35;
+            const w = p < 0.12 ? p / 0.12 : p < 0.6 ? 1 : 1 - smooth((p - 0.6) / 0.4);
+            swingArm(f, RIGHT_ARM, angle, w);
+          }
+        }
+        if (this.castT >= 0) {
+          const p = this.castT / 0.45;
+          const w = p < 0.3 ? smooth(p / 0.3) : 1 - smooth(Math.max(0, (p - 0.55) / 0.45));
+          swingArm(f, RIGHT_ARM, -1.45, w);
+          swingArm(f, LEFT_ARM, -1.45, w);
+        }
+      };
+      this.parent.add(m.object);
+    } catch {
+      /* no model: stay invisible */
+    }
+  }
+
+  update(dt: number, visible: boolean, camera: Camera): void {
+    const s = this.state, m = this.meebit;
+    this.tag.style.display = visible && s ? "" : "none";
+    if (!m || !s) return;
+    m.object.visible = visible;
+    if (!visible) return;
+    // Glide to the latest position and heading.
+    const k = Math.min(1, dt * 12);
+    this.pos.lerp(new Vector3(s.x, s.y, s.z), k);
+    this.yaw += (MathUtils.euclideanModulo(s.yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI) * k;
+    m.object.position.copy(this.pos);
+    m.object.rotation.y = this.yaw;
+    if (s.m && s.m !== this.motion) {
+      this.motion = s.m;
+      void m.play(s.m, { fade: 0.2 });
+    }
+    if (s.w !== this.weaponKey) {
+      this.weaponKey = s.w;
+      this.parts.find((p) => p.userData.weapon)?.removeFromParent();
+      const def = WEAPONS.find((w) => w.id === s.w);
+      if (def) {
+        const mesh = buildWeapon(def);
+        mesh.userData.weapon = true;
+        m.rig.attach(mesh, "hand_r", new Vector3(-0.08, -0.02, 0.02));
+        this.parts.push(mesh);
+      }
+    }
+    const gk = s.g.join(",");
+    if (gk !== this.gearKey) {
+      this.gearKey = gk;
+      for (const p of this.parts.filter((p) => !p.userData.weapon)) p.removeFromParent();
+      this.parts = this.parts.filter((p) => p.userData.weapon).concat(attachGear(m.rig, s.g).parts);
+    }
+    if (this.atkT >= 0 && (this.atkT += dt) > 0.45) this.atkT = -1;
+    if (this.castT >= 0 && (this.castT += dt) > 0.45) this.castT = -1;
+    m.update(dt);
+    this.tag.textContent = s.name;
+    placeOnScreen(this.tag, this.pos.clone().setY(this.pos.y + m.height + 0.35), camera);
+  }
+
+  dispose(): void {
+    this.meebit?.dispose();
+    this.meebit = null;
+    this.tag.remove();
+  }
+}

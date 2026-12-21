@@ -1,4 +1,4 @@
-import { Camera, Group, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
+import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
 import { difficulty, MonsterKind, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
@@ -40,13 +40,20 @@ const COLORS: Record<MonsterKind, number[]> = {
 
 const WHITE = new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 });
 
+/** Someone a monster can go after: this player, or a teammate on the same floor. */
+export interface Target {
+  id: string;
+  pos: Vector3;
+}
+
 export interface MonsterContext {
-  player: Vector3;
+  /** players it can attack; the nearest is chased */
+  targets: Target[];
   playerAlive: boolean;
   others: Monster[];
   colliders: Collider[];
   bound: number;
-  hitPlayer(damage: number, from: Vector3): void;
+  hitPlayer(damage: number, from: Vector3, target: string): void;
   shoot(from: Vector3, dir: Vector3, damage: number, color: number): void;
 }
 
@@ -62,6 +69,11 @@ export class Monster {
   alive = true;
   /** finished dying and can be removed */
   gone = false;
+  /** the same monster on every teammate's screen */
+  netId = 0;
+  /** driven by snapshots from the teammate who runs this floor, instead of its own AI */
+  mirror = false;
+  private net = { x: 0, z: 0, yaw: 0, wind: false };
 
   private readonly body = new Group();
   private readonly parts: Record<string, Object3D> = {};
@@ -69,7 +81,7 @@ export class Monster {
   private readonly barFill: HTMLDivElement;
   private t = Math.random() * 10;
   private cooldown = 1 + Math.random();
-  private winding = -1;
+  private windup = -1;
   private spawnIn = 0.6;
   private slowFor = 0;
   private flashFor = 0;
@@ -223,9 +235,28 @@ export class Monster {
     return false;
   }
 
+  /** A snapshot from the teammate running the floor. */
+  applySnapshot(x: number, z: number, yaw: number, hp: number, alive: boolean, wind: boolean): void {
+    this.net = { x, z, yaw, wind };
+    if (!this.mirror) return;
+    if (hp < this.hp) this.flashFor = 0.12;
+    this.hp = hp;
+    if (!alive && this.alive) {
+      this.alive = false;
+      this.bar.remove();
+    }
+  }
+
+  /** Stop mirroring and think for itself (the teammate running the floor left). */
+  takeOver(): void {
+    this.mirror = false;
+    this.spawnIn = 0;
+  }
+
   update(dt: number, ctx: MonsterContext, camera: Camera): void {
     this.t += dt;
     const s = this.stats;
+    if (this.mirror && this.alive) return this.updateMirror(dt, camera);
 
     if (!this.alive) {
       this.dieFor -= dt;
@@ -241,7 +272,13 @@ export class Monster {
       this.body.scale.setScalar(this.scale * (1 - this.spawnIn / 0.6) + 0.01);
     }
 
-    const toPlayer = new Vector3().subVectors(ctx.player, this.position).setY(0);
+    // Go after the nearest player.
+    let target = ctx.targets[0];
+    for (const tg of ctx.targets) {
+      if (tg.pos.distanceToSquared(this.position) < target.pos.distanceToSquared(this.position)) target = tg;
+    }
+    const goal = target ? target.pos : this.position;
+    const toPlayer = new Vector3().subVectors(goal, this.position).setY(0);
     const dist = toPlayer.length();
     const dir = dist > 1e-4 ? toPlayer.clone().divideScalar(dist) : new Vector3(0, 0, 1);
     const speed = s.speed * (this.slowFor > 0 ? 0.45 : 1) * (this.boss ? 0.85 : 1);
@@ -249,18 +286,18 @@ export class Monster {
     this.cooldown -= dt;
     let moving = false;
 
-    if (this.spawnIn <= 0 && ctx.playerAlive) {
+    if (this.spawnIn <= 0 && ctx.playerAlive && target) {
       const reach = s.range * (s.ranged ? 1 : this.scale) + (s.ranged ? 0 : 0.35);
-      if (this.winding >= 0) {
-        this.winding -= dt;
-        if (this.winding < 0) {
+      if (this.windup >= 0) {
+        this.windup -= dt;
+        if (this.windup < 0) {
           this.cooldown = s.cooldown;
           if (s.ranged) {
             // From the staff, chest high: crouching ducks under it.
             const from = this.position.clone().setY(1.25 * this.scale);
             ctx.shoot(from, dir, this.damage, this.accent);
           } else if (dist < reach + 0.5) {
-            ctx.hitPlayer(this.damage, this.position);
+            ctx.hitPlayer(this.damage, this.position, target.id);
           }
         }
       } else {
@@ -272,7 +309,7 @@ export class Monster {
           moving = true;
         }
         if (this.cooldown <= 0 && (s.ranged ? dist < s.range + 1 : dist <= reach)) {
-          this.winding = s.windup * (this.boss ? 1.3 : 1);
+          this.windup = s.windup * (this.boss ? 1.3 : 1);
         }
       }
       this.group.rotation.y = Math.atan2(dir.x, dir.z);
@@ -304,9 +341,35 @@ export class Monster {
     this.barFill.style.width = `${(100 * this.hp) / this.maxHp}%`;
   }
 
+  get winding(): boolean {
+    return this.windup >= 0;
+  }
+
+  private updateMirror(dt: number, camera: Camera): void {
+    if (this.spawnIn > 0) {
+      this.spawnIn = Math.max(0, this.spawnIn - dt);
+      this.body.scale.setScalar(this.scale * (1 - this.spawnIn / 0.6) + 0.01);
+    }
+    const k = Math.min(1, dt * 10);
+    const dx = this.net.x - this.position.x, dz = this.net.z - this.position.z;
+    const moving = Math.hypot(dx, dz) > 0.02;
+    this.position.x += dx * k;
+    this.position.z += dz * k;
+    const dy = MathUtils.euclideanModulo(this.net.yaw - this.group.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+    this.group.rotation.y += dy * k;
+    this.windup = this.net.wind ? Math.max(0.01, this.windup >= 0 ? this.windup - dt : this.stats.windup) : -1;
+    this.animate(moving);
+    this.flashFor -= dt;
+    const flash = this.flashFor > 0;
+    for (const [m, orig] of this.originals) m.material = flash ? WHITE : orig;
+    const top = this.position.clone().setY((this.stats.height + 0.35) * this.scale + (this.stats.flying ? 0.2 : 0));
+    placeOnScreen(this.bar, top, camera);
+    this.barFill.style.width = `${(100 * this.hp) / this.maxHp}%`;
+  }
+
   private animate(moving: boolean): void {
     const t = this.t, P = this.parts;
-    const wind = this.winding >= 0 ? 1 - this.winding / (this.stats.windup * (this.boss ? 1.3 : 1)) : 0;
+    const wind = this.windup >= 0 ? 1 - this.windup / (this.stats.windup * (this.boss ? 1.3 : 1)) : 0;
     const sc = this.scale;
     switch (this.kind) {
       case "slime": {
@@ -322,8 +385,8 @@ export class Monster {
         P["leg-1"].rotation.x = swing;
         P["leg1"].rotation.x = -swing;
         P["arm-1"].rotation.x = -swing * 0.6;
-        P["arm1"].rotation.x = this.winding >= 0 ? -2.6 * wind : swing * 0.6;
-        if (this.kind === "golem") P["arm-1"].rotation.x = this.winding >= 0 ? -2.6 * wind : -swing * 0.6;
+        P["arm1"].rotation.x = this.windup >= 0 ? -2.6 * wind : swing * 0.6;
+        if (this.kind === "golem") P["arm-1"].rotation.x = this.windup >= 0 ? -2.6 * wind : -swing * 0.6;
         this.body.position.y = moving ? Math.abs(Math.sin(t * 10)) * 0.05 : 0;
         break;
       }

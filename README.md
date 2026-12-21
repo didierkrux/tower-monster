@@ -1,42 +1,76 @@
 # Tower Monster
 
-Un jeu de combat dans une tour, avec des Meebits, en français et en anglais. Vite + TypeScript + Three.js,
-dans le navigateur. *A tower-fighting game with Meebits, in French and English.*
+Un jeu de combat dans une tour, avec des Meebits, en français et en anglais, à jouer seul ou en équipe.
+Vite + TypeScript + Three.js dans le navigateur, et un petit serveur Node pour le multijoueur.
+*A tower-fighting game with Meebits, in French and English, alone or as a team.*
 
-Ton Meebit tombe du ciel, à travers les nuages, à côté d'une grande tour carrée dont personne n'a vu le
-haut. Autour, un village : des maisons d'habitants, des villageois, un puits, et quatre boutiques :
-**Armurerie** (armes et améliorations), **Sorts**, **Soins** (potions, cœurs) et **Skins** (porter un autre
-Meebit). Dans la Tour, qui est fermée (on ne voit pas dehors), l'accueil (avec des tables et des gens) explique les règles : chaque étage est
-rempli de monstres, il faut tous les battre pour que le portail s'ouvre ; un portail doré ramène à l'accueil à tout moment. Tous les 5 niveaux, un Gardien garde la sortie
-vers un nouveau monde (Plaines, Cavernes, Volcan, Glacier, Néant), où les monstres sont plus forts.
-Chaque monstre rapporte des pièces à dépenser au village. La partie est sauvegardée dans le navigateur.
+![Tower Monster](public/og.jpg)
+
+## Le jeu
+
+- **Compte** : sur l'écran titre, choisis ton pseudo ou crée-en un. Chaque compte a sa partie, gardée
+  sur l'ordinateur. Le bouton 👤 en haut change de compte.
+- **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
+  personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
+  Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
+  - **Armurerie** : épées, lance, hache, marteau, lame de cristal et **arc** (flèches de loin).
+  - **Sorts** : boule de feu, givre, soin, éclair, tempête.
+  - **Soins** : potions de vie et de mana, cœur de géant.
+  - **Équipement** : gilet de protection, casque et bouclier (portés pour de vrai, ils réduisent les
+    dégâts), bombes, bottes de course, trèfle porte-bonheur.
+  - **Skins** : d'autres Meebits à porter (on commence avec le Meebit #2000).
+- **La Tour** : fermée, on ne voit pas dehors. À l'accueil, la réceptionniste explique les règles et le
+  grand portail violet emmène au niveau choisi (tous ceux déjà atteints). Chaque étage est plein de
+  monstres ; quand ils sont tous battus, un portail vert mène au niveau suivant. Le portail bleu ramène
+  à l'accueil (touche E). Tous les 5 niveaux, un Gardien ; derrière, un nouveau monde (Plaines, Cavernes,
+  Volcan, Glacier, Néant) aux monstres plus forts. Si tu tombes, tu recommences le niveau ou tu
+  retournes à l'accueil, sans rien perdre.
+- **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer. Dans le village, l'accueil et
+  les boutiques, tout le monde se voit. Dans les niveaux, seulement ton équipe : vous combattez les mêmes
+  monstres, et chaque monstre vaincu donne des pièces à tous. Le premier de l'équipe choisit le niveau.
+- **Mises à jour** : quand une nouvelle version est en ligne, un bandeau propose de rafraîchir.
 
 **Commandes** (touches physiques, pareil en AZERTY et QWERTY) :
 
 | | |
 |---|---|
 | ZQSD / WASD, flèches | bouger (Maj : marcher) |
-| Espace | sauter (on esquive les coups au corps à corps) |
-| C ou Ctrl | s'accroupir (on esquive les sorts des sorciers) |
-| J ou clic gauche | attaquer |
+| Espace / C | sauter (esquive les coups) / s'accroupir (esquive les sorts) |
+| J ou clic gauche | attaquer (avec l'arc : tirer) |
 | K, F ou clic droit | lancer le sort (1-5 pour choisir) |
-| R / T | potion de vie / de mana |
-| E | acheter un objet exposé, parler (les portes et portails sont automatiques) |
+| R / T / B | potion de vie / de mana / bombe |
+| E | acheter, parler, portail de l'accueil (portes et autres portails : automatiques) |
 | souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
-| molette, + / − | zoomer / dézoomer, dans toutes les vues |
-| V | changer de vue : Classique, Derrière, Première personne, Dessus, Loin |
+| molette, + / − | zoom, dans toutes les vues |
+| V | vue : Classique, Derrière, Première personne, Dessus, Loin |
 
-**Sur téléphone et tablette** : joystick à gauche pour marcher (pousser un peu = marcher, à fond = courir),
-glisser à droite pour tourner la caméra, pincer pour zoomer, et des boutons Attaque, Sort, Saut, Accroupi
-et E. Tout marche en même temps (plusieurs doigts). On touche une case de sort ou de potion pour la
-choisir / la boire. Le bouton ⛶ met en plein écran.
+**Téléphone et tablette** : joystick à gauche, glisser à droite pour tourner, pincer pour zoomer, boutons
+d'action à droite ; tout marche en même temps. Bouton ⛶ pour le plein écran.
 
-**Boutiques** : on entre en marchant dans la porte. Dedans, le vendeur est derrière son comptoir et les
-objets sont exposés : on s'approche d'un objet et on appuie sur E pour l'acheter, l'équiper ou l'améliorer,
-ou on parle au vendeur pour voir toute la liste. Les portes et les portails sont automatiques.
+## Lancer le jeu
 
-Le bouton FR/EN en haut à droite (ou sur l'écran titre) change la langue. Le logo est dans
-`public/logo.jpg`.
+```bash
+npm install
+npm run dev:mp     # le jeu + le serveur multijoueur : http://localhost:5173
+npm run dev        # le jeu seul (sans multijoueur)
+```
+
+Pour jouer à plusieurs **sur le même Wi-Fi** : `npm run dev:mp -- --host`, puis ouvrir l'adresse
+« Network » affichée sur les autres appareils.
+
+## Mettre le jeu en ligne
+
+Le serveur sert le jeu et le multijoueur sur un seul port. N'importe quel hébergeur Node fait l'affaire
+(Render, Railway, Fly.io, un VPS…) :
+
+```bash
+npm install
+SITE_URL=https://ton-domaine.example npm run build   # SITE_URL : pour l'image de partage
+PORT=8787 npm start
+```
+
+Chaque `npm run build` donne un nouveau numéro de version : les joueurs déjà connectés voient le bandeau
+« Une nouvelle version du jeu est arrivée ! ».
 
 ## Meebits integration
 
@@ -50,14 +84,6 @@ The Meebits integration ports [MeebCo/meebits-kit](https://github.com/MeebCo/mee
 | `motion.body_type` — male / female / visitor from arm length | `MeebitRig.bodyType` |
 | `motion.apply` — Bailey's 23 motions | `src/meebits/motions.ts` + `animator.ts`, sampled at runtime with cross-fades |
 | `motions/*.json` | `public/motions/` (minified copies, MIT) |
-
-## Run
-
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # typecheck + production build in dist/
-```
 
 ### Where models come from
 
@@ -86,8 +112,10 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 ```
 src/meebits/      the Meebits integration (engine-level, no game logic)
 src/game/game.ts  the game: places, combat, levels, shops, saving
-src/game/         catalog (balance), shopRoom (shop interiors), touch (phone controls), merge (fewer draw calls), i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
+src/game/         catalog (balance), shopRoom (shop interiors), gear, touch (phone controls), merge (fewer draw calls),
+                  multiplayer + net + remote (playing together), save (accounts), i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
 src/main.ts       boot
+server/index.mjs  serves dist/ and relays players (WebSocket /ws)
 public/motions    Bailey's motions from meebits-kit
 ```
 

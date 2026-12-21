@@ -22,6 +22,7 @@ import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
+import { askAddress, findWallets, FoundWallet, readMeebits, walletAppLinks } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
@@ -141,6 +142,7 @@ export class Game {
       this.input.reset();
     });
     this.ui.onHelpButton(() => void this.showHelp());
+    this.ui.onWalletButton(() => void this.openWallet());
     this.ui.onFriendsButton(() => void this.openFriends());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     this.ui.onAccountButton(() => void this.switchAccount());
@@ -261,6 +263,8 @@ export class Game {
     });
     this.player.setGear(this.save.gear);
     this.player.hp = this.maxHp;
+    // Meebits bought, sold or delegated since last time.
+    if (this.save.wallet) void this.refreshWallet(this.save.wallet.address).catch(() => {});
     this.setArea(this.makeVillage());
     this.stage.scene.add(meebit.object);
     this.player.place(LANDING, 0);
@@ -317,6 +321,122 @@ export class Game {
     }
     this.mode = "play";
     this.input.reset();
+  }
+
+  // ---- The player's own Meebits (wallet) ---------------------------------------
+
+  /** Put on Meebit `token` (already owned). */
+  private wear(token: number): void {
+    this.save.skin = token;
+    writeSave(this.save);
+    this.ui.loading(t("loading.skin", { n: token }));
+    void this.loadMeebit(token).then((m) => {
+      this.stage.scene.add(m.object);
+      this.player.setMeebit(m);
+    }).finally(() => this.ui.loading(null));
+  }
+
+  private walletTokens(): number[] {
+    const w = this.save.wallet;
+    return w ? [...w.own, ...w.delegated] : [];
+  }
+
+  /** Read the wallet's Meebits again; a borrowed look that left the wallet goes back too. */
+  private async refreshWallet(address: string): Promise<void> {
+    this.save.wallet = await readMeebits(address);
+    writeSave(this.save);
+    this.checkSkin();
+  }
+
+  private checkSkin(): void {
+    const s = this.save;
+    if (!s.skins.includes(s.skin) && !this.walletTokens().includes(s.skin)) this.wear(s.skins[0] ?? DEFAULT_TOKEN);
+  }
+
+  /** ☰ → My Meebits: connect a wallet, then wear the Meebits it holds or has delegated to it. */
+  async openWallet(): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    if (!this.save.wallet && !(await this.connectWallet())) {
+      this.mode = "play";
+      this.input.reset();
+      return;
+    }
+    const s = this.save;
+    const again = (job: () => unknown) => () => {
+      this.ui.closePanel();
+      void Promise.resolve(job()).then(() => this.openWallet());
+    };
+    const cards = (): Card[] => {
+      const w = s.wallet;
+      if (!w) return [];
+      const all = [...w.own, ...w.delegated];
+      const list = all.slice(0, 60).map((token, i): Card => ({
+        title: `Meebit #${token}`, icon: "#f0b040", image: i < 12 ? meebitThumb(token) : undefined,
+        badge: s.skin === token ? t("shop.worn") : w.delegated.includes(token) ? t("wal.delegated") : undefined,
+        actions: [{ label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => this.wear(token) }],
+      }));
+      if (!all.length) list.push({ title: t("wal.empty"), desc: t("wal.empty.desc"), actions: [] });
+      if (all.length > 12) {
+        list.unshift({ title: t("wal.pick"), desc: t("wal.pick.desc", { n: all.length }), input: { placeholder: t("shop.number"), min: 1, max: 20000 },
+          actions: [{ label: t("shop.wear"), primary: true, onClick: (v) => {
+            const n = Number(v);
+            if (all.includes(n)) this.wear(n);
+            else this.ui.toast(t("wal.notYours", { n: v || "?" }), "", 2.5);
+          } }] });
+      }
+      list.push({ title: t("wal.wallet"), desc: t("wal.safe"), actions: [
+        { label: t("wal.refresh"), onClick: again(async () => {
+          this.ui.loading(t("wal.loading"));
+          await this.refreshWallet(w.address).catch(() => this.ui.toast(t("wal.error"), "", 3));
+          this.ui.loading(null);
+        }) },
+        { label: t("wal.disconnect"), onClick: () => {
+          this.ui.closePanel();
+          s.wallet = null;
+          writeSave(s);
+          this.checkSkin();
+        } },
+      ] });
+      return list;
+    };
+    const w = s.wallet!;
+    this.ui.panel(t("wal.title"), t("wal.sub", { address: `${w.address.slice(0, 6)}…${w.address.slice(-4)}`, own: w.own.length, del: w.delegated.length }), cards, () => {
+      this.mode = "play";
+      this.input.reset();
+    }, () => s.coins);
+  }
+
+  private async connectWallet(): Promise<boolean> {
+    const wallets = await findWallets();
+    if (!wallets.length) {
+      const links = walletAppLinks().map((l) => `<a class="wallet-link" href="${l.url}">${l.name}</a>`).join("");
+      await this.ui.dialog(t("wal.title"), [t("wal.intro"), t("wal.none")], ["OK"], undefined, `<p class="wallet-links">${links}</p>`);
+      return false;
+    }
+    if ((await this.ui.dialog(t("wal.title"), [t("wal.intro"), t("wal.safe")], [t("wal.connect"), t("team.close")])) !== 0) return false;
+    let pick: FoundWallet | undefined = wallets[0];
+    if (wallets.length > 1) pick = wallets[await this.ui.dialog(t("wal.which"), [], [...wallets.map((x) => x.name), t("team.close")])];
+    if (!pick) return false;
+    let address: string;
+    try {
+      address = await askAddress(pick);
+    } catch {
+      this.ui.toast(t("wal.refused"), "", 2.5);
+      return false;
+    }
+    this.ui.loading(t("wal.loading"));
+    try {
+      await this.refreshWallet(address);
+      return true;
+    } catch (e) {
+      console.warn("Could not read the wallet's Meebits:", e);
+      this.ui.toast(t("wal.error"), "", 3.5);
+      return false;
+    } finally {
+      this.ui.loading(null);
+    }
   }
 
   /** Another device played this account: use its purchases and progress here, without a restart. */
@@ -1441,20 +1561,13 @@ export class Game {
           };
         }) };
       case "skins": {
-        const wear = (token: number) => {
-          s.skin = token;
-          writeSave(s);
-          this.ui.loading(t("loading.skin", { n: token }));
-          void this.loadMeebit(token).then((m) => {
-            this.stage.scene.add(m.object);
-            this.player.setMeebit(m);
-          }).finally(() => this.ui.loading(null));
-        };
+        const wear = (token: number) => this.wear(token);
         return { title: t("skins.title"), sub: t("skins.sub"), cards: () => {
           const tokens = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))];
+          const wallet = this.walletTokens();
           const cards = tokens.map((token): Card => {
             const price = SKINS.find((k) => k.token === token)?.price ?? 0;
-            const owned = s.skins.includes(token);
+            const owned = s.skins.includes(token) || wallet.includes(token);
             return {
               title: `Meebit #${token}`, image: images ? meebitThumb(token) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
@@ -1467,6 +1580,12 @@ export class Game {
                 } }],
             };
           });
+          cards.push({ title: t("wal.title"), desc: t("wal.intro"), icon: "#f0b040", actions: [{
+            label: t(s.wallet ? "wal.button" : "wal.connect"), primary: true, onClick: () => {
+              this.ui.closePanel();
+              void this.openWallet();
+            },
+          }] });
           cards.push({
             title: t("shop.any"), desc: t("shop.any.desc"),
             input: { placeholder: t("shop.number"), min: 1, max: 20000 },
@@ -1478,7 +1597,7 @@ export class Game {
                 this.ui.toast(t("shop.badNumber"), t("shop.badNumber.sub"));
                 return;
               }
-              if (s.skins.includes(token)) return wear(token);
+              if (s.skins.includes(token) || wallet.includes(token)) return wear(token);
               if (!this.spend(CUSTOM_SKIN_PRICE)) return;
               s.skins.push(token);
               wear(token);

@@ -299,6 +299,10 @@ export class Ui {
     $("#btn-friends").onclick = f;
   }
 
+  onWalletButton(f: () => void): void {
+    $("#btn-wallet").onclick = f;
+  }
+
   /** A red dot on the menu (and its Friends button) while friend requests wait. */
   setFriendBadge(n: number): void {
     $("#btn-menu").classList.toggle("dot", n > 0);

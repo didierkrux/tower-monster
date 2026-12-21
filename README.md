@@ -30,6 +30,11 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   are all beaten, a green portal leads to the next level. The blue portal takes you back to the hall (E
   key). Every 5 levels there is a Guardian, and behind it a new world (Plains, Caves, Volcano, Glacier,
   Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
+- **My Meebits** (☰ menu, or the Skins shop): connect an Ethereum wallet and wear the Meebits it holds,
+  plus those delegated to it on delegate.xyz (v2 and v1; whole vault, Meebits contract or single token).
+  Read only: the game asks for the address, never for a signature or a transaction. The list is kept with
+  the account, so it works on every device, and is checked again each time the game starts
+  (`src/game/wallet.ts`).
 - **Dances**: after each level you clear, your Meebit dances one of 12 dances (boogie, Gangnam style,
   macarena, shuffle, thriller, salsa, cancan...). Each level cleared unlocks a new one (and the Meebit
   dances it); dance any unlocked one with G (the next one) or Shift + 1 to 9, or from the bag.

@@ -1,5 +1,6 @@
 import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
+import type { WalletMeebits } from "./wallet";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
 
@@ -39,6 +40,8 @@ export interface SaveData {
   seenWelcome: boolean;
   /** best scores in the training rooms */
   training?: { archery?: number; sword?: number };
+  /** the Meebits of the player's own wallet, wearable for free (null: disconnected) */
+  wallet?: WalletMeebits | null;
   /** dances unlocked (motion names), in the order they were unlocked */
   dances: string[];
 }

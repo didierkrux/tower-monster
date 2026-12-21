@@ -430,11 +430,17 @@ export class Player {
   dance(which?: Dance): void {
     if (this.dead || this.falling) return;
     this.danceKind = which ?? DANCES[Math.floor(Math.random() * DANCES.length)];
-    this.danceT = 0;
+    // The last blow is usually still being swung, and the player may still be running: wait for
+    // both to end (for a few seconds at most), then dance.
+    this.danceWait = 6;
+    this.danceT = -1;
   }
 
+  /** seconds a queued dance still waits for the player to be still */
+  private danceWait = 0;
+
   get dancing(): Dance | null {
-    return this.danceT >= 0 ? this.danceKind : null;
+    return this.danceT >= 0 || this.danceWait > 0 ? this.danceKind : null;
   }
 
   private danceT = -1;
@@ -443,6 +449,14 @@ export class Player {
   private danceYaw = 0;
 
   private updateDance(dt: number): void {
+    if (this.danceWait > 0) {
+      this.danceWait -= dt;
+      const busy = this.walking || this.attackT >= 0 || this.castT >= 0 || this.airborne || this.dead || this.falling;
+      if (!busy) {
+        this.danceWait = 0;
+        this.danceT = 0;
+      }
+    }
     if (this.danceT < 0) {
       this.danceYaw = 0;
       return;

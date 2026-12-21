@@ -58,18 +58,22 @@ const SLOTS: Slot[] = [
  * Inside a shop: the shopkeeper behind the counter and the goods on display, for real.
  * Walls are whole; the ones between the camera and the shop lower themselves.
  */
-/** The armory's aisles, one per family of weapons (in catalog order), left to right: the hammers,
- *  mightiest of all, take the middle. Three gold stands per aisle, front to back. */
+/** The armory's aisles, one per family of weapons (listed in catalog order, which is the stands'
+ *  order). Swords, bows and axes on the left; spears and, next to them, hammers on the right; the
+ *  middle stays clear from the door to the armorer. Three gold stands per aisle, front to back. */
 const ARMORY_AISLES: { x: number; family: "swords" | "bows" | "spears" | "axes" | "hammers" }[] = [
-  { x: -9.2, family: "swords" }, { x: -4.6, family: "bows" }, { x: 4.6, family: "spears" },
-  { x: 9.2, family: "axes" }, { x: 0, family: "hammers" },
+  { x: -13.4, family: "swords" }, { x: -9.2, family: "bows" }, { x: 5, family: "spears" },
+  { x: -5, family: "axes" }, { x: 9.2, family: "hammers" },
 ];
-const ARMORY_ROWS = [2.6, 0, -2.6];
+/** Where the forge stands: the right-hand outer aisle, which has no weapons. */
+const FORGE_X = 13.4;
+const ARMORY_ROWS = [1.2, -1.6, -4.4];
+const rowsFor = (_x: number) => ARMORY_ROWS;
 
 function bigSlots(): Slot[] {
   const out: Slot[] = [];
   for (const { x } of ARMORY_AISLES) {
-    for (const z of ARMORY_ROWS) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
+    for (const z of rowsFor(x)) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
   }
   return out;
 }
@@ -92,7 +96,7 @@ function goldStand(group: Group, x: number, z: number): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [22, 17] : [14, 11];
+  [W, D] = kind === "armory" ? [30, 21] : [14, 11];
   const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : SLOTS;
   const group = new Group();
@@ -162,7 +166,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   group.add(banner);
   // Lamps.
   const lamps = kind === "armory"
-    ? [[-6.9, -1.3], [6.9, -1.3], [-2.3, 1.3], [2.3, 1.3], [-6.9, 4.5], [6.9, 4.5]]
+    ? [[-11.3, -3], [-7.1, 1], [7.1, -3], [11.3, 1], [0, -4], [0, 3]]
     : [[-3, -1], [3, -1], [0, 3]];
   for (const [x, z] of lamps) {
     box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
@@ -170,15 +174,17 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   }
   decorate(group, kind, rand);
   if (kind === "armory") {
+    colliders.push({ kind: "box", minX: FORGE_X - 1.1, maxX: FORGE_X + 1.1, minZ: -2.8, maxZ: -0.4 });
     // A golden sign at the back of each aisle.
     for (const { x, family } of ARMORY_AISLES) {
       // Side aisles: sign at the back. The hammers' (middle) aisle: at the front, facing the door, so it
       // never hides the shop's own sign on the back wall.
-      const z = x === 0 ? ARMORY_ROWS[0] + 1.7 : ARMORY_ROWS[ARMORY_ROWS.length - 1] - 1.6;
+      const z = ARMORY_ROWS[ARMORY_ROWS.length - 1] - 1.6;
       const plate = sign(t(`family.${family}`), 2.6, "#6a4300", "#ffe58a");
-      plate.position.set(x, 2.9, z);
+      const y = 2.9;
+      plate.position.set(x, y, z);
       group.add(plate);
-      for (const k of [-1, 1]) box(group, 0.12, 2.9, 0.12, GOLD, x + k * 1.25, 1.45, z, { emissive: 0x8a5a00, glow: 0.5 });
+      for (const k of [-1, 1]) box(group, 0.12, y, 0.12, GOLD, x + k * 1.25, y / 2, z, { emissive: 0x8a5a00, glow: 0.5 });
     }
   }
 
@@ -341,6 +347,13 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.9, 1.1, 0.1, c, x, 2.4, back);
         box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
       }
+      // The forge, in the right-hand outer aisle: stone hearth, glowing coals, chimney hood.
+      box(group, 2.2, 1.0, 2.4, 0x5a5a62, FORGE_X, 0.5, -1.6);
+      box(group, 1.6, 0.25, 1.8, 0xff6a2a, FORGE_X, 1.05, -1.6, { emissive: 0xff4a00, glow: 2, shadow: false });
+      box(group, 2.4, 0.6, 2.6, 0x4a4a52, FORGE_X, 3.4, -1.6);
+      box(group, 0.8, 1.2, 0.8, 0x4a4a52, FORGE_X, 4.0, -1.6);
+      box(group, 1.0, 0.5, 0.6, 0x3a3a42, FORGE_X - 0.4, 0.65, 1.6);
+      box(group, 0.6, 0.4, 0.4, 0x2a2a32, FORGE_X - 0.4, 0.2, 1.6);
       // Anvil and barrel in the back corners, out of the aisles.
       box(group, 1.0, 0.5, 0.6, 0x3a3a42, W / 2 - 1.6, 0.65, back + 1.2);
       box(group, 0.6, 0.4, 0.4, 0x2a2a32, W / 2 - 1.6, 0.2, back + 1.2);

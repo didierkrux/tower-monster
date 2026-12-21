@@ -58,7 +58,7 @@ const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: Mot
 export const VILLAGE_RADIUS = 27;
 export const TOWER_RADIUS = 4.5;
 /** Where the player lands after falling from the sky: right in front of the tower. */
-export const LANDING = new Vector3(0, 0, 9);
+export const LANDING = new Vector3(4, 0, 12);
 
 export function buildVillage(actions: VillageActions): Area {
   const group = new Group();
@@ -175,9 +175,9 @@ export function buildVillage(actions: VillageActions): Area {
     spawnYaw: 0,
     sky: 0xbfe3ff,
     fog: [50, 130],
-    update(dt, player) {
-      // See through the tower when the player walks behind it.
-      const hidden = player.z < -1 && Math.abs(player.x) < 9;
+    update(dt, player, camera) {
+      // See through the tower whenever it stands between the camera and the player.
+      const hidden = crossesBox(camera, player, TOWER_RADIUS + 1.2);
       const target = hidden ? 0.25 : 1;
       for (const m of tower.materials) {
         m.opacity += (target - m.opacity) * Math.min(1, dt * 8);
@@ -194,6 +194,23 @@ export function buildVillage(actions: VillageActions): Area {
 }
 
 /** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
+/** Does the line from a to b (seen from above) pass through the square of half-size h at the origin? */
+function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
+  let t0 = 0, t1 = 1;
+  for (const [p, d] of [[a.x, b.x - a.x], [a.z, b.z - a.z]]) {
+    if (Math.abs(d) < 1e-6) {
+      if (p < -h || p > h) return false;
+      continue;
+    }
+    let ta = (-h - p) / d, tb = (h - p) / d;
+    if (ta > tb) [ta, tb] = [tb, ta];
+    t0 = Math.max(t0, ta);
+    t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
 function buildTower(parent: Group) {
   const g = new Group();
   parent.add(g);

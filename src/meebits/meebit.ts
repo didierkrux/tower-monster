@@ -66,6 +66,13 @@ export class Meebit {
     this.animator.update(dt);
   }
 
+  /** Show or hide the head, jaw and hat (hidden for a first-person camera). */
+  setHeadVisible(visible: boolean): void {
+    this.model.traverse((o) => {
+      if ((o as Mesh).isMesh && /_(head|jaw|hat)_/.test(o.name)) o.visible = visible;
+    });
+  }
+
   /** Make the whole Meebit glow `color` by `amount` (0 = normal), e.g. to flash when hit. */
   tint(color: Color | number, amount: number): void {
     const c = new Color(color);

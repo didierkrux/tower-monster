@@ -56,8 +56,8 @@ const STRINGS = {
     en: "Characters: Meebits (Larva Labs) · Animations: Bailey, MeebCo · Kit: meebits-kit",
   },
   help: {
-    fr: "<b>ZQSD</b> bouger · <b>Maj</b> marcher · <b>Espace</b> sauter · <b>C</b> s'accroupir<br /><b>J</b> / clic gauche : attaque · <b>K</b> / <b>F</b> / clic droit : sort · <b>1-5</b> choisir le sort<br /><b>R</b> / <b>T</b> potions · <b>E</b> interagir · <b>V</b> changer de vue",
-    en: "<b>WASD</b> move · <b>Shift</b> walk · <b>Space</b> jump · <b>C</b> crouch<br /><b>J</b> / left click: attack · <b>K</b> / <b>F</b> / right click: spell · <b>1-5</b> choose spell<br /><b>R</b> / <b>T</b> potions · <b>E</b> interact · <b>V</b> change view",
+    fr: "<b>ZQSD</b> bouger · <b>Maj</b> marcher · <b>Espace</b> sauter · <b>C</b> s'accroupir<br /><b>J</b> / clic gauche : attaque · <b>K</b> / <b>F</b> / clic droit : sort · <b>1-5</b> choisir le sort<br /><b>R</b> / <b>T</b> potions · <b>E</b> interagir · <b>V</b> changer de vue · <b>souris</b> tourner · <b>molette</b> / <b>+ −</b> zoom",
+    en: "<b>WASD</b> move · <b>Shift</b> walk · <b>Space</b> jump · <b>C</b> crouch<br /><b>J</b> / left click: attack · <b>K</b> / <b>F</b> / right click: spell · <b>1-5</b> choose spell<br /><b>R</b> / <b>T</b> potions · <b>E</b> interact · <b>V</b> change view · <b>mouse</b> turn · <b>wheel</b> / <b>+ −</b> zoom",
   },
   close: { fr: "Fermer (Échap)", en: "Close (Esc)" },
   "key.space": { fr: "Espace", en: "Space" },
@@ -85,6 +85,7 @@ const STRINGS = {
   "prompt.talk": { fr: "Parler à l'accueil", en: "Talk to reception" },
   "prompt.leaveLobby": { fr: "Sortir au village", en: "Go out to the village" },
   "prompt.leaveFloor": { fr: "Retour au village", en: "Back to the village" },
+  "prompt.hall": { fr: "Portail vers l'accueil", en: "Portal to reception" },
   "prompt.climb": { fr: "Monter au niveau {l} ({world})", en: "Go up to level {l} ({world})" },
   "prompt.newWorld": { fr: "Nouveau monde : {world}", en: "New world: {world}" },
 
@@ -177,9 +178,11 @@ const STRINGS = {
   "sign.reception": { fr: "ACCUEIL", en: "RECEPTION" },
   "sign.floors": { fr: "ÉTAGES", en: "FLOORS" },
 
+  "mouse.hint": { fr: "🖱 Clique dans le jeu pour tourner la caméra avec la souris (Échap pour la libérer)", en: "🖱 Click in the game to turn the camera with the mouse (Esc to free it)" },
   "view.label": { fr: "Vue : {v}", en: "View: {v}" },
   "view.classic": { fr: "Classique", en: "Classic" },
   "view.behind": { fr: "Derrière", en: "Behind" },
+  "view.first": { fr: "Première personne", en: "First person" },
   "view.top": { fr: "Dessus", en: "Top" },
   "view.far": { fr: "Loin", en: "Far" },
   "view.button": { fr: "Vue (V)", en: "View (V)" },

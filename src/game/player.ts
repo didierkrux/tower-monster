@@ -198,10 +198,11 @@ export class Player {
   }
 
   /**
-   * `tank`: steer like a car (left/right turn, forward/back move), for the camera behind the player.
-   * Otherwise directions are on screen (the camera looks towards -Z).
+   * `camYaw`: where the camera is round the player (0 = on the +Z side, looking towards -Z).
+   * Keys move the player relative to the screen, so "up" always goes away from the camera.
    */
-  update(dt: number, input: Input, colliders: Collider[], bound: number, tank = false): void {
+  update(dt: number, input: Input, colliders: Collider[], bound: number, camYaw = 0, lockYaw?: number): void {
+    if (lockYaw !== undefined && !this.falling) this.yaw = lockYaw; // first person: face where we look
     const m = this.meebit;
     this.shake = Math.max(0, this.shake - dt);
     this.invulnFor = Math.max(0, this.invulnFor - dt);
@@ -222,12 +223,9 @@ export class Player {
       this.play("idle3");
     } else {
       let { x, z } = this.frozen ? { x: 0, z: 0 } : input.moveAxes();
-      if (tank) {
-        // Turn with left/right, then move along the way the Meebit faces.
-        this.yaw -= x * 2.6 * dt;
-        const f = -z;
-        x = Math.sin(this.yaw) * f * (f < 0 ? 0.55 : 1);
-        z = Math.cos(this.yaw) * f * (f < 0 ? 0.55 : 1);
+      if (camYaw) {
+        const c = Math.cos(camYaw), sn = Math.sin(camYaw);
+        [x, z] = [x * c + z * sn, -x * sn + z * c];
       }
       const moving = Math.abs(x) > 1e-3 || Math.abs(z) > 1e-3;
       this.crouching = !this.frozen && !this.airborne && (input.isDown("KeyC") || input.isDown("ControlLeft"));
@@ -250,7 +248,7 @@ export class Player {
         const len = Math.max(1, Math.hypot(x, z));
         x /= len;
         z /= len;
-        if (this.attackT < 0 && this.castT < 0 && !tank) {
+        if (this.attackT < 0 && this.castT < 0 && lockYaw === undefined) {
           const target = Math.atan2(x, z);
           const delta = MathUtils.euclideanModulo(target - this.yaw + Math.PI, Math.PI * 2) - Math.PI;
           this.yaw += delta * Math.min(1, dt * 14);

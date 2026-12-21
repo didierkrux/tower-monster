@@ -1,4 +1,4 @@
-import { Mesh, Timer, Vector3 } from "three";
+import { MathUtils, Mesh, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
@@ -20,15 +20,23 @@ import { box } from "./voxel";
 import { buildVillage, LANDING, ShopKind } from "./village";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
-const CAMERA_VILLAGE = new Vector3(0, 9, 12.5);
-const CAMERA_TOWER = new Vector3(0, 11, 9);
-const CAMERA_FALL = new Vector3(0, 3, 15);
+/** Each view: distance from the player and how steeply the camera looks down (radians). */
+const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number] }> = {
+  classic: { village: [15.4, 0.62], tower: [14.2, 0.88] },
+  behind: { village: [6.5, 0.36], tower: [6, 0.4] },
+  first: { village: [0, 0], tower: [0, 0] }, // the camera is in the head; see updateCamera
+  top: { village: [20, 1.4], tower: [19, 1.4] },
+  far: { village: [28, 0.66], tower: [24, 0.9] },
+};
+const FALL_CFG: [number, number] = [15, 0.2];
+/** Camera round the player after landing: off to one side, so the tower doesn't fill the view. */
+const LANDING_CAM_YAW = -0.75;
 const FALL_HEIGHT = 45;
 const PRELOAD: MotionName[] = ["idle1", "idle3", "idle5", "run1", "walk1"];
 const DEFAULT_TOKEN = SKINS[0].token;
 
-export type View = "classic" | "behind" | "top" | "far";
-const VIEWS: View[] = ["classic", "behind", "top", "far"];
+export type View = "classic" | "behind" | "first" | "top" | "far";
+const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
 const VIEW_KEY = "tower-monster-view";
 function loadView(): View {
   try {
@@ -72,7 +80,20 @@ export class Game {
   private deadFor = 0;
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
-  private readonly camOffset = CAMERA_FALL.clone();
+  /** camera position round the player (radians, 0 = on the +Z side), steered by the mouse */
+  private camYaw = LANDING_CAM_YAW;
+  private camDist = FALL_CFG[0];
+  private camPitch = FALL_CFG[1];
+  /** the player's own tilt (mouse up/down) and zoom (wheel) on top of the view */
+  private pitchAdjust = 0;
+  private zoom = 1;
+  /** looking up/down in first person */
+  private fpsPitch = 0;
+  private mouseIdle = 0;
+  /** zoom steps asked for with the on-screen buttons */
+  zoomButtons = 0;
+  /** portals only fire once the player has stepped out of every portal */
+  private portalArmed = true;
   private readonly lookShift = new Vector3();
   view: View = loadView();
 
@@ -86,6 +107,7 @@ export class Game {
     this.stage.renderer.setAnimationLoop((t) => this.tick(t));
     this.ui.applyLanguage();
     this.ui.onViewButton(() => this.cycleView());
+    this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     onLangChange(() => this.languageChanged());
   }
 
@@ -143,6 +165,7 @@ export class Game {
     this.player.dropFrom(FALL_HEIGHT);
     this.camLook.copy(this.player.position);
     this.ui.showHud(true);
+    this.input.lockOnClick = true;
     this.mode = "play";
   }
 
@@ -248,6 +271,7 @@ export class Game {
     const area = buildFloor(world, () => this.floorTitle(floor), {
       climb: () => this.go(() => this.makeFloor(this.save.floor), () => this.announceFloor()),
       leave: () => this.goVillage(),
+      hall: () => this.go(() => this.makeLobby()),
       nextFloorLabel: () => this.nextFloorLabel(this.save.floor),
       isCleared: () => this.cleared,
     }, floor);
@@ -667,7 +691,10 @@ export class Game {
         if (input.wasPressed("KeyT")) this.usePotion("mana");
       }
       if (this.mode !== "title" && !this.ui.isPanelOpen && input.wasPressed("KeyV")) this.cycleView();
-      p.update(dt, input, area.colliders, area.bound, this.view === "behind");
+      this.steerCamera(dt, playing);
+      const first = this.view === "first";
+      p.update(dt, input, area.colliders, area.bound, this.camYaw, first ? this.camYaw + Math.PI : undefined);
+      p.meebit.setHeadVisible(!first || p.falling);
 
       // Rest in the village and the hall; mana always comes back.
       if (area.kind !== "floor" && !p.dead) p.hp = Math.min(this.maxHp, p.hp + 30 * dt);
@@ -675,15 +702,28 @@ export class Game {
       for (const k in this.cooldowns) this.cooldowns[k] = Math.max(0, this.cooldowns[k] - dt);
 
       // What can be used from here?
-      let near = null;
+      // Doors and people need E; portals take the player as soon as they step in.
+      let near: (typeof area.interactables)[number] | null = null;
+      let inPortal = false;
       if (playing && !p.falling && !p.dead) {
         for (const it of area.interactables) {
           if (it.enabled && !it.enabled()) continue;
-          if (Math.hypot(p.position.x - it.x, p.position.z - it.z) < it.r) near = it;
+          const d = Math.hypot(p.position.x - it.x, p.position.z - it.z);
+          if (it.auto) {
+            if (d < it.r) {
+              inPortal = true;
+              if (this.portalArmed) {
+                this.portalArmed = false;
+                it.action();
+              }
+            } else if (d < it.r + 2.5 && !near) near = it;
+          } else if (d < it.r) near = it;
         }
+        if (!inPortal) this.portalArmed = true;
       }
-      this.ui.prompt(near?.label ?? null);
-      if (near && input.wasPressed("KeyE")) near.action();
+      this.ui.prompt(near?.label ?? null, !near?.auto);
+      this.ui.mouseHint(playing && !input.locked);
+      if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
       // Monsters.
       const ctx = {
@@ -715,7 +755,7 @@ export class Game {
       this.updateCamera(dt);
     }
 
-    area.update(dt, p ? p.position : new Vector3(0, 0, 30));
+    area.update(dt, p ? p.position : new Vector3(0, 0, 30), this.stage.camera.position);
     this.effects.update(dt);
     this.input.endFrame();
     this.stage.render();
@@ -753,12 +793,50 @@ export class Game {
 
   cycleView(): void {
     this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length];
+    // Into first person: look the way the Meebit faces.
+    if (this.view === "first" && this.player) {
+      this.camYaw = this.player.yaw + Math.PI;
+      this.fpsPitch = -0.1;
+    }
     try {
       localStorage.setItem(VIEW_KEY, this.view);
     } catch {
       /* no storage */
     }
     this.ui.toast(t("view.label", { v: t(`view.${this.view}`) }), "", 1.2);
+  }
+
+  private setFov(fov: number): void {
+    const cam = this.stage.camera;
+    if (Math.abs(cam.fov - fov) < 0.01) return;
+    cam.fov += (fov - cam.fov) * 0.25;
+    cam.updateProjectionMatrix();
+  }
+
+  /** Mouse turns the camera round the player (when captured), the wheel zooms. */
+  private steerCamera(dt: number, playing: boolean): void {
+    const { dx, dy, wheel } = this.input.takeMouse();
+    if (!playing) return;
+    if (dx || dy) this.mouseIdle = 0;
+    else this.mouseIdle += dt;
+    this.camYaw -= dx * 0.0035;
+    if (this.view === "first") this.fpsPitch = MathUtils.clamp(this.fpsPitch - dy * 0.003, -1.2, 1.2);
+    else this.pitchAdjust = MathUtils.clamp(this.pitchAdjust + dy * 0.003, -0.5, 0.6);
+    // Zoom in every view: wheel, +/- keys or the on-screen buttons.
+    const k = this.input;
+    let steps = wheel;
+    if (k.wasPressed("Equal") || k.wasPressed("NumpadAdd")) steps -= 1;
+    if (k.wasPressed("Minus") || k.wasPressed("NumpadSubtract")) steps += 1;
+    steps += this.zoomButtons;
+    this.zoomButtons = 0;
+    if (steps) this.zoom = MathUtils.clamp(this.zoom * Math.pow(1.15, steps), 0.35, 2.2);
+    // Behind the player without the mouse: swing round behind them as they run.
+    const p = this.player;
+    if (this.view === "behind" && this.mouseIdle > 1.5 && p.meebit.animator.current?.travel) {
+      const target = p.yaw + Math.PI;
+      const d = MathUtils.euclideanModulo(target - this.camYaw + Math.PI, Math.PI * 2) - Math.PI;
+      this.camYaw += d * Math.min(1, dt * 1.5);
+    }
   }
 
   private updateCamera(dt: number): void {
@@ -768,21 +846,35 @@ export class Game {
     const inTower = area.kind !== "village";
     const look = p.position.clone().setY(p.position.y + 1);
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
-    const want = new Vector3();
-    const shift = new Vector3();
-    if (p.falling && p.position.y > 6) want.copy(CAMERA_FALL);
-    else if (this.view === "behind") {
+    if (this.view === "first" && !p.falling) {
+      // In the Meebit's head, looking where it faces. Zoom narrows the field of view.
       const fwd = p.forward();
-      want.copy(fwd).multiplyScalar(-5.5).setY(2.6);
-      shift.copy(fwd).multiplyScalar(2.5).setY(0.3);
-    } else if (this.view === "top") want.set(0, 20, 3);
-    else if (this.view === "far") want.set(0, inTower ? 19 : 17, inTower ? 15 : 22);
-    else want.copy(inTower ? CAMERA_TOWER : CAMERA_VILLAGE);
-    this.camOffset.lerp(want, Math.min(1, dt * (this.view === "behind" ? 6 : 2.5)));
+      const eye = p.position.clone().addScaledVector(fwd, 0.18).setY(p.position.y + p.meebit.height * 0.86 - (p.crouching ? 0.3 : 0));
+      cam.position.copy(eye);
+      const c = Math.cos(this.fpsPitch);
+      cam.lookAt(eye.clone().add(new Vector3(fwd.x * c, Math.sin(this.fpsPitch), fwd.z * c)));
+      this.setFov(MathUtils.clamp(72 * this.zoom, 20, 100));
+      this.camLook.copy(look);
+      this.camDist = 0.5;
+      this.stage.followWithSun(p.position.x, p.position.z);
+      return;
+    }
+    this.setFov(40);
+    const [dist, pitch] = p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[this.view][inTower ? "tower" : "village"];
+    const k = Math.min(1, dt * 3);
+    this.camDist += (dist * this.zoom - this.camDist) * k;
+    this.camPitch += (MathUtils.clamp(pitch + this.pitchAdjust, 0.08, 1.48) - this.camPitch) * k;
+    const flat = Math.cos(this.camPitch) * this.camDist;
+    const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
+    // Close behind the player, look a little ahead of them.
+    const shift = this.view === "behind" && !p.falling
+      ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5)
+      : new Vector3();
     this.lookShift.lerp(shift, Math.min(1, dt * 6));
-    cam.position.copy(this.camLook).add(this.camOffset);
-    // Behind the player inside the tower, keep the camera within the walls.
-    if (inTower && this.view === "behind") {
+    cam.position.copy(this.camLook).add(offset);
+    // Close to the player inside the tower: stay under the ceiling and within the walls.
+    if (inTower && this.camDist < 9) {
+      cam.position.y = Math.min(cam.position.y, 5.2);
       const d = Math.hypot(cam.position.x, cam.position.z), max = area.bound - 0.4;
       if (d > max) {
         cam.position.x *= max / d;
@@ -794,5 +886,6 @@ export class Game {
     cam.lookAt(this.camLook.clone().add(this.lookShift));
     this.stage.followWithSun(p.position.x, p.position.z);
   }
+
 
 }

@@ -104,3 +104,4 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 #loading { position: fixed; bottom: 40%; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; background: var(--panel); font-weight: 700; }
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
 #fade.on { opacity: 1; }
+#mouse-hint { position: absolute; bottom: 92px; right: 14px; font-size: 12px; padding: 6px 10px; border-radius: 8px; background: var(--panel); opacity: 0.85; }

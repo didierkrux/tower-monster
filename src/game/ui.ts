@@ -57,6 +57,14 @@ export class Ui {
     noFocus($("#btn-view"));
   }
 
+  onZoomButtons(f: (steps: number) => void): void {
+    for (const [id, steps] of [["#btn-zoom-in", -1], ["#btn-zoom-out", 1]] as const) {
+      const b = $(id);
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.onclick = () => f(steps);
+    }
+  }
+
   onViewButton(f: () => void): void {
     $("#btn-view").onclick = f;
   }
@@ -126,10 +134,16 @@ export class Ui {
     });
   }
 
-  prompt(text: string | null): void {
+  /** What can be done here. `key`: show the E key (doors, people); portals just need walking in. */
+  prompt(text: string | null, key = true): void {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
-    if (text) el.innerHTML = `<kbd>E</kbd> ${esc(text)}`;
+    if (text) el.innerHTML = key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`;
+  }
+
+  /** The hint about the mouse, shown while it isn't captured. */
+  mouseHint(show: boolean): void {
+    $("#mouse-hint").classList.toggle("hidden", !show);
   }
 
   /** A big message in the middle of the screen for a few seconds. */
@@ -149,6 +163,7 @@ export class Ui {
   /** A message box. Resolves with the index of the button pressed. */
   dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string): Promise<number> {
     this.panelOpen = true;
+    if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#dialog");
     el.innerHTML = `<div class="box">
       ${speaker ? `<div class="speaker">${esc(speaker)}</div>` : ""}
@@ -179,6 +194,7 @@ export class Ui {
   /** A shop. `render` is called again after every click, so cards show the new state. */
   panel(title: string, subtitle: string, render: () => Card[], onClose: () => void, coins: () => number): void {
     this.panelOpen = true;
+    if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#panel");
     const draw = () => {
       const cards = render();

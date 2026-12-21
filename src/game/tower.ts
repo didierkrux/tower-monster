@@ -1,5 +1,6 @@
 import {
-  CircleGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3,
+  CircleGeometry, Color, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, TorusGeometry,
+  Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
 import { WorldDef } from "./catalog";
@@ -8,7 +9,14 @@ import { Npc } from "./npc";
 import { Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
 
-/** A round stone room: floor, wall of blocks with torches, exit door at +Z. */
+const WALL_H = 5.2;
+const CEILING_H = 5.6;
+
+/**
+ * A closed round stone room: floor, a full wall of blocks with torches, a ceiling, and a wooden
+ * door at +Z. Returns `walls(camera)`: call it every frame to lower the stretch of wall between
+ * the camera and the room (and only that), so the player is always in view.
+ */
 function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number) {
   const rand = seeded(seed);
   const floor = new Mesh(new CircleGeometry(radius + 1, 48), new MeshStandardMaterial({ color: floorColor, roughness: 0.95 }));
@@ -19,24 +27,55 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
     const a = rand() * Math.PI * 2, r = rand() * radius;
     box(group, 0.9, 0.03, 0.9, vary(floorColor, 0.25, rand), Math.cos(a) * r, 0.015, Math.sin(a) * r, { shadow: false });
   }
+  // Ceiling: only seen from below (from above, it is culled), and it casts no shadow.
+  const ceiling = new Mesh(new CircleGeometry(radius + 1.3, 48), new MeshStandardMaterial({ color: new Color(wallColor).multiplyScalar(0.55) }));
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = CEILING_H;
+  group.add(ceiling);
+
+  const segs: { g: Group; a: number; torch?: Object3D; cur: number }[] = [];
   const n = 44;
+  const r = radius + 0.6;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    // Leave a gap for the door at +Z (a = PI/2).
-    if (Math.abs(a - Math.PI / 2) < 0.13) continue;
-    const r = radius + 0.6;
-    // Cutaway: the half of the wall nearest the camera (+Z) stays low, like a diorama.
-    const front = Math.sin(a) > 0.2;
-    const h = front ? 0.9 : 4 + rand() * 0.6;
-    const w = box(group, 1.2, h, (2 * Math.PI * r) / n + 0.05, vary(wallColor, 0.25, rand), Math.cos(a) * r, h / 2, Math.sin(a) * r);
-    w.rotation.y = -a;
-    if (i % 6 === 3 && !front) {
-      box(group, 0.2, 0.5, 0.2, accent, Math.cos(a) * (r - 0.65), 2.6, Math.sin(a) * (r - 0.65), { emissive: accent, glow: 2, shadow: false });
-    }
+    const g = new Group();
+    g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    g.rotation.y = -a;
+    const h = WALL_H + rand() * 0.6;
+    box(g, 1.2, h, (2 * Math.PI * r) / n + 0.06, vary(wallColor, 0.25, rand), 0, h / 2, 0);
+    let torch: Object3D | undefined;
+    if (i % 6 === 3) torch = box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false });
+    group.add(g);
+    segs.push({ g, a, torch, cur: 1 });
   }
-  // Way out: a glowing mat in the gap of the wall.
-  box(group, 2.4, 0.06, 1.6, 0x0d0b14, 0, 0.03, radius + 0.4, { shadow: false });
-  box(group, 2.6, 0.05, 0.12, accent, 0, 0.05, radius - 0.4, { emissive: accent, glow: 1.5, shadow: false });
+  // The way out: a wooden door set in the wall at +Z.
+  const door = new Group();
+  door.position.set(0, 0, radius - 0.02);
+  box(door, 2.2, 3.2, 0.2, 0x8a5a30, 0, 1.6, 0);
+  for (const x of [-0.55, 0, 0.55]) box(door, 0.08, 3.2, 0.24, 0x5a3a20, x, 1.6, 0);
+  for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0x4a4a52, 0, y, 0);
+  box(door, 2.6, 0.05, 0.12, accent, 0, 0.05, -0.5, { emissive: accent, glow: 1.5, shadow: false });
+  group.add(door);
+
+  return (camera: Vector3, dt: number) => {
+    const camAz = Math.atan2(camera.z, camera.x);
+    const outside = Math.hypot(camera.x, camera.z) > radius * 0.45;
+    for (const s of segs) {
+      const diff = Math.abs(MathUtils.euclideanModulo(s.a - camAz + Math.PI, Math.PI * 2) - Math.PI);
+      const target = outside && diff < 1.15 ? 0.2 : 1;
+      s.cur += (target - s.cur) * Math.min(1, dt * 8);
+      s.g.scale.y = s.cur;
+      if (s.torch) s.torch.visible = s.cur > 0.7;
+    }
+    const doorAz = Math.PI / 2;
+    const dd = Math.abs(MathUtils.euclideanModulo(doorAz - camAz + Math.PI, Math.PI * 2) - Math.PI);
+    door.scale.y = outside && dd < 1.15 ? 0.3 : 1;
+  };
+}
+
+/** Background and fog inside: dark, so nothing of the outside shows. */
+function inside(wallColor: number): number {
+  return new Color(wallColor).multiplyScalar(0.18).getHex();
 }
 
 /** A glowing ring standing on a step. `size` scales it (1 = just taller than a Meebit). */
@@ -91,7 +130,7 @@ const GUESTS: [number, number, number, number, "chat1" | "chat2" | "chat3" | "id
 export function buildLobby(actions: LobbyActions): Area {
   const group = new Group();
   const R = 11;
-  room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3);
+  const walls = room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3);
   // Carpet to the desk.
   box(group, 2.4, 0.04, 14, 0x8a2a3a, 0, 0.03, 2, { shadow: false });
   // Reception desk.
@@ -115,6 +154,10 @@ export function buildLobby(actions: LobbyActions): Area {
 
   // Tables, plants and benches so the hall feels lived in.
   const colliders: Collider[] = [{ kind: "box", minX: -2.3, maxX: 2.3, minZ: -6.6, maxZ: -3.9 }];
+  // The big portal's pillars (the ring itself can be walked through).
+  for (const k of [-1, 1]) {
+    colliders.push({ kind: "circle", x: 6.4 + k * 2.98 * Math.cos(0.7), z: -5.4 + k * 2.98 * Math.sin(0.7), r: 0.45 });
+  }
   for (const [x, z, c] of [[-5.3, 2.6, 0xd8434a], [4.8, 4.8, 0x3a6ab8], [-6.6, -2.2, 0x3a7a4a]] as const) {
     table(group, x, z, c);
     colliders.push({ kind: "circle", x, z, r: 1.0 });
@@ -148,7 +191,7 @@ export function buildLobby(actions: LobbyActions): Area {
 
   const interactables: Interactable[] = [
     { x: 0, z: -3, r: 2.2, label: "", action: actions.talk },
-    { x: 4.6, z: -3.3, r: 2.8, label: "", action: actions.climb },
+    { x: 6.4, z: -5.4, r: 1.5, label: "", action: actions.climb, auto: true },
     { x: 0, z: R - 0.5, r: 2.0, label: "", action: actions.leave },
   ];
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.talk") });
@@ -165,11 +208,12 @@ export function buildLobby(actions: LobbyActions): Area {
     bound: R,
     spawn: new Vector3(0, 0, R - 2.5),
     spawnYaw: Math.PI,
-    sky: 0x1a1620,
-    fog: [30, 60],
-    update(dt, player) {
+    sky: inside(0x6a6258),
+    fog: [26, 50],
+    update(dt, player, camera) {
       time += dt;
       stairs.children[0].rotation.z = time;
+      walls(camera, dt);
       for (const n of npcs) n.update(dt, player);
     },
     dispose() {
@@ -182,17 +226,21 @@ export function buildLobby(actions: LobbyActions): Area {
 export interface FloorActions {
   climb(): void;
   leave(): void;
+  /** back to the tower's hall */
+  hall(): void;
   nextFloorLabel(): string;
   isCleared(): boolean;
 }
 
 export const FLOOR_RADIUS = 13;
+/** Where the portal back to the hall stands on every floor. */
+const HALL_PORTAL = { x: -8, z: 6.5 };
 
 /** One level of the tower, themed by its world. Monsters are added by the game. */
 export function buildFloor(world: WorldDef, title: () => string, actions: FloorActions, seed: number): Area & { portal: Group } {
   const group = new Group();
   const R = FLOOR_RADIUS;
-  room(group, R, world.floor, world.wall, world.accent, seed);
+  const walls = room(group, R, world.floor, world.wall, world.accent, seed);
   const colliders: Collider[] = [];
   const rand = seeded(seed * 31 + 1);
   // Pillars.
@@ -202,6 +250,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     const r = 6 + rand() * 3;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 6 && Math.abs(x) < 3) continue; // keep the entrance clear
+    if (Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) < 3.2) continue; // and the way to the hall
     const c = new Color(world.wall).offsetHSL(0, 0, 0.08).getHex();
     box(group, 1.4, 4.5, 1.4, c, x, 2.25, z);
     box(group, 1.8, 0.4, 1.8, world.wall, x, 0.2, z);
@@ -212,14 +261,25 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   const up = portal(world.accent);
   up.visible = false;
   group.add(up);
+  // A golden portal straight back to the hall.
+  const hall = portal(0xffd23f, 1.1);
+  hall.position.set(HALL_PORTAL.x, 0, HALL_PORTAL.z);
+  hall.rotation.y = Math.atan2(-HALL_PORTAL.x, -HALL_PORTAL.z);
+  group.add(hall);
+  const hallSign = sign(t("sign.reception"), 2.2);
+  hallSign.position.set(HALL_PORTAL.x, 3.5, HALL_PORTAL.z);
+  hallSign.rotation.y = hall.rotation.y;
+  group.add(hallSign);
   const label = sign(`${title()} · ${tr(world.name)}`, 5);
   label.position.set(0, 4.8, -R - 0.05);
   group.add(label);
 
   const interactables: Interactable[] = [
-    { x: 0, z: 1.2, r: 2.2, label: "", action: actions.climb, enabled: actions.isCleared },
+    { x: 0, z: 0, r: 1.0, label: "", action: actions.climb, enabled: actions.isCleared, auto: true },
     { x: 0, z: R - 0.5, r: 2.0, label: "", action: actions.leave },
+    { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.0, label: "", action: actions.hall, auto: true },
   ];
+  Object.defineProperty(interactables[2], "label", { get: () => t("prompt.hall") });
   Object.defineProperty(interactables[0], "label", { get: actions.nextFloorLabel });
   Object.defineProperty(interactables[1], "label", { get: () => t("prompt.leaveFloor") });
 
@@ -233,13 +293,15 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     bound: R,
     spawn: new Vector3(0, 0, R - 2.5),
     spawnYaw: Math.PI,
-    sky: world.sky,
-    fog: [28, 60],
+    sky: inside(world.wall),
+    fog: [26, 50],
     portal: up,
-    update(dt) {
+    update(dt, _player, camera) {
       time += dt;
       up.visible = actions.isCleared();
       up.children[0].rotation.z = time;
+      hall.children[0].rotation.z = -time;
+      walls(camera, dt);
     },
     dispose() {
       group.removeFromParent();

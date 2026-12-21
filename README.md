@@ -6,8 +6,8 @@ dans le navigateur. *A tower-fighting game with Meebits, in French and English.*
 Ton Meebit tombe du ciel, à travers les nuages, à côté d'une grande tour carrée dont personne n'a vu le
 haut. Autour, un village : des maisons d'habitants, des villageois, un puits, et quatre boutiques :
 **Armurerie** (armes et améliorations), **Sorts**, **Soins** (potions, cœurs) et **Skins** (porter un autre
-Meebit). Dans la Tour, l'accueil (avec des tables et des gens) explique les règles : chaque étage est
-rempli de monstres, il faut tous les battre pour monter. Tous les 5 niveaux, un Gardien garde la sortie
+Meebit). Dans la Tour, qui est fermée (on ne voit pas dehors), l'accueil (avec des tables et des gens) explique les règles : chaque étage est
+rempli de monstres, il faut tous les battre pour que le portail s'ouvre ; un portail doré ramène à l'accueil à tout moment. Tous les 5 niveaux, un Gardien garde la sortie
 vers un nouveau monde (Plaines, Cavernes, Volcan, Glacier, Néant), où les monstres sont plus forts.
 Chaque monstre rapporte des pièces à dépenser au village. La partie est sauvegardée dans le navigateur.
 
@@ -21,8 +21,10 @@ Chaque monstre rapporte des pièces à dépenser au village. La partie est sauve
 | J ou clic gauche | attaquer |
 | K, F ou clic droit | lancer le sort (1-5 pour choisir) |
 | R / T | potion de vie / de mana |
-| E | interagir (entrer, parler, monter) |
-| V | changer de vue : Classique, Derrière (gauche/droite tourne), Dessus, Loin |
+| E | interagir (entrer, parler) ; les portails se traversent sans touche |
+| souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
+| molette, + / − | zoomer / dézoomer, dans toutes les vues |
+| V | changer de vue : Classique, Derrière, Première personne, Dessus, Loin |
 
 Le bouton FR/EN en haut à droite (ou sur l'écran titre) change la langue. Le logo est dans
 `public/logo.jpg`.

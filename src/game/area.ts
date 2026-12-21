@@ -10,6 +10,8 @@ export interface Interactable {
   action(): void;
   /** hidden when this returns false */
   enabled?(): boolean;
+  /** a portal: walking into it is enough, no key */
+  auto?: boolean;
 }
 
 /** A place the player can be: the village, the tower's hall, or a tower floor. */
@@ -26,6 +28,6 @@ export interface Area {
   readonly sky: number;
   readonly fog: [number, number];
   readonly name: string;
-  update(dt: number, player: Vector3): void;
+  update(dt: number, player: Vector3, camera: Vector3): void;
   dispose(): void;
 }

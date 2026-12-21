@@ -32,6 +32,9 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
 - **My Meebits** (☰ menu, or the Skins shop): connect an Ethereum wallet and wear the Meebits it holds,
   plus those delegated to it on delegate.xyz (v2 and v1; whole vault, Meebits contract or single token).
+  Wallets connect through Reown AppKit (WalletConnect): browser extensions, wallet apps on phones, or a QR
+  code. The project ID is public and set in `src/game/wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new
+  domains must be allowed in the Reown dashboard.
   Read only: the game asks for the address, never for a signature or a transaction. The list is kept with
   the account, so it works on every device, and is checked again each time the game starts
   (`src/game/wallet.ts`).

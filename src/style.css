@@ -384,6 +384,3 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
   user-select: all; -webkit-user-select: all; }
 #touch .dance { right: calc(max(24px, var(--sar)) + 190px); bottom: calc(96px + var(--sab)); width: 50px; height: 50px; font-size: 22px; }
 #dialog .team-code.name-field input { text-transform: none; letter-spacing: 0; }
-/* Wallet: open the game in a wallet app's browser. */
-.wallet-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.wallet-link { padding: 10px 14px; border-radius: 10px; background: rgb(255 255 255 / 0.1); border: 1px solid var(--line); color: #fff; font-weight: 700; text-decoration: none; }

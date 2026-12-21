@@ -22,7 +22,7 @@ import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
-import { askAddress, findWallets, FoundWallet, readMeebits, walletAppLinks } from "./wallet";
+import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
@@ -408,21 +408,26 @@ export class Game {
     }, () => s.coins);
   }
 
+  /** the wallet window covers the game: no need to draw it */
+  private walletOpen = false;
+
   private async connectWallet(): Promise<boolean> {
-    const wallets = await findWallets();
-    if (!wallets.length) {
-      const links = walletAppLinks().map((l) => `<a class="wallet-link" href="${l.url}">${l.name}</a>`).join("");
-      await this.ui.dialog(t("wal.title"), [t("wal.intro"), t("wal.none")], ["OK"], undefined, `<p class="wallet-links">${links}</p>`);
-      return false;
-    }
     if ((await this.ui.dialog(t("wal.title"), [t("wal.intro"), t("wal.safe")], [t("wal.connect"), t("team.close")])) !== 0) return false;
-    let pick: FoundWallet | undefined = wallets[0];
-    if (wallets.length > 1) pick = wallets[await this.ui.dialog(t("wal.which"), [], [...wallets.map((x) => x.name), t("team.close")])];
-    if (!pick) return false;
-    let address: string;
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.ui.loading(t("wal.opening"));
+    let address: string | null;
+    this.walletOpen = true;
     try {
-      address = await askAddress(pick);
-    } catch {
+      address = await askAddress(() => this.ui.loading(null));
+    } catch (e) {
+      console.warn("Could not open the wallet window:", e);
+      this.ui.loading(null);
+      this.ui.toast(t("wal.noWindow"), "", 3.5);
+      return false;
+    } finally {
+      this.walletOpen = false;
+    }
+    if (!address) {
       this.ui.toast(t("wal.refused"), "", 2.5);
       return false;
     }
@@ -1942,7 +1947,7 @@ export class Game {
     this.effects.update(dt);
     this.updateChallenge(dt);
     this.input.endFrame();
-    this.stage.render();
+    if (!this.walletOpen) this.stage.render(); // else the last image stays, behind the wallet window
   }
 
   private updateHud(): void {

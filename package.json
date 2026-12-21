@@ -1,7 +1,7 @@
 {
   "name": "tower-monster",
   "private": true,
-  "version": "0.18.1",
+  "version": "0.19.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@reown/appkit": "^2.0.0",
+    "@reown/appkit-adapter-ethers": "^2.0.0",
+    "ethers": "^6.18.0",
     "nostr-tools": "^2.26.1",
     "qrcode": "^1.5.4",
     "three": "^0.188.0",

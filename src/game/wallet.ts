@@ -1,6 +1,7 @@
 // Wear the Meebits you hold: connect an Ethereum wallet and read which Meebits it owns, plus the ones
 // delegated to it from a vault (delegate.xyz). Read only: the game asks for the address, never for a
-// signature or a transaction. `viem` is only downloaded when a wallet is used.
+// signature or a transaction. Wallets connect through Reown AppKit (WalletConnect). All of it is only
+// downloaded when a wallet is used.
 
 const MEEBITS = "0x7Bd29408f11D2bFC23c34f18275bBf23bB716Bc7";
 const DELEGATE_V2 = "0x00000000000000447e69651d841bD8D104Bed493";
@@ -18,46 +19,71 @@ export interface WalletMeebits {
   delegated: number[];
 }
 
-interface Eip1193 {
-  request(args: { method: string; params?: unknown[] }): Promise<unknown>;
+/** Reown (WalletConnect) project. It identifies the app and is public: every page visitor can see it. */
+const PROJECT_ID: string = import.meta.env.VITE_WALLET_CONNECT_PROJECT_ID ?? "5b0007da5d8255ba4cbe0f41d2e943e4";
+
+type AppKit = ReturnType<(typeof import("@reown/appkit"))["createAppKit"]>;
+let kit: Promise<AppKit> | null = null;
+
+/** Reown's wallet window, downloaded the first time it is needed. */
+function appKit(): Promise<AppKit> {
+  kit ??= (async () => {
+    const [{ createAppKit }, { EthersAdapter }, { mainnet }] = await Promise.all([
+      import("@reown/appkit"), import("@reown/appkit-adapter-ethers"), import("@reown/appkit/networks"),
+    ]);
+    const k = createAppKit({
+      projectId: PROJECT_ID,
+      adapters: [new EthersAdapter()],
+      networks: [mainnet],
+      metadata: {
+        name: "Tower Monster", description: "Play as your own Meebits. Reads your address only.",
+        url: location.origin, icons: [`${location.origin}/icon-192.png`],
+      },
+      // Only wallets: no email or social logins, no buying or swapping, no tracking.
+      features: { email: false, socials: [], swaps: false, onramp: false, analytics: false },
+      enableReconnect: false,
+      enableNetworkSwitch: false,
+      allowUnsupportedChain: true, // the address is all we need, whatever network the wallet is on
+      themeMode: "dark",
+      themeVariables: { "--w3m-accent": "#8a5cff", "--w3m-z-index": 60 },
+    });
+    await k.ready();
+    return k;
+  })();
+  kit.catch(() => (kit = null)); // offline: try again next time
+  return kit;
 }
 
-export interface FoundWallet {
-  name: string;
-  provider: Eip1193;
-}
-
-/** The wallets in this browser (extensions, or the wallet app whose browser this is). */
-export async function findWallets(): Promise<FoundWallet[]> {
-  const found = new Map<string, FoundWallet>();
-  const onAnnounce = (e: Event) => {
-    const d = (e as CustomEvent<{ info: { uuid: string; name: string }; provider: Eip1193 }>).detail;
-    if (d?.provider) found.set(d.info.uuid, { name: d.info.name, provider: d.provider });
-  };
-  window.addEventListener("eip6963:announceProvider", onAnnounce);
-  window.dispatchEvent(new Event("eip6963:requestProvider"));
-  await new Promise((r) => setTimeout(r, 250));
-  window.removeEventListener("eip6963:announceProvider", onAnnounce);
-  const injected = (window as unknown as { ethereum?: Eip1193 }).ethereum;
-  if (!found.size && injected) found.set("injected", { name: "Wallet", provider: injected });
-  return [...found.values()];
-}
-
-/** Ask the wallet for its address. Throws if the player says no. */
-export async function askAddress(w: FoundWallet): Promise<string> {
-  const accounts = (await w.provider.request({ method: "eth_requestAccounts" })) as string[];
-  if (!/^0x[0-9a-fA-F]{40}$/.test(accounts?.[0] ?? "")) throw new Error("no account");
-  return accounts[0];
-}
-
-/** Links that open the game inside a wallet app's own browser (phones have no extensions). */
-export function walletAppLinks(): { name: string; url: string }[] {
-  const page = `${location.origin}${location.pathname}`;
-  return [
-    { name: "MetaMask", url: `https://metamask.app.link/dapp/${page.replace(/^https?:\/\//, "")}` },
-    { name: "Coinbase Wallet", url: `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(page)}` },
-    { name: "Trust Wallet", url: `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(page)}` },
-  ];
+/**
+ * Let the player pick a wallet (browser extension, wallet app, or QR code) and return its address, or
+ * null if they closed the window. The connection ends right after: the address is all the game uses.
+ */
+export async function askAddress(onShown: () => void): Promise<string | null> {
+  const k = await Promise.race([
+    appKit(),
+    new Promise<never>((_, no) => setTimeout(() => no(new Error("wallet window took too long")), 30_000)),
+  ]);
+  if (k.getAddress("eip155")) await k.disconnect("eip155").catch(() => {});
+  const address = await new Promise<string | null>((done) => {
+    let opened = false;
+    const stop: (() => void)[] = [];
+    const finish = (a: string | null) => {
+      stop.forEach((f) => f());
+      done(a);
+    };
+    stop.push(k.subscribeAccount((a) => {
+      if (a.isConnected && a.address) finish(a.address);
+    }, "eip155"));
+    stop.push(k.subscribeState((st) => {
+      if (st.open) opened = true;
+      // Closed: leave a moment for a connection made as it closes.
+      else if (opened) setTimeout(() => finish(k.getAddress("eip155") ?? null), 400);
+    }));
+    void k.open({ view: "Connect", namespace: "eip155" }).then(onShown);
+  });
+  await k.close().catch(() => {});
+  if (address) await k.disconnect("eip155").catch(() => {});
+  return address;
 }
 
 /** The Meebits this address holds, and the ones delegated to it. Throws if Ethereum can't be reached. */

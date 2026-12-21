@@ -88,14 +88,14 @@ export const ITEMS: ItemDef[] = [
 
 /** Meebits the player can wear. The first one is free. */
 export const SKINS: { token: number; price: number }[] = [
-  { token: 8506, price: 0 },
+  { token: 2000, price: 0 },
   { token: 3, price: 60 },
+  { token: 8506, price: 80 },
   { token: 2785, price: 100 },
   { token: 10, price: 150 },
   { token: 9999, price: 250 },
   { token: 15000, price: 400 },
   { token: 7000, price: 600 },
-  { token: 20000, price: 900 },
 ];
 /** Price to wear any Meebit by number. */
 export const CUSTOM_SKIN_PRICE = 1500;

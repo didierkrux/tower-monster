@@ -8,7 +8,7 @@ button:hover:not(:disabled) { filter: brightness(1.2); }
 button.primary { background: linear-gradient(#8a5cff, #6a3ce0); }
 button:disabled { opacity: 0.4; cursor: default; }
 kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 5px; background: #fff; color: var(--ink); font-weight: 800; text-align: center; }
-.coin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff6b0, var(--gold) 45%, #c98a00); box-shadow: 0 0 0 2px #8a5a00 inset; vertical-align: -2px; margin-right: 6px; }
+.coin { display: inline-block; width: 18px; height: 18px; background: url("/coin.svg") center / contain no-repeat; vertical-align: -3px; margin-right: 6px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
 
 /* Things placed over the 3D view */
 #world-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
@@ -32,7 +32,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .bar.mana { height: 16px; }
 .bar.mana > div { background: linear-gradient(#8ab0ff, #3a64e0); }
 #coins { font-size: 20px; font-weight: 900; text-shadow: 0 2px 3px #000; }
-#coins .coin { width: 20px; height: 20px; }
+#coins .coin { width: 24px; height: 24px; vertical-align: -5px; }
 #where { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 4px #000; }
 #location { font-size: 20px; font-weight: 900; }
 #objective { font-size: 14px; opacity: 0.9; }
@@ -92,7 +92,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 #title-bottom { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #title-loading { font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #2a5a1a, 0 0 10px rgb(0 0 0 / 0.5); animation: blink 1s infinite alternate; }
 @keyframes blink { to { opacity: 0.5; } }
-#title-buttons { display: flex; gap: 14px; }
+#title-buttons { display: flex; gap: 14px; justify-content: center; }
 #title-buttons button { font-size: 24px; padding: 16px 40px; border-radius: 16px; border: 4px solid #fff; box-shadow: 0 6px 0 #3a1a7a, 0 10px 24px rgb(0 0 0 / 0.35); }
 #title-buttons button:not(.primary) { background: linear-gradient(#ffb43a, #e0801a); box-shadow: 0 6px 0 #8a4a00, 0 10px 24px rgb(0 0 0 / 0.35); }
 #lang-switch { display: flex; gap: 6px; background: rgb(0 0 0 / 0.35); padding: 4px; border-radius: 12px; }
@@ -178,3 +178,18 @@ body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
   #where { max-width: 38vw; }
   #objective { white-space: normal; line-height: 1.2; }
 }
+
+/* Accounts on the title screen */
+#accounts { display: flex; flex-direction: column; align-items: center; gap: 8px; background: rgb(20 16 32 / 0.72); padding: 14px 18px; border-radius: 16px; max-height: 50vh; overflow-y: auto; }
+#accounts .acc-title { font-weight: 900; font-size: 18px; }
+#accounts .acc-list { display: flex; flex-direction: column; gap: 6px; }
+#accounts .acc-row { display: flex; gap: 6px; }
+#accounts .acc { min-width: 230px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px !important; padding: 9px 16px !important; border: 3px solid #fff !important; box-shadow: 0 4px 0 #3a1a7a !important; }
+#accounts .acc small { opacity: 0.85; font-weight: 600; font-size: 12px; }
+#accounts .acc-del { background: rgb(255 255 255 / 0.12) !important; border: 0 !important; box-shadow: none !important; font-size: 14px !important; padding: 6px 10px !important; }
+#accounts form { display: flex; gap: 6px; }
+#accounts input { font: inherit; padding: 8px 12px; border-radius: 10px; border: 2px solid #fff; background: rgb(255 255 255 / 0.95); color: var(--ink); width: 170px; }
+#accounts form button { font-size: 15px !important; padding: 8px 14px !important; border: 0 !important; box-shadow: none !important; background: linear-gradient(#ffb43a, #e0801a) !important; }
+#accounts .acc-error { color: #ffb0b0; font-weight: 700; font-size: 13px; min-height: 1em; }
+.nametag { font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
+.nametag.me { color: #ffe066; }

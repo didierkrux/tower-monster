@@ -1,5 +1,7 @@
 // All the HTML on top of the 3D view, in French or English.
 import { getLang, Lang, setLang, t } from "./i18n";
+import { createAccount, deleteAccount, lastAccountId, listAccounts, peekFloor } from "./save";
+import { levelInWorld, worldOf } from "./catalog";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -43,7 +45,6 @@ export class Ui {
   private panelOpen = false;
   private toastTimer = 0;
   private slotsKey = "";
-  private titleHasSave: boolean | null = null;
 
   constructor() {
     const noFocus = (el: HTMLElement) => el.addEventListener("mousedown", (e) => e.preventDefault());
@@ -89,6 +90,16 @@ export class Ui {
     }
   }
 
+  onAccountButton(f: () => void): void {
+    const b = $("#btn-account");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
+  }
+
+  setPlayerName(name: string): void {
+    $("#btn-account").textContent = `👤 ${name}`;
+  }
+
   onViewButton(f: () => void): void {
     $("#btn-view").onclick = f;
   }
@@ -103,7 +114,7 @@ export class Ui {
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     $("#btn-lang").textContent = lang === "fr" ? "FR · en" : "EN · fr";
     $("#btn-view").textContent = t("view.button");
-    if (this.titleHasSave !== null) this.titleButtons(this.titleHasSave);
+    if (this.accountPick) this.drawAccounts();
   }
 
   get isPanelOpen(): boolean {
@@ -271,30 +282,61 @@ export class Ui {
 
   // ---- Screens ---------------------------------------------------------
 
-  private titleButtons(hasSave: boolean): void {
-    $("#title-buttons").innerHTML = hasSave
-      ? `<button class="primary" data-a="continue">${esc(t("title.continue"))}</button><button data-a="new">${esc(t("title.new"))}</button>`
-      : `<button class="primary" data-a="new">${esc(t("title.play"))}</button>`;
-    this.titleDone && $("#title-buttons").querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
-      b.onclick = () => this.titleDone?.(b.dataset.a as "continue" | "new");
-    });
-  }
-  private titleDone: ((a: "continue" | "new") => void) | null = null;
+  private accountPick: ((id: string) => void) | null = null;
+  private accountError = "";
 
-  /** The logo screen: shows "loading" until called, then the play buttons. */
-  title(hasSave: boolean): Promise<"continue" | "new"> {
+  /** Draw the account chooser in the title screen's button area. */
+  private drawAccounts(): void {
+    const el = $("#title-buttons");
+    const accounts = listAccounts();
+    const last = lastAccountId();
+    accounts.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : b.created - a.created));
+    el.innerHTML = `<div id="accounts">
+      <div class="acc-title">${esc(t(accounts.length ? "acc.choose" : "acc.create"))}</div>
+      ${accounts.length ? `<div class="acc-list">${accounts.map((a) => {
+        const f = peekFloor(a.id);
+        return `<div class="acc-row"><button class="acc primary" data-id="${a.id}"><span class="who">👤 ${esc(a.name)}</span>
+          <small>${esc(t("acc.level", { w: worldOf(f), l: levelInWorld(f) }))}</small></button>
+          <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
+      }).join("")}</div>` : ""}
+      <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" />
+        <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
+      <div class="acc-error">${esc(this.accountError)}</div>
+    </div>`;
+    el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
+    el.querySelectorAll<HTMLButtonElement>("button[data-del]").forEach((b) => (b.onclick = () => {
+      const acc = accounts.find((a) => a.id === b.dataset.del);
+      if (acc && confirm(t("acc.deleteQ", { name: acc.name }))) {
+        deleteAccount(acc.id);
+        this.drawAccounts();
+      }
+    }));
+    const form = el.querySelector<HTMLFormElement>("form")!;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const made = createAccount(form.querySelector("input")!.value);
+      if (typeof made === "string") {
+        this.accountError = t(made === "empty" ? "acc.errEmpty" : "acc.errTaken");
+        this.drawAccounts();
+        return;
+      }
+      this.accountError = "";
+      this.accountPick?.(made.id);
+    };
+  }
+
+  /** The logo screen: shows "loading" until called, then the accounts to play with. */
+  chooseAccount(): Promise<string> {
     $("#title").classList.remove("hidden");
     $("#title-loading").classList.add("hidden");
     return new Promise((done) => {
-      this.titleDone = (a) => {
-        this.titleDone = null;
-        this.titleHasSave = null;
+      this.accountPick = (id) => {
+        this.accountPick = null;
         $("#title-buttons").innerHTML = "";
         $("#title-loading").classList.remove("hidden");
-        done(a);
+        done(id);
       };
-      this.titleHasSave = hasSave;
-      this.titleButtons(hasSave);
+      this.drawAccounts();
     });
   }
 

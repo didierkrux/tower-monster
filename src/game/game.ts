@@ -10,7 +10,8 @@ import { Input } from "./input";
 import { Monster, monstersFor } from "./monsters";
 import { resolve } from "./physics";
 import { Player } from "./player";
-import { loadSave, newSave, SaveData, writeSave } from "./save";
+import { currentAccount, lastAccountId, loadSave, newSave, SaveData, useAccount, writeSave } from "./save";
+import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
@@ -80,6 +81,8 @@ export class Game {
   readonly ui = new Ui();
   readonly effects: Effects;
   save: SaveData = newSave();
+  playerName = "";
+  private readonly nameTag = document.createElement("div");
   player!: Player;
   area: Area | null = null;
   monsters: Monster[] = [];
@@ -121,6 +124,9 @@ export class Game {
     this.ui.applyLanguage();
     this.ui.onViewButton(() => this.cycleView());
     this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
+    this.ui.onAccountButton(() => void this.switchAccount());
+    this.nameTag.className = "nametag me";
+    this.ui.layer.appendChild(this.nameTag);
     new TouchControls(this.input);
     this.ui.onPromptTap(() => this.input.tap("KeyE"));
     this.ui.onSlotTap((key) => this.input.tap(/^\d$/.test(key) ? `Digit${key}` : `Key${key}`));
@@ -154,13 +160,17 @@ export class Game {
 
   async boot(): Promise<void> {
     // The logo shows "loading" while the player's Meebit downloads, then the buttons.
-    const saved = loadSave();
-    const firstSkin = saved?.skin ?? DEFAULT_TOKEN;
+    // Preload the Meebit of whoever played last; then pick (or create) the account.
+    const last = lastAccountId();
+    const firstSkin = last ? loadSave(last).skin : DEFAULT_TOKEN;
     const preload = this.loadMeebit(firstSkin);
     await preload.catch(() => undefined);
-    const choice = await this.ui.title(!!saved);
-    this.save = choice === "continue" && saved ? saved : newSave();
+    const id = await this.ui.chooseAccount();
+    useAccount(id);
+    this.save = loadSave();
     writeSave(this.save);
+    this.playerName = currentAccount()?.name ?? "";
+    this.ui.setPlayerName(this.playerName);
     let meebit = await preload;
     if (this.save.skin !== firstSkin) {
       meebit.dispose();
@@ -184,6 +194,16 @@ export class Game {
     this.ui.showHud(true);
     this.input.lockOnClick = true;
     this.mode = "play";
+  }
+
+  private async switchAccount(): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    const yes = (await this.ui.dialog(t("acc.switchQ"), [t("acc.switchP")], [t("acc.yes"), t("acc.no")])) === 0;
+    if (yes) {
+      writeSave(this.save);
+      location.reload();
+    } else this.mode = "play";
   }
 
   private async loadMeebit(token: number): Promise<Meebit> {
@@ -685,7 +705,7 @@ export class Game {
     this.shopKind = kind;
     const info = this.shopInfo(kind, false);
     return buildShopRoom(kind, info.title, {
-      talk: () => this.openShop(kind),
+      talk: () => void this.talkToKeeper(kind),
       leave: () => {
         const d = shopDoor(kind);
         this.goVillage(d.at, d.yaw);
@@ -706,7 +726,18 @@ export class Game {
     });
   }
 
-  /** Talk to the shopkeeper: the full list, with everything the shop sells. */
+  /** The shopkeeper explains what they sell and how it works, then can show the full list. */
+  private async talkToKeeper(kind: ShopKind): Promise<void> {
+    if (this.mode !== "play") return;
+    this.input.reset();
+    const k = `keeper.${kind}` as const;
+    const choice = await this.ui.dialog(t(`${k}.title`), [t(`${k}.p1`), t(`${k}.p2`)],
+      [t("keeper.list"), t("keeper.thanks")], t(`${k}.name`));
+    this.input.reset();
+    if (choice === 0) this.openShop(kind);
+  }
+
+  /** The full list, with everything the shop sells. */
   openShop(kind: ShopKind): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
@@ -913,6 +944,7 @@ export class Game {
       this.camLook.copy(look);
       this.camDist = 0.5;
       this.stage.followWithSun(p.position.x, p.position.z);
+      this.placeNameTag();
       return;
     }
     this.setFov(40);
@@ -941,6 +973,16 @@ export class Game {
     if (shake > 0) cam.position.add(new Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
     cam.lookAt(this.camLook.clone().add(this.lookShift));
     this.stage.followWithSun(p.position.x, p.position.z);
+    this.placeNameTag();
+  }
+
+  private placeNameTag(): void {
+    const p = this.player;
+    const show = !!this.playerName && this.view !== "first" && this.mode !== "title";
+    this.nameTag.style.display = show ? "" : "none";
+    if (!show) return;
+    this.nameTag.textContent = this.playerName;
+    placeOnScreen(this.nameTag, p.position.clone().setY(p.position.y + p.meebit.height + 0.35), this.stage.camera);
   }
 
 

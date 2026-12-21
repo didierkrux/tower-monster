@@ -249,7 +249,8 @@ function buildTower(parent: Group) {
   const woodDark = new MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.9 });
   const metal = new MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.5, metalness: 0.4 });
   materials.push(wood, woodDark, metal);
-  const front = S / 2;
+  // The door stands proud of the plinth (which sticks out 0.6 m), so nothing cuts it.
+  const front = S / 2 + 0.6;
   box(g, 3.6, 4.6, 0.5, 0, 0, 2.3, front + 0.05, { material: dark });           // arch stones
   box(g, 2.6, 0.5, 0.55, 0, 0, 4.2, front + 0.08, { material: dark });
   box(g, 2.2, 3.4, 0.55, 0, 0, 1.7, front + 0.1, { material: wood });
@@ -261,6 +262,7 @@ function buildTower(parent: Group) {
   box(g, 3.8, 0.3, 1.8, 0x8a8270, 0, 0.15, front + 1.0);
   const s = sign(t("sign.tower"), 3);
   s.position.set(0, 5.3, front + 0.35);
+  box(g, 4.4, 4.8, 0.62, 0, 0, 2.4, S / 2 + 0.3, { material: dark }); // the wall round the door, joining it to the tower
   g.add(s);
   // Banners: red and blue cloth with a yellow pointed edge, hung on every face.
   const bannerColors = [0xd8434a, 0x2f6ad8];

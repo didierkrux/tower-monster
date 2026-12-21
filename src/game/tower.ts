@@ -53,9 +53,11 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
   // The way out: a wooden door set in the wall at +Z.
   const door = new Group();
   door.position.set(0, 0, radius - 0.02);
-  box(door, 2.2, 3.2, 0.2, 0x8a5a30, 0, 1.6, 0);
-  for (const x of [-0.55, 0, 0.55]) box(door, 0.08, 3.2, 0.24, 0x5a3a20, x, 1.6, 0);
-  for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0x4a4a52, 0, y, 0);
+  // Its own materials, so it can turn see-through instead of being cut down like the wall.
+  const doorMats = [0x8a5a30, 0x5a3a20, 0x4a4a52].map((c) => new MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true }));
+  box(door, 2.2, 3.2, 0.2, 0, 0, 1.6, 0, { material: doorMats[0] });
+  for (const x of [-0.55, 0, 0.55]) box(door, 0.08, 3.2, 0.24, 0, x, 1.6, 0, { material: doorMats[1] });
+  for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0, 0, y, 0, { material: doorMats[2] });
   box(door, 2.6, 0.05, 0.12, accent, 0, 0.05, -0.5, { emissive: accent, glow: 1.5, shadow: false });
   group.add(door);
   keep.add(door);
@@ -72,7 +74,11 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
     }
     const doorAz = Math.PI / 2;
     const dd = Math.abs(MathUtils.euclideanModulo(doorAz - camAz + Math.PI, Math.PI * 2) - Math.PI);
-    door.scale.y = outside && dd < 1.15 ? 0.3 : 1;
+    const op = outside && dd < 1.15 ? 0.3 : 1;
+    for (const m of doorMats) {
+      m.opacity += (op - m.opacity) * Math.min(1, dt * 8);
+      m.depthWrite = m.opacity > 0.95;
+    }
   };
 }
 
@@ -147,12 +153,12 @@ export function buildLobby(actions: LobbyActions): Area {
   const receptionist = new Npc(group, 5, new Vector3(0, 0, -5.8), 0, "idle1");
 
   // The way up: a big portal at the back right.
-  const stairs = portal(0x9b6bff, 2.2);
+  const stairs = portal(PORTAL_FLOORS, 2.2);
   stairs.position.set(6.4, 0, -5.4);
   stairs.rotation.y = -0.7;
   group.add(stairs);
   keep.add(stairs);
-  const up = sign(t("sign.floors"), 2.6);
+  const up = sign(t("sign.floors"), 2.6, "#3a1f6a", "#eadcff");
   up.position.set(6.4, 6.6, -5.4);
   up.rotation.y = -0.7;
   group.add(up);
@@ -240,6 +246,9 @@ export interface FloorActions {
 }
 
 export const FLOOR_RADIUS = 13;
+const PORTAL_UP = 0x3dff7a;
+const PORTAL_HALL = 0x4aa8ff;
+const PORTAL_FLOORS = 0x9b6bff;
 /** Where the portal back to the hall stands on every floor. */
 const HALL_PORTAL = { x: -8, z: 6.5 };
 
@@ -266,15 +275,18 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     colliders.push({ kind: "circle", x, z, r: 1.0 });
   }
 
-  const up = portal(world.accent);
+  // Green goes up, blue goes back to the hall, violet (in the hall) goes to the floors.
+  const up = portal(PORTAL_UP);
   up.visible = false;
   group.add(up);
-  // A golden portal straight back to the hall.
-  const hall = portal(0xffd23f, 1.1);
+  const upSign = sign(t("sign.next"), 2.4, "#14502a", "#d8ffe0");
+  upSign.position.set(0, 3.3, 0);
+  up.add(upSign);
+  const hall = portal(PORTAL_HALL, 1.1);
   hall.position.set(HALL_PORTAL.x, 0, HALL_PORTAL.z);
   hall.rotation.y = Math.atan2(-HALL_PORTAL.x, -HALL_PORTAL.z);
   group.add(hall);
-  const hallSign = sign(t("sign.reception"), 2.2);
+  const hallSign = sign(t("sign.reception"), 2.2, "#123a6a", "#d8ecff");
   hallSign.position.set(HALL_PORTAL.x, 3.5, HALL_PORTAL.z);
   hallSign.rotation.y = hall.rotation.y;
   group.add(hallSign);
@@ -287,7 +299,8 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   const interactables: Interactable[] = [
     { x: 0, z: 0, r: 1.0, label: "", action: actions.climb, enabled: actions.isCleared, auto: true },
     { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
-    { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.0, label: "", action: actions.hall, auto: true },
+    // Not automatic: running past it in a fight shouldn't take you out of the floor.
+    { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.4, label: "", action: actions.hall },
   ];
   Object.defineProperty(interactables[2], "label", { get: () => t("prompt.hall") });
   Object.defineProperty(interactables[0], "label", { get: actions.nextFloorLabel });

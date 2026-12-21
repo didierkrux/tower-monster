@@ -1,11 +1,12 @@
 import { Camera, Group, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
 import { difficulty, MonsterKind, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
+import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
 import { box } from "./voxel";
 
 interface Stats {
-  name: string;
+  name: Text;
   hp: number;
   damage: number;
   speed: number;
@@ -21,11 +22,11 @@ interface Stats {
 }
 
 const STATS: Record<MonsterKind, Stats> = {
-  slime: { name: "Slime", hp: 30, damage: 8, speed: 2.2, range: 1.2, radius: 0.5, coins: 3, cooldown: 1.2, windup: 0.35, height: 0.8 },
-  goblin: { name: "Gobelin", hp: 45, damage: 10, speed: 3.0, range: 1.4, radius: 0.45, coins: 5, cooldown: 1.0, windup: 0.35, height: 1.3 },
-  bat: { name: "Chauve-souris", hp: 25, damage: 7, speed: 4.2, range: 1.3, radius: 0.4, coins: 4, cooldown: 0.9, windup: 0.3, height: 1.9, flying: true },
-  golem: { name: "Golem", hp: 140, damage: 22, speed: 1.6, range: 2.0, radius: 0.9, coins: 12, cooldown: 1.8, windup: 0.55, height: 2.4 },
-  shaman: { name: "Sorcier", hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.2, windup: 0.5, height: 1.5, ranged: true },
+  slime: { name: { fr: "Slime", en: "Slime" }, hp: 30, damage: 8, speed: 2.2, range: 1.2, radius: 0.5, coins: 3, cooldown: 1.2, windup: 0.35, height: 0.8 },
+  goblin: { name: { fr: "Gobelin", en: "Goblin" }, hp: 45, damage: 10, speed: 3.0, range: 1.4, radius: 0.45, coins: 5, cooldown: 1.0, windup: 0.35, height: 1.3 },
+  bat: { name: { fr: "Chauve-souris", en: "Bat" }, hp: 25, damage: 7, speed: 4.2, range: 1.3, radius: 0.4, coins: 4, cooldown: 0.9, windup: 0.3, height: 1.9, flying: true },
+  golem: { name: { fr: "Golem", en: "Golem" }, hp: 140, damage: 22, speed: 1.6, range: 2.0, radius: 0.9, coins: 12, cooldown: 1.8, windup: 0.55, height: 2.4 },
+  shaman: { name: { fr: "Sorcier", en: "Sorcerer" }, hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.2, windup: 0.5, height: 1.5, ranged: true },
 };
 
 /** Colours per kind, one per world, so each world's monsters look different. */
@@ -52,7 +53,6 @@ export interface MonsterContext {
 export class Monster {
   readonly group = new Group();
   readonly stats: Stats;
-  readonly name: string;
   hp: number;
   readonly maxHp: number;
   readonly damage: number;
@@ -83,7 +83,6 @@ export class Monster {
     const world = worldOf(floor);
     const k = difficulty(floor);
     this.scale = boss ? 1.9 : 1;
-    this.name = boss ? `${this.stats.name} Gardien` : this.stats.name;
     this.maxHp = this.hp = Math.round(this.stats.hp * k * (boss ? 6 : 1));
     this.damage = Math.round(this.stats.damage * k * (boss ? 1.6 : 1));
     this.coins = Math.round(this.stats.coins * (1 + 0.6 * (world - 1)) * (boss ? 8 : 1));
@@ -102,6 +101,12 @@ export class Monster {
     this.barFill = document.createElement("div");
     this.bar.appendChild(this.barFill);
     layer.appendChild(this.bar);
+  }
+
+  /** In the current language. */
+  get name(): string {
+    const n = tr(this.stats.name);
+    return this.boss ? t("monster.guardian", { name: n }) : n;
   }
 
   get position(): Vector3 {
@@ -251,7 +256,8 @@ export class Monster {
         if (this.winding < 0) {
           this.cooldown = s.cooldown;
           if (s.ranged) {
-            const from = this.center();
+            // From the staff, chest high: crouching ducks under it.
+            const from = this.position.clone().setY(1.25 * this.scale);
             ctx.shoot(from, dir, this.damage, this.accent);
           } else if (dist < reach + 0.5) {
             ctx.hitPlayer(this.damage, this.position);

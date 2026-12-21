@@ -1,6 +1,6 @@
 import { SKINS } from "./catalog";
 
-const KEY = "utopia-save-v1";
+const KEY = "tower-monster-save-v1";
 
 export interface SaveData {
   coins: number;

@@ -1,4 +1,5 @@
-// All the HTML on top of the 3D view. Text is in French.
+// All the HTML on top of the 3D view, in French or English.
+import { getLang, Lang, setLang, t } from "./i18n";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -42,6 +43,36 @@ export class Ui {
   private panelOpen = false;
   private toastTimer = 0;
   private slotsKey = "";
+  private titleHasSave: boolean | null = null;
+
+  constructor() {
+    const noFocus = (el: HTMLElement) => el.addEventListener("mousedown", (e) => e.preventDefault());
+    const langBtn = $("#btn-lang");
+    noFocus(langBtn);
+    langBtn.onclick = () => setLang(getLang() === "fr" ? "en" : "fr");
+    document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => {
+      noFocus(b);
+      b.onclick = () => setLang(b.dataset.lang as Lang);
+    });
+    noFocus($("#btn-view"));
+  }
+
+  onViewButton(f: () => void): void {
+    $("#btn-view").onclick = f;
+  }
+
+  /** Put every fixed text on the page in the current language. */
+  applyLanguage(): void {
+    const lang = getLang();
+    document.documentElement.lang = lang;
+    document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
+      el.innerHTML = t(el.dataset.i18n as Parameters<typeof t>[0]);
+    });
+    document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+    $("#btn-lang").textContent = lang === "fr" ? "FR · en" : "EN · fr";
+    $("#btn-view").textContent = t("view.button");
+    if (this.titleHasSave !== null) this.titleButtons(this.titleHasSave);
+  }
 
   get isPanelOpen(): boolean {
     return this.panelOpen;
@@ -154,7 +185,7 @@ export class Ui {
       el.innerHTML = `<div class="box">
         <div class="head"><div><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
           <div class="coins"><span class="coin"></span>${coins()}</div>
-          <button class="close" title="Fermer (Échap)">✕</button></div>
+          <button class="close" title="${esc(t("close"))}">✕</button></div>
         <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>
@@ -199,20 +230,35 @@ export class Ui {
 
   // ---- Screens ---------------------------------------------------------
 
-  title(hasSave: boolean): Promise<"continue" | "new"> {
-    const el = $("#title");
-    el.classList.remove("hidden");
+  private titleButtons(hasSave: boolean): void {
     $("#title-buttons").innerHTML = hasSave
-      ? `<button class="primary" data-a="continue">Continuer</button><button data-a="new">Nouvelle partie</button>`
-      : `<button class="primary" data-a="new">Jouer</button>`;
-    return new Promise((done) => {
-      el.querySelectorAll<HTMLButtonElement>("button").forEach(
-        (b) => (b.onclick = () => {
-          el.classList.add("hidden");
-          done(b.dataset.a as "continue" | "new");
-        }),
-      );
+      ? `<button class="primary" data-a="continue">${esc(t("title.continue"))}</button><button data-a="new">${esc(t("title.new"))}</button>`
+      : `<button class="primary" data-a="new">${esc(t("title.play"))}</button>`;
+    this.titleDone && $("#title-buttons").querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+      b.onclick = () => this.titleDone?.(b.dataset.a as "continue" | "new");
     });
+  }
+  private titleDone: ((a: "continue" | "new") => void) | null = null;
+
+  /** The logo screen: shows "loading" until called, then the play buttons. */
+  title(hasSave: boolean): Promise<"continue" | "new"> {
+    $("#title").classList.remove("hidden");
+    $("#title-loading").classList.add("hidden");
+    return new Promise((done) => {
+      this.titleDone = (a) => {
+        this.titleDone = null;
+        this.titleHasSave = null;
+        $("#title-buttons").innerHTML = "";
+        $("#title-loading").classList.remove("hidden");
+        done(a);
+      };
+      this.titleHasSave = hasSave;
+      this.titleButtons(hasSave);
+    });
+  }
+
+  hideTitle(): void {
+    $("#title").classList.add("hidden");
   }
 
   loading(text: string | null): void {

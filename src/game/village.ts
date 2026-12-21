@@ -1,38 +1,61 @@
 import {
-  CircleGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, OctahedronGeometry, Vector3,
+  CircleGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3,
 } from "three";
+import type { MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
+import { Key, t } from "./i18n";
 import { Npc } from "./npc";
 import { boxCollider, Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
 
-export type ShopKind = "armory" | "magic" | "shop" | "skins";
+export type ShopKind = "armory" | "magic" | "heal" | "skins";
 
 export interface VillageActions {
   openShop(kind: ShopKind): void;
   enterTower(): void;
 }
 
-interface HouseDef {
+interface ShopDef {
   kind: ShopKind;
-  title: string;
   x: number;
   z: number;
-  /** 0: door faces +Z, PI/2: door faces +X, -PI/2: door faces -X */
+  /** 0: door faces +Z, PI/2: door faces +X, -PI/2: door faces -X, PI: door faces -Z */
   yaw: number;
   wall: number;
   roof: number;
   keeper: number;
 }
 
-const HOUSES: HouseDef[] = [
-  { kind: "armory", title: "ARMURERIE", x: -16, z: 3, yaw: Math.PI / 2, wall: 0x9a948a, roof: 0xa8402e, keeper: 1 },
-  { kind: "magic", title: "SORTS", x: -11, z: -13, yaw: 0, wall: 0x6c5a8e, roof: 0x3a2a6a, keeper: 6 },
-  { kind: "shop", title: "BOUTIQUE", x: 11, z: -13, yaw: 0, wall: 0xd8b98a, roof: 0x3a7a4a, keeper: 2 },
-  { kind: "skins", title: "SKINS", x: 16, z: 3, yaw: -Math.PI / 2, wall: 0xe8d8e8, roof: 0x3a6ab8, keeper: 4 },
+const R90 = Math.PI / 2;
+
+const SHOPS: ShopDef[] = [
+  { kind: "armory", x: -17, z: 3, yaw: R90, wall: 0x9a948a, roof: 0xa8402e, keeper: 1 },
+  { kind: "magic", x: -11, z: -15, yaw: 0, wall: 0x6c5a8e, roof: 0x3a2a6a, keeper: 6 },
+  { kind: "heal", x: 11, z: -15, yaw: 0, wall: 0xf2ece0, roof: 0xd8434a, keeper: 2 },
+  { kind: "skins", x: 17, z: 3, yaw: -R90, wall: 0xe8d8e8, roof: 0x3a6ab8, keeper: 4 },
 ];
 
-export const VILLAGE_RADIUS = 24;
+/** Where the villagers live: plain houses between the shops. */
+const HOMES: { x: number; z: number; yaw: number }[] = [
+  { x: -19.5, z: -6, yaw: R90 }, { x: 19.5, z: -6, yaw: -R90 },
+  { x: -18, z: 12.5, yaw: R90 }, { x: 18, z: 12.5, yaw: -R90 },
+  { x: -3.6, z: -20, yaw: 0 }, { x: 3.6, z: -20, yaw: 0 },
+  { x: -9, z: 20.5, yaw: Math.PI }, { x: 9, z: 20.5, yaw: Math.PI },
+];
+const HOME_COLORS: [number, number][] = [
+  [0xe8d2a8, 0x8a4a2e], [0xcfe0e8, 0x3a5a7a], [0xf0d8d0, 0x6a3a5a], [0xd8e8c8, 0x4a6a3a],
+  [0xe0c8a0, 0x5a3a2a], [0xf2e6c8, 0x2e6a6a], [0xd8cfe8, 0x5a4a8a], [0xe8e0d0, 0x9a5a2a],
+];
+
+/** Villagers standing about, by Meebit token. */
+const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: MotionName }[] = [
+  { token: 11, x: -8.2, z: 10.7, yaw: 0.4, motion: "chat1" },
+  { token: 12, x: -5.9, z: 12.6, yaw: -1.9, motion: "chat2" },
+  { token: 13, x: 8, z: -6.5, yaw: -0.6, motion: "idle4" },
+  { token: 14, x: 12.5, z: 8.5, yaw: -2.2, motion: "idle2" },
+];
+
+export const VILLAGE_RADIUS = 27;
 export const TOWER_RADIUS = 4.5;
 /** Where the player lands after falling from the sky: right in front of the tower. */
 export const LANDING = new Vector3(0, 0, 9);
@@ -54,14 +77,13 @@ export function buildVillage(actions: VillageActions): Area {
   plaza.position.y = 0.01;
   plaza.receiveShadow = true;
   group.add(plaza);
-  // Cobbles on the plaza.
-  for (let i = 0; i < 140; i++) {
+  for (let i = 0; i < 170; i++) {
     const a = rand() * Math.PI * 2, r = 6 + rand() * (VILLAGE_RADIUS - 6);
     box(group, 0.6 + rand() * 0.6, 0.04, 0.6 + rand() * 0.6, vary(0xc4ae84, 0.15, rand), Math.cos(a) * r, 0.03, Math.sin(a) * r, { shadow: false });
   }
 
   // Fence round the village.
-  const posts = 72;
+  const posts = 84;
   for (let i = 0; i < posts; i++) {
     const a = (i / posts) * Math.PI * 2;
     const r = VILLAGE_RADIUS + 0.6;
@@ -73,15 +95,18 @@ export function buildVillage(actions: VillageActions): Area {
 
   // The tower.
   const tower = buildTower(group);
-  colliders.push({ kind: "circle", x: 0, z: 0, r: TOWER_RADIUS + 0.2 });
-  interactables.push({ x: 0, z: TOWER_RADIUS + 1.4, r: 2.4, label: "Entrer dans la Tour", action: actions.enterTower });
+  colliders.push({ kind: "box", minX: -TOWER_RADIUS - 0.7, maxX: TOWER_RADIUS + 0.7, minZ: -TOWER_RADIUS - 0.7, maxZ: TOWER_RADIUS + 0.7 });
+  interactables.push({ x: 0, z: TOWER_RADIUS + 1.4, r: 2.4, label: "", action: actions.enterTower });
+  Object.defineProperty(interactables[0], "label", { get: () => t("prompt.tower") });
 
   // Shops.
-  for (const h of HOUSES) {
-    buildHouse(group, h, rand);
+  for (const h of SHOPS) {
+    buildShop(group, h, rand);
     colliders.push(boxCollider(h.x, h.z, 6.4, 5.4, h.yaw));
     const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
-    interactables.push({ x: h.x + fx * 4, z: h.z + fz * 4, r: 2.2, label: `Entrer : ${h.title.toLowerCase()}`, action: () => actions.openShop(h.kind) });
+    const it: Interactable = { x: h.x + fx * 4, z: h.z + fz * 4, r: 2.2, label: "", action: () => actions.openShop(h.kind) };
+    Object.defineProperty(it, "label", { get: () => t(`prompt.${h.kind}` as Key) });
+    interactables.push(it);
     // Shopkeeper beside the door.
     const side = new Vector3(Math.cos(h.yaw), 0, -Math.sin(h.yaw)).multiplyScalar(2.2);
     const at = new Vector3(h.x + fx * 3.4, 0, h.z + fz * 3.4).add(side);
@@ -89,26 +114,59 @@ export function buildVillage(actions: VillageActions): Area {
     colliders.push({ kind: "circle", x: at.x, z: at.z, r: 0.45 });
   }
 
-  // Trees outside the fence, a few lanterns and flowers inside.
-  for (let i = 0; i < 70; i++) {
-    const a = rand() * Math.PI * 2, r = VILLAGE_RADIUS + 4 + rand() * 40;
-    tree(group, Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 0.8, rand);
+  // Homes.
+  HOMES.forEach((h, i) => {
+    const [wall, roof] = HOME_COLORS[i % HOME_COLORS.length];
+    buildHome(group, h.x, h.z, h.yaw, wall, roof, rand);
+    colliders.push(boxCollider(h.x, h.z, 4.8, 4.2, h.yaw));
+  });
+
+  // A well in the plaza, benches, lanterns, flowers.
+  box(group, 2.2, 0.9, 2.2, 0x8a8a8a, -7, 0.45, 12.5);
+  box(group, 1.6, 0.1, 1.6, 0x3a6ab8, -7, 0.92, 12.5, { emissive: 0x2a4a8a, glow: 0.3 });
+  for (const s of [-1, 1]) box(group, 0.2, 1.6, 0.2, 0x6b4a2b, -7 + s * 0.9, 1.6, 12.5);
+  box(group, 2.4, 0.5, 1.4, 0xa8402e, -7, 2.6, 12.5);
+  colliders.push({ kind: "circle", x: -7, z: 12.5, r: 1.3 });
+  for (const [x, z, yaw] of [[6.5, 13, 0], [10, -9, R90], [-10, -9, R90], [0, 15.5, 0]] as const) {
+    const b = new Group();
+    b.position.set(x, 0, z);
+    b.rotation.y = yaw;
+    box(b, 2.2, 0.15, 0.6, 0x8a6538, 0, 0.5, 0);
+    box(b, 2.2, 0.5, 0.12, 0x8a6538, 0, 0.8, -0.26);
+    for (const s of [-1, 1]) box(b, 0.15, 0.5, 0.5, 0x5a3b22, s * 0.9, 0.25, 0);
+    group.add(b);
+    colliders.push(boxCollider(x, z, 2.2, 0.7, yaw));
   }
-  for (const [x, z] of [[-6, 9], [6, 9], [-9, -4], [9, -4], [-4, -10], [4, -10]]) {
+  for (const [x, z] of [[-6, 8.5], [6, 8.5], [-9, -4], [9, -4], [-4, -10], [4, -10], [-14, 8], [14, -9]]) {
     box(group, 0.15, 2.4, 0.15, 0x3a3a3a, x, 1.2, z);
     box(group, 0.4, 0.4, 0.4, 0xffd27a, x, 2.5, z, { emissive: 0xffb347, glow: 1.5 });
     colliders.push({ kind: "circle", x, z, r: 0.25 });
   }
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 80; i++) {
     const a = rand() * Math.PI * 2, r = 7 + rand() * (VILLAGE_RADIUS - 8);
     const c = [0xff6b8a, 0xffe066, 0xffffff, 0x9b7bff][Math.floor(rand() * 4)];
     box(group, 0.14, 0.14, 0.14, c, Math.cos(a) * r, 0.1, Math.sin(a) * r, { shadow: false });
   }
+  // A few trees inside, many outside.
+  for (const [x, z] of [[-23, 1], [23, 1], [-14, -22], [14, -22], [-13, 22], [13, 22]]) {
+    tree(group, x, z, 0.9, rand);
+    colliders.push({ kind: "circle", x, z, r: 0.5 });
+  }
+  for (let i = 0; i < 80; i++) {
+    const a = rand() * Math.PI * 2, r = VILLAGE_RADIUS + 4 + rand() * 40;
+    tree(group, Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 0.8, rand);
+  }
 
-  let t = 0;
+  for (const v of VILLAGERS) {
+    npcs.push(new Npc(group, v.token, new Vector3(v.x, 0, v.z), v.yaw, v.motion));
+    colliders.push({ kind: "circle", x: v.x, z: v.z, r: 0.45 });
+  }
+
   return {
     kind: "village",
-    name: "Utopia",
+    get name() {
+      return t("village.name");
+    },
     group,
     colliders,
     bound: VILLAGE_RADIUS,
@@ -116,11 +174,8 @@ export function buildVillage(actions: VillageActions): Area {
     spawn: LANDING.clone(),
     spawnYaw: 0,
     sky: 0xbfe3ff,
-    fog: [45, 120],
+    fog: [50, 130],
     update(dt, player) {
-      t += dt;
-      tower.crystal.rotation.y += dt;
-      tower.crystal.position.y = tower.crystalY + Math.sin(t * 1.5) * 0.4;
       // See through the tower when the player walks behind it.
       const hidden = player.z < -1 && Math.abs(player.x) < 9;
       const target = hidden ? 0.25 : 1;
@@ -138,62 +193,101 @@ export function buildVillage(actions: VillageActions): Area {
   };
 }
 
+/** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
 function buildTower(parent: Group) {
   const g = new Group();
   parent.add(g);
-  const stone = new MeshStandardMaterial({ color: 0xb8b0a0, roughness: 0.9 });
-  const band = new MeshStandardMaterial({ color: 0x8a8270, roughness: 0.9 });
-  const trim = new MeshStandardMaterial({ color: 0x5a5a72, roughness: 0.8 });
-  const H = 46;
-  const body = new Mesh(new CylinderGeometry(TOWER_RADIUS, TOWER_RADIUS + 0.4, H, 8), stone);
-  body.position.y = H / 2;
-  body.rotation.y = Math.PI / 8;
-  body.castShadow = body.receiveShadow = true;
-  g.add(body);
-  for (let y = 4; y < H; y += 6) {
-    const ring = new Mesh(new CylinderGeometry(TOWER_RADIUS + 0.25, TOWER_RADIUS + 0.25, 0.5, 8), band);
-    ring.position.y = y;
-    ring.rotation.y = Math.PI / 8;
-    g.add(ring);
-  }
-  // Crown and battlements.
-  const crown = new Mesh(new CylinderGeometry(TOWER_RADIUS + 1, TOWER_RADIUS, 1.5, 8), trim);
-  crown.position.y = H + 0.7;
-  crown.rotation.y = Math.PI / 8;
-  g.add(crown);
-  const materials = [stone, band, trim];
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const m = box(g, 0.8, 1, 0.8, 0, Math.cos(a) * (TOWER_RADIUS + 0.6), H + 2, Math.sin(a) * (TOWER_RADIUS + 0.6), { material: trim });
-    m.rotation.y = -a;
-  }
-  // Glowing windows climbing round the tower.
+  const rand = seeded(99);
+  const stone = new MeshStandardMaterial({ color: 0xc4c4c0, roughness: 0.9 });
+  const dark = new MeshStandardMaterial({ color: 0x8f8f8c, roughness: 0.9 });
   const glow = new MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.4 });
-  materials.push(glow);
-  for (let i = 0; i < 18; i++) {
-    const a = i * 1.9 + 0.6, y = 6 + i * 2.2;
-    const w = box(g, 0.6, 1.1, 0.3, 0, Math.sin(a) * (TOWER_RADIUS + 0.05), y, Math.cos(a) * (TOWER_RADIUS + 0.05), { material: glow, shadow: false });
-    w.rotation.y = a;
+  const materials = [stone, dark, glow];
+  const S = TOWER_RADIUS * 2, H = 70;
+  // Body, a wider plinth, ledges every few metres and thick corner pillars.
+  box(g, S, H, S, 0, 0, H / 2, 0, { material: stone });
+  box(g, S + 1.2, 1.4, S + 1.2, 0, 0, 0.7, 0, { material: dark });
+  for (let y = 6; y < H; y += 7) box(g, S + 0.5, 0.45, S + 0.5, 0, 0, y, 0, { material: dark });
+  for (const cx of [-1, 1]) for (const cz of [-1, 1]) {
+    box(g, 1.3, H, 1.3, 0, cx * (S / 2), H / 2, cz * (S / 2), { material: dark });
   }
-  // The door, facing the landing spot.
-  const doorFrame = new MeshStandardMaterial({ color: 0x6a5a8a, emissive: 0x7a4aff, emissiveIntensity: 0.6 });
-  const dark = new MeshStandardMaterial({ color: 0x15121f });
-  materials.push(doorFrame, dark);
-  box(g, 2.8, 3.8, 0.6, 0, 0, 1.9, TOWER_RADIUS + 0.1, { material: doorFrame });
-  box(g, 2.0, 3.2, 0.62, 0, 0, 1.6, TOWER_RADIUS + 0.12, { material: dark });
-  box(g, 3.6, 0.3, 1.6, 0x8a8270, 0, 0.15, TOWER_RADIUS + 0.9);
-  const s = sign("LA TOUR", 3);
-  s.position.set(0, 4.4, TOWER_RADIUS + 0.45);
+  // Odd stones sticking out, so the walls look built from blocks.
+  for (let i = 0; i < 70; i++) {
+    const side = Math.floor(rand() * 4), u = (rand() - 0.5) * (S - 2), y = 2 + rand() * 30;
+    const [x, z] = [[u, S / 2], [u, -S / 2], [S / 2, u], [-S / 2, u]][side];
+    box(g, side < 2 ? 1.1 : 0.2, 0.55, side < 2 ? 0.2 : 1.1, 0, x, y, z, { material: rand() > 0.5 ? dark : stone, shadow: false });
+  }
+  // Lit windows up every face.
+  for (let i = 0; i < 24; i++) {
+    const side = i % 4, y = 8 + Math.floor(i / 4) * 4.5 + (side % 2) * 2, u = side % 2 ? -1.6 : 1.6;
+    const [x, z] = [[u, S / 2], [S / 2, u], [u, -S / 2], [-S / 2, u]][side];
+    box(g, side % 2 ? 0.25 : 0.8, 1.3, side % 2 ? 0.8 : 0.25, 0, x, y, z, { material: glow, shadow: false });
+  }
+  // A wooden door with studs and an arch, like the castle in the logo.
+  const wood = new MeshStandardMaterial({ color: 0x8a5a30, roughness: 0.9 });
+  const woodDark = new MeshStandardMaterial({ color: 0x5a3a20, roughness: 0.9 });
+  const metal = new MeshStandardMaterial({ color: 0x4a4a52, roughness: 0.5, metalness: 0.4 });
+  materials.push(wood, woodDark, metal);
+  const front = S / 2;
+  box(g, 3.6, 4.6, 0.5, 0, 0, 2.3, front + 0.05, { material: dark });           // arch stones
+  box(g, 2.6, 0.5, 0.55, 0, 0, 4.2, front + 0.08, { material: dark });
+  box(g, 2.2, 3.4, 0.55, 0, 0, 1.7, front + 0.1, { material: wood });
+  box(g, 1.6, 0.4, 0.56, 0, 0, 3.55, front + 0.1, { material: wood });
+  for (const x of [-0.55, 0, 0.55]) box(g, 0.08, 3.4, 0.6, 0, x, 1.7, front + 0.1, { material: woodDark });
+  for (const y of [0.8, 2.6]) box(g, 2.2, 0.16, 0.62, 0, 0, y, front + 0.1, { material: metal });
+  for (const x of [-0.8, -0.27, 0.27, 0.8]) for (const y of [0.8, 2.6]) box(g, 0.12, 0.12, 0.66, 0, x, y, front + 0.1, { material: metal });
+  box(g, 0.2, 0.2, 0.7, 0, 0.6, 1.7, front + 0.1, { material: metal });
+  box(g, 3.8, 0.3, 1.8, 0x8a8270, 0, 0.15, front + 1.0);
+  const s = sign(t("sign.tower"), 3);
+  s.position.set(0, 5.3, front + 0.35);
   g.add(s);
-  // A crystal floating over the top.
-  const crystal = new Mesh(new OctahedronGeometry(1.6, 0), new MeshStandardMaterial({ color: 0xb48cff, emissive: 0x9b6bff, emissiveIntensity: 1.5, flatShading: true }));
-  const crystalY = H + 5;
-  crystal.position.y = crystalY;
-  g.add(crystal);
-  return { crystal, crystalY, materials };
+  // Banners: red and blue cloth with a yellow pointed edge, hung on every face.
+  const bannerColors = [0xd8434a, 0x2f6ad8];
+  for (let side = 0; side < 4; side++) {
+    for (const [u, y, ci] of [[-2.9, 12, 0], [2.9, 12, 1], [-2.9, 26, 1], [2.9, 26, 0]] as const) {
+      const b = new Group();
+      const ang = (side * Math.PI) / 2;
+      b.position.set(Math.sin(ang) * (front + 0.3) + Math.cos(ang) * u, y, Math.cos(ang) * (front + 0.3) - Math.sin(ang) * u);
+      b.rotation.y = ang;
+      box(b, 0.15, 0.15, 0.3, 0x5a3b22, 0, 1.6, -0.1);
+      box(b, 1.4, 0.12, 0.12, 0x5a3b22, 0, 1.6, 0);
+      box(b, 1.2, 3, 0.08, bannerColors[ci], 0, 0, 0);
+      box(b, 1.2, 0.3, 0.1, 0xffc93a, 0, -1.4, 0);
+      box(b, 0.6, 0.3, 0.1, 0xffc93a, 0, -1.7, 0);
+      box(b, 0.36, 0.36, 0.1, 0xffc93a, 0, 0.5, 0.01);
+      g.add(b);
+    }
+  }
+  // Little crenellated balconies jutting out between the ledges.
+  for (const y of [13.6, 27.6]) {
+    for (let i = -2; i <= 2; i++) box(g, 0.7, 0.8, 0.7, 0, i * 1.8, y, front + 0.6, { material: stone });
+    box(g, S + 0.4, 0.4, 1.2, 0, 0, y - 0.55, front + 0.4, { material: dark });
+  }
+  // A ring of voxel clouds hides the top.
+  // Unlit white with a little transparency, so they read as clouds and not grey blocks.
+  const cloud = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
+  for (let i = 0; i < 46; i++) {
+    const a = rand() * Math.PI * 2, r = 2 + rand() * 16, y = 30 + rand() * 14;
+    const puff = new Group();
+    puff.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    const n = 3 + Math.floor(rand() * 4);
+    for (let j = 0; j < n; j++) {
+      const w = 2.5 + rand() * 4;
+      const c = box(puff, w, 1.2 + rand() * 1.6, w * (0.6 + rand() * 0.6), 0, (rand() - 0.5) * 6, rand() * 1.5, (rand() - 0.5) * 6, { material: cloud, shadow: false });
+      c.castShadow = c.receiveShadow = false;
+    }
+    g.add(puff);
+  }
+  return { materials };
 }
 
-function buildHouse(parent: Group, h: HouseDef, rand: () => number): void {
+/** Stepped voxel roof over a w x d box of height h. */
+function roof(g: Group, w: number, d: number, h: number, color: number, rand: () => number, steps = 5): void {
+  for (let i = 0; i < steps; i++) {
+    box(g, w + 0.8 - i * (w / steps), 0.5, d + 0.8 - i * (d / (steps + 1)), i % 2 ? vary(color, 0.2, rand) : color, 0, h + 0.25 + i * 0.5, 0);
+  }
+}
+
+function buildShop(parent: Group, h: ShopDef, rand: () => number): void {
   const g = new Group();
   g.position.set(h.x, 0, h.z);
   g.rotation.y = h.yaw;
@@ -201,26 +295,21 @@ function buildHouse(parent: Group, h: HouseDef, rand: () => number): void {
   const W = 6, D = 5, Hh = 3.6;
   box(g, W, Hh, D, h.wall, 0, Hh / 2, 0);
   box(g, W + 0.3, 0.3, D + 0.3, vary(h.wall, 0.3, rand), 0, 0.15, 0);
-  // Stepped voxel roof.
-  for (let i = 0; i < 5; i++) {
-    box(g, W + 0.8 - i * 1.3, 0.5, D + 0.8 - i * 1.0, i % 2 ? vary(h.roof, 0.2, rand) : h.roof, 0, Hh + 0.25 + i * 0.5, 0);
-  }
-  box(g, 0.6, 1.6, 0.6, 0x7a6a5a, W / 2 - 1.2, Hh + 2, -0.8); // chimney
-  // Door, windows, sign.
+  roof(g, W, D, Hh, h.roof, rand);
+  box(g, 0.6, 1.6, 0.6, 0x7a6a5a, W / 2 - 1.2, Hh + 2, -0.8);
   box(g, 1.3, 2.3, 0.15, 0x5a3b22, 0, 1.15, D / 2 + 0.05);
   box(g, 0.12, 0.12, 0.1, 0xffd27a, 0.45, 1.15, D / 2 + 0.15);
   for (const x of [-1.9, 1.9]) {
     box(g, 1.0, 0.9, 0.12, 0xffe9a8, x, 2.0, D / 2 + 0.03, { emissive: 0xffc56a, glow: 0.6 });
     box(g, 1.2, 0.12, 0.2, 0x5a3b22, x, 1.5, D / 2 + 0.08);
   }
-  const s = sign(h.title, 3.4);
+  const s = sign(t(`sign.${h.kind}` as Key), 3.4);
   s.position.set(0, 3.0, D / 2 + 0.08);
   g.add(s);
-  // A prop that says what the shop sells.
   const fx = W / 2 + 0.2;
   switch (h.kind) {
     case "armory":
-      box(g, 0.9, 0.5, 0.5, 0x3a3a42, -fx + 0.2, 0.6, D / 2 + 1.2); // anvil
+      box(g, 0.9, 0.5, 0.5, 0x3a3a42, -fx + 0.2, 0.6, D / 2 + 1.2);
       box(g, 0.5, 0.4, 0.4, 0x2a2a32, -fx + 0.2, 0.2, D / 2 + 1.2);
       for (let i = 0; i < 3; i++) box(g, 0.08, 1.4, 0.05, 0xc9d0d8, -1.9 + i * 0.25, 0.9, D / 2 + 0.4);
       break;
@@ -228,16 +317,38 @@ function buildHouse(parent: Group, h: HouseDef, rand: () => number): void {
       box(g, 0.5, 0.9, 0.5, 0x4a3a6a, -fx + 0.4, 0.45, D / 2 + 1.0);
       box(g, 0.5, 0.5, 0.5, 0xb48cff, -fx + 0.4, 1.25, D / 2 + 1.0, { emissive: 0x9b6bff, glow: 2 });
       break;
-    case "shop":
+    case "heal":
+      // A big red cross on the wall, and potions by the door.
+      box(g, 0.9, 0.25, 0.1, 0xe02c2c, 0, Hh + 0.0, D / 2 + 0.12, { emissive: 0xe02c2c, glow: 0.5 });
+      box(g, 0.25, 0.9, 0.1, 0xe02c2c, 0, Hh + 0.0, D / 2 + 0.12, { emissive: 0xe02c2c, glow: 0.5 });
       box(g, 0.8, 0.8, 0.8, 0x9a6a3a, -fx + 0.4, 0.4, D / 2 + 1.0);
-      box(g, 0.6, 0.6, 0.6, 0xb07a40, -fx + 0.6, 1.1, D / 2 + 1.0);
-      box(g, 0.25, 0.3, 0.25, 0xff5a5a, -fx + 0.6, 1.55, D / 2 + 1.0, { emissive: 0xff3a3a, glow: 0.6 });
+      box(g, 0.25, 0.35, 0.25, 0xff5a5a, -fx + 0.25, 0.98, D / 2 + 1.0, { emissive: 0xff3a3a, glow: 0.8 });
+      box(g, 0.25, 0.35, 0.25, 0x5a8aff, -fx + 0.6, 0.98, D / 2 + 1.0, { emissive: 0x3a6aff, glow: 0.8 });
       break;
     case "skins":
-      box(g, 1.2, 2.0, 0.15, 0xd8c8a0, -fx + 0.4, 1.1, D / 2 + 0.6); // mirror frame
+      box(g, 1.2, 2.0, 0.15, 0xd8c8a0, -fx + 0.4, 1.1, D / 2 + 0.6);
       box(g, 1.0, 1.8, 0.16, 0xcfefff, -fx + 0.4, 1.1, D / 2 + 0.61, { emissive: 0x8fd8ff, glow: 0.4 });
       break;
   }
+}
+
+function buildHome(parent: Group, x: number, z: number, yaw: number, wall: number, roofColor: number, rand: () => number): void {
+  const g = new Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = yaw;
+  parent.add(g);
+  const W = 4.6, D = 4, Hh = 2.8 + Math.floor(rand() * 2) * 0.6;
+  box(g, W, Hh, D, wall, 0, Hh / 2, 0);
+  box(g, W + 0.2, 0.25, D + 0.2, vary(wall, 0.35, rand), 0, 0.12, 0);
+  roof(g, W, D, Hh, roofColor, rand, 4);
+  box(g, 1.0, 1.9, 0.12, vary(0x6b4a2b, 0.3, rand), -0.8, 0.95, D / 2 + 0.04);
+  box(g, 0.9, 0.8, 0.1, 0xffe9a8, 1.1, 1.6, D / 2 + 0.03, { emissive: 0xffc56a, glow: 0.5 });
+  // Flower box under the window.
+  box(g, 1.1, 0.25, 0.3, 0x6b4a2b, 1.1, 1.08, D / 2 + 0.18);
+  for (let i = 0; i < 3; i++) box(g, 0.16, 0.16, 0.16, [0xff6b8a, 0xffe066, 0x9b7bff][i], 0.75 + i * 0.35, 1.28, D / 2 + 0.2, { shadow: false });
+  if (rand() > 0.4) box(g, 0.5, 1.3, 0.5, 0x7a6a5a, W / 2 - 0.9, Hh + 1.4, -0.6);
+  // Side window.
+  box(g, 0.1, 0.8, 0.9, 0xffe9a8, W / 2 + 0.03, 1.6, 0, { emissive: 0xffc56a, glow: 0.5 });
 }
 
 function tree(parent: Group, x: number, z: number, s: number, rand: () => number): void {

@@ -14,6 +14,7 @@ import { loadSave, newSave, SaveData, writeSave } from "./save";
 import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
+import { onLangChange, t, tr } from "./i18n";
 import { Card, Ui } from "./ui";
 import { box } from "./voxel";
 import { buildVillage, LANDING, ShopKind } from "./village";
@@ -25,6 +26,18 @@ const CAMERA_FALL = new Vector3(0, 3, 15);
 const FALL_HEIGHT = 45;
 const PRELOAD: MotionName[] = ["idle1", "idle3", "idle5", "run1", "walk1"];
 const DEFAULT_TOKEN = SKINS[0].token;
+
+export type View = "classic" | "behind" | "top" | "far";
+const VIEWS: View[] = ["classic", "behind", "top", "far"];
+const VIEW_KEY = "tower-monster-view";
+function loadView(): View {
+  try {
+    const v = localStorage.getItem(VIEW_KEY) as View | null;
+    return v && VIEWS.includes(v) ? v : "classic";
+  } catch {
+    return "classic";
+  }
+}
 
 interface Projectile {
   mesh: Mesh;
@@ -60,6 +73,8 @@ export class Game {
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
   private readonly camOffset = CAMERA_FALL.clone();
+  private readonly lookShift = new Vector3();
+  view: View = loadView();
 
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
@@ -69,6 +84,27 @@ export class Game {
     this.stage.camera.lookAt(0, 10, 0);
     this.setArea(buildVillage({ openShop: () => {}, enterTower: () => {} })); // scenery behind the title
     this.stage.renderer.setAnimationLoop((t) => this.tick(t));
+    this.ui.applyLanguage();
+    this.ui.onViewButton(() => this.cycleView());
+    onLangChange(() => this.languageChanged());
+  }
+
+  /** Redraw text: the HTML at once, and signs by rebuilding the village or hall around the player. */
+  private languageChanged(): void {
+    this.ui.applyLanguage();
+    const area = this.area;
+    if (!area || area.kind === "floor" || this.mode === "busy") return;
+    const p = this.player;
+    const keep = p ? { at: p.position.clone(), yaw: p.yaw } : null;
+    const fresh = this.mode === "title"
+      ? buildVillage({ openShop: () => {}, enterTower: () => {} })
+      : area.kind === "village" ? this.makeVillage() : this.makeLobby();
+    this.setArea(fresh);
+    if (p && keep) {
+      p.position.copy(keep.at);
+      p.yaw = keep.yaw;
+      this.camLook.copy(keep.at);
+    }
   }
 
   get maxHp(): number {
@@ -78,20 +114,27 @@ export class Game {
   // ---- Start ---------------------------------------------------------------
 
   async boot(): Promise<void> {
+    // The logo shows "loading" while the player's Meebit downloads, then the buttons.
     const saved = loadSave();
+    const firstSkin = saved?.skin ?? DEFAULT_TOKEN;
+    const preload = this.loadMeebit(firstSkin);
+    await preload.catch(() => undefined);
     const choice = await this.ui.title(!!saved);
     this.save = choice === "continue" && saved ? saved : newSave();
     writeSave(this.save);
-
-    this.ui.loading("Ton Meebit arrive…");
-    const meebit = await this.loadMeebit(this.save.skin);
-    this.ui.loading(null);
+    let meebit = await preload;
+    if (this.save.skin !== firstSkin) {
+      meebit.dispose();
+      meebit = await this.loadMeebit(this.save.skin);
+    }
+    this.ui.hideTitle();
 
     const weapon = WEAPONS.find((w) => w.id === this.save.weapon) ?? WEAPONS[0];
     this.player = new Player(meebit, weapon, {
       onSwing: () => this.swingHits(),
       onCast: () => this.releaseSpell(),
       onLand: () => this.landed(),
+      onJumpLand: () => this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1),
     });
     this.player.hp = this.maxHp;
     this.setArea(this.makeVillage());
@@ -119,7 +162,7 @@ export class Game {
     const at = this.player.position;
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
-    this.ui.toast("Bienvenue à Utopia !", "Entre dans la Tour pour combattre les monstres.", 3.5);
+    this.ui.toast(t("landed.title"), t("landed.sub"), 3.5);
   }
 
   // ---- Places --------------------------------------------------------------
@@ -190,19 +233,19 @@ export class Game {
   private nextFloorLabel(floor: number): string {
     const w = worldOf(floor);
     return levelInWorld(floor) === 1 && floor > 1
-      ? `Nouveau monde : ${worldDef(w).name}`
-      : `Monter au niveau ${levelInWorld(floor)} (${worldDef(w).name})`;
+      ? t("prompt.newWorld", { world: tr(worldDef(w).name) })
+      : t("prompt.climb", { l: levelInWorld(floor), world: tr(worldDef(w).name) });
   }
 
   private floorTitle(floor: number): string {
-    return `Monde ${worldOf(floor)} · Niveau ${levelInWorld(floor)}`;
+    return t("floor.title", { w: worldOf(floor), l: levelInWorld(floor) });
   }
 
   private makeFloor(floor: number): Area {
     this.floor = floor;
     this.cleared = false;
     const world = worldDef(worldOf(floor));
-    const area = buildFloor(world, this.floorTitle(floor), {
+    const area = buildFloor(world, () => this.floorTitle(floor), {
       climb: () => this.go(() => this.makeFloor(this.save.floor), () => this.announceFloor()),
       leave: () => this.goVillage(),
       nextFloorLabel: () => this.nextFloorLabel(this.save.floor),
@@ -225,19 +268,16 @@ export class Game {
   private announceFloor(): void {
     const level = levelInWorld(this.floor);
     const world = worldDef(worldOf(this.floor));
-    if (level === 1) this.ui.toast(`Monde ${worldOf(this.floor)} : ${world.name}`, `Niveau 1 · Bats tous les monstres !`, 3);
-    else if (level === LEVELS_PER_WORLD) this.ui.toast(`Niveau ${level} : le Gardien !`, "Bats le gardien pour finir ce monde.", 3);
-    else this.ui.toast(`Niveau ${level}`, world.name, 2);
+    if (level === 1) this.ui.toast(t("toast.world", { w: worldOf(this.floor), world: tr(world.name) }), t("toast.world.sub"), 3);
+    else if (level === LEVELS_PER_WORLD) this.ui.toast(t("toast.boss", { l: level }), t("toast.boss.sub"), 3);
+    else this.ui.toast(t("toast.level", { l: level }), tr(world.name), 2);
   }
 
   private async welcome(): Promise<void> {
     this.input.reset();
-    await this.ui.dialog("Bienvenue dans la Tour !", [
-      "Chaque étage de la Tour est rempli de monstres. Bats-les tous et un portail s'ouvre vers le niveau suivant.",
-      `Tous les ${LEVELS_PER_WORLD} niveaux, un Gardien t'attend. Bats-le et tu passes dans un nouveau monde, où les monstres sont de plus en plus forts.`,
-      "Chaque monstre vaincu te donne des pièces. Retourne au village pour les dépenser : améliorer tes armes, en acheter de nouvelles, apprendre des sorts ou changer de skin.",
-      "Tu commences avec une épée et un sort. Espace pour frapper, F pour lancer ton sort. Bonne chance !",
-    ], ["C'est parti !"], "L'accueil");
+    await this.ui.dialog(t("reception.title"), [
+      t("reception.p1"), t("reception.p2", { n: LEVELS_PER_WORLD }), t("reception.p3"), t("reception.p4"),
+    ], [t("reception.ok")], t("reception.speaker"));
   }
 
   // ---- Combat --------------------------------------------------------------
@@ -291,7 +331,7 @@ export class Game {
     const at = m.center();
     this.save.coins += m.coins;
     this.effects.burst(at, 0xffd23f, m.boss ? 40 : 14, m.boss ? 7 : 4, 0.14, true);
-    this.effects.text(at.clone().setY(at.y + 1.4), `+${m.coins} pièces`, "gold");
+    this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: m.coins }), "gold");
     if (this.monsters.every((x) => !x.alive)) this.floorCleared();
     writeSave(this.save);
   }
@@ -306,9 +346,9 @@ export class Game {
     writeSave(this.save);
     this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
     if (levelInWorld(floor) === LEVELS_PER_WORLD) {
-      this.ui.toast("Monde terminé !", `+${bonus} pièces · Prochain monde : ${worldDef(worldOf(floor + 1)).name}. Les monstres y sont plus forts !`, 4);
+      this.ui.toast(t("toast.worldDone"), t("toast.worldDone.sub", { n: bonus, world: tr(worldDef(worldOf(floor + 1)).name) }), 4);
     } else {
-      this.ui.toast(`Niveau ${levelInWorld(floor)} terminé !`, `+${bonus} pièces · Prends le portail pour monter.`, 3);
+      this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
     }
   }
 
@@ -316,7 +356,7 @@ export class Game {
     const spell = SPELLS.find((s) => s.id === this.save.spell)!;
     if ((this.cooldowns[spell.id] ?? 0) > 0) return;
     if (this.player.mana < spell.mana) {
-      this.effects.text(this.player.position.clone().setY(2.3), "Pas assez de mana", "mana");
+      this.effects.text(this.player.position.clone().setY(2.3), t("fx.noMana"), "mana");
       return;
     }
     if (spell.kind === "heal" && this.player.hp >= this.maxHp) return;
@@ -390,7 +430,9 @@ export class Game {
         }
       } else if (!done && this.player && !this.player.dead) {
         const pp = this.player.position;
-        if (Math.hypot(pos.x - pp.x, pos.z - pp.z) < 0.6) {
+        // Ducking lets chest-high shots fly over; a jump lets them pass under.
+        const dodged = (this.player.crouching && pos.y > 0.8) || pos.y < pp.y + 0.2;
+        if (!dodged && Math.hypot(pos.x - pp.x, pos.z - pp.z) < 0.6) {
           this.player.hurt(p.damage, pos);
           done = true;
         }
@@ -419,10 +461,9 @@ export class Game {
     const start = (worldOf(this.floor) - 1) * LEVELS_PER_WORLD + 1;
     this.save.floor = Math.min(this.save.floor, start);
     writeSave(this.save);
-    await this.ui.dialog("Oh non, tu es tombé !", [
-      "Les monstres ont été plus forts cette fois.",
-      `Tu retournes au village et tu recommences au début de ${worldDef(worldOf(start)).name}. Tu gardes toutes tes pièces : profites-en pour t'améliorer !`,
-    ], ["Retour au village"]);
+    await this.ui.dialog(t("dead.title"), [
+      t("dead.p1"), t("dead.p2", { world: tr(worldDef(worldOf(start)).name) }),
+    ], [t("dead.ok")]);
     this.player.dead = false;
     this.player.frozen = false;
     this.player.hp = this.maxHp;
@@ -441,7 +482,7 @@ export class Game {
   }
 
   private priceLabel(verb: string, price: number): string {
-    return price ? `${verb} · ${price} pièces` : verb;
+    return price ? t("shop.price", { verb, n: price }) : verb;
   }
 
   openShop(kind: ShopKind): void {
@@ -458,13 +499,13 @@ export class Game {
     const s = this.save;
     switch (kind) {
       case "armory":
-        this.ui.panel("Armurerie", "Achète de nouvelles armes et améliore-les.", () => WEAPONS.map((w): Card => {
+        this.ui.panel(t("armory.title"), t("armory.sub"), () => WEAPONS.map((w): Card => {
           const level = s.weapons[w.id];
           const owned = level !== undefined;
           const cost = owned ? upgradeCost(w.price, level) : w.price;
           const actions: Card["actions"] = [];
           if (!owned) {
-            actions.push({ label: this.priceLabel("Acheter", w.price), primary: true, disabled: s.coins < w.price, onClick: () => {
+            actions.push({ label: this.priceLabel(t("shop.buy"), w.price), primary: true, disabled: s.coins < w.price, onClick: () => {
               if (!this.spend(w.price)) return;
               s.weapons[w.id] = 1;
               s.weapon = w.id;
@@ -472,35 +513,35 @@ export class Game {
               writeSave(s);
             } });
           } else {
-            if (s.weapon !== w.id) actions.push({ label: "Équiper", primary: true, onClick: () => {
+            if (s.weapon !== w.id) actions.push({ label: t("shop.equip"), primary: true, onClick: () => {
               s.weapon = w.id;
               this.player.setWeapon(w);
               writeSave(s);
             } });
             actions.push(level >= MAX_UPGRADE
-              ? { label: "Niveau max", disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(`Améliorer (niv. ${level + 1})`, cost), disabled: s.coins < cost, onClick: () => {
+              ? { label: t("shop.max"), disabled: true, onClick: () => {} }
+              : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
                 s.weapons[w.id] = level + 1;
                 writeSave(s);
               } });
           }
           return {
-            title: w.name, desc: w.desc, icon: hex(w.color),
-            badge: s.weapon === w.id ? "Équipée" : owned ? `Niv. ${level}` : undefined,
-            stats: [`Dégâts ${weaponDamage(w, level ?? 1)}`, `Portée ${w.range} m`, `${(1 / w.cooldown).toFixed(1)} coups/s`],
+            title: tr(w.name), desc: tr(w.desc), icon: hex(w.color),
+            badge: s.weapon === w.id ? t("shop.equipped") : owned ? t("shop.level", { l: level }) : undefined,
+            stats: [t("stat.damage", { n: weaponDamage(w, level ?? 1) }), t("stat.range", { n: w.range }), t("stat.rate", { n: (1 / w.cooldown).toFixed(1) })],
             actions,
           };
         }), close, coins);
         break;
       case "magic":
-        this.ui.panel("Maison des sorts", "Apprends des sorts et rends-les plus puissants. Touches 1 à 5 pour choisir.", () => SPELLS.map((sp): Card => {
+        this.ui.panel(t("magic.title"), t("magic.sub"), () => SPELLS.map((sp): Card => {
           const level = s.spells[sp.id];
           const owned = level !== undefined;
           const cost = owned ? upgradeCost(sp.price || 60, level) : sp.price;
           const actions: Card["actions"] = [];
           if (!owned) {
-            actions.push({ label: this.priceLabel("Apprendre", sp.price), primary: true, disabled: s.coins < sp.price, onClick: () => {
+            actions.push({ label: this.priceLabel(t("shop.learn"), sp.price), primary: true, disabled: s.coins < sp.price, onClick: () => {
               if (!this.spend(sp.price)) return;
               s.spells[sp.id] = 1;
               s.spellSlots.push(sp.id);
@@ -508,38 +549,38 @@ export class Game {
               writeSave(s);
             } });
           } else {
-            if (s.spell !== sp.id) actions.push({ label: "Choisir", primary: true, onClick: () => {
+            if (s.spell !== sp.id) actions.push({ label: t("shop.choose"), primary: true, onClick: () => {
               s.spell = sp.id;
               writeSave(s);
             } });
             actions.push(level >= MAX_UPGRADE
-              ? { label: "Niveau max", disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(`Améliorer (niv. ${level + 1})`, cost), disabled: s.coins < cost, onClick: () => {
+              ? { label: t("shop.max"), disabled: true, onClick: () => {} }
+              : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
                 s.spells[sp.id] = level + 1;
                 writeSave(s);
               } });
           }
           const stats = sp.kind === "heal"
-            ? [`Soigne ${Math.round(sp.heal! * (1 + 0.25 * ((level ?? 1) - 1)))}`]
-            : [`Dégâts ${spellDamage(sp, level ?? 1)}`];
-          stats.push(`Mana ${sp.mana}`, `Recharge ${sp.cooldown} s`);
+            ? [t("stat.heals", { n: Math.round(sp.heal! * (1 + 0.25 * ((level ?? 1) - 1))) })]
+            : [t("stat.damage", { n: spellDamage(sp, level ?? 1) })];
+          stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
-            title: sp.name, desc: sp.desc, icon: hex(sp.color), stats, actions,
-            badge: owned ? `Touche ${slot + 1}${s.spell === sp.id ? " · choisi" : ""}` : undefined,
+            title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), stats, actions,
+            badge: owned ? t("shop.key", { k: slot + 1 }) + (s.spell === sp.id ? t("shop.selected") : "") : undefined,
           };
         }), close, coins);
         break;
-      case "shop":
-        this.ui.panel("Boutique", "Des potions pour tenir plus longtemps dans la Tour.", () => ITEMS.map((it): Card => {
+      case "heal":
+        this.ui.panel(t("heal.title"), t("heal.sub"), () => ITEMS.map((it): Card => {
           const price = it.id === "heart" ? it.price * (1 + s.hearts) : it.price;
           const have = it.id === "hp-potion" ? s.potions.hp : it.id === "mana-potion" ? s.potions.mana : s.hearts;
           return {
-            title: it.name, desc: it.desc,
+            title: tr(it.name), desc: tr(it.desc),
             icon: it.id === "hp-potion" ? "#ff5a5a" : it.id === "mana-potion" ? "#5a8aff" : "#ff4f8a",
-            badge: it.id === "heart" ? `Vie max ${this.maxHp}` : `Tu en as ${have}`,
-            actions: [{ label: this.priceLabel("Acheter", price), primary: true, disabled: s.coins < price, onClick: () => {
+            badge: it.id === "heart" ? t("shop.maxHp", { n: this.maxHp }) : t("shop.have", { n: have }),
+            actions: [{ label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
               if (!this.spend(price)) return;
               if (it.id === "hp-potion") s.potions.hp++;
               else if (it.id === "mana-potion") s.potions.mana++;
@@ -556,23 +597,23 @@ export class Game {
         const wear = (token: number) => {
           s.skin = token;
           writeSave(s);
-          this.ui.loading(`Meebit #${token} arrive…`);
+          this.ui.loading(t("loading.skin", { n: token }));
           void this.loadMeebit(token).then((m) => {
             this.stage.scene.add(m.object);
             this.player.setMeebit(m);
           }).finally(() => this.ui.loading(null));
         };
-        this.ui.panel("Skins", "Change de Meebit ! Chaque skin est un vrai Meebit.", () => {
+        this.ui.panel(t("skins.title"), t("skins.sub"), () => {
           const tokens = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))];
           const cards = tokens.map((token): Card => {
             const price = SKINS.find((k) => k.token === token)?.price ?? 0;
             const owned = s.skins.includes(token);
             return {
               title: `Meebit #${token}`, image: meebitThumb(token),
-              badge: s.skin === token ? "Porté" : owned ? "À toi" : undefined,
+              badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
               actions: [owned
-                ? { label: s.skin === token ? "Porté" : "Porter", primary: true, disabled: s.skin === token, onClick: () => wear(token) }
-                : { label: this.priceLabel("Acheter", price), primary: true, disabled: s.coins < price, onClick: () => {
+                ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
+                : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
                   if (!this.spend(price)) return;
                   s.skins.push(token);
                   wear(token);
@@ -580,14 +621,14 @@ export class Game {
             };
           });
           cards.push({
-            title: "N'importe quel Meebit", desc: "Choisis un numéro de 1 à 20000.",
-            input: { placeholder: "Numéro", min: 1, max: 20000 },
-            actions: [{ label: this.priceLabel("Acheter", CUSTOM_SKIN_PRICE), primary: true, disabled: s.coins < CUSTOM_SKIN_PRICE, onClick: (v) => {
+            title: t("shop.any"), desc: t("shop.any.desc"),
+            input: { placeholder: t("shop.number"), min: 1, max: 20000 },
+            actions: [{ label: this.priceLabel(t("shop.buy"), CUSTOM_SKIN_PRICE), primary: true, disabled: s.coins < CUSTOM_SKIN_PRICE, onClick: (v) => {
               let token: number;
               try {
                 token = checkToken(Number(v));
               } catch {
-                this.ui.toast("Numéro invalide", "Les Meebits vont de 1 à 20000.");
+                this.ui.toast(t("shop.badNumber"), t("shop.badNumber.sub"));
                 return;
               }
               if (s.skins.includes(token)) return wear(token);
@@ -616,15 +657,17 @@ export class Game {
       const input = this.input;
       p.frozen = !playing || p.dead;
       if (playing && !p.falling && !p.dead) {
-        if (input.isDown("Space") || input.isMouseDown(0)) this.tryAttack();
-        if (input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
+        if (input.isDown("KeyJ") || input.isMouseDown(0)) this.tryAttack();
+        if (input.wasPressed("KeyK") || input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
+        if (input.wasPressed("Space")) this.player.jump();
         for (let i = 0; i < 5; i++) {
           if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
-        if (input.wasPressed("KeyH")) this.usePotion("hp");
-        if (input.wasPressed("KeyJ")) this.usePotion("mana");
+        if (input.wasPressed("KeyR")) this.usePotion("hp");
+        if (input.wasPressed("KeyT")) this.usePotion("mana");
       }
-      p.update(dt, input, area.colliders, area.bound);
+      if (this.mode !== "title" && !this.ui.isPanelOpen && input.wasPressed("KeyV")) this.cycleView();
+      p.update(dt, input, area.colliders, area.bound, this.view === "behind");
 
       // Rest in the village and the hall; mana always comes back.
       if (area.kind !== "floor" && !p.dead) p.hp = Math.min(this.maxHp, p.hp + 30 * dt);
@@ -646,7 +689,10 @@ export class Game {
       const ctx = {
         player: p.position, playerAlive: !p.dead && this.mode === "play",
         others: this.monsters, colliders: area.colliders, bound: area.bound,
-        hitPlayer: (dmg: number, from: Vector3) => p.hurt(dmg, from),
+        hitPlayer: (dmg: number, from: Vector3) => {
+          if (p.inAir) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
+          else p.hurt(dmg, from);
+        },
         shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) =>
           this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color),
       };
@@ -681,41 +727,72 @@ export class Game {
     this.ui.setCoins(s.coins);
     const alive = this.monsters.filter((m) => m.alive).length;
     if (area.kind === "floor") {
-      this.ui.setLocation(`${area.name} · ${worldDef(worldOf(this.floor)).name}`,
-        this.cleared ? "Étage terminé ! Prends le portail au centre." : `Monstres restants : ${alive}`);
+      this.ui.setLocation(`${area.name} · ${tr(worldDef(worldOf(this.floor)).name)}`,
+        this.cleared ? t("floor.done") : t("floor.left", { n: alive }));
     } else if (area.kind === "lobby") {
-      this.ui.setLocation(area.name, `Prochain : ${this.floorTitle(s.floor)}`);
+      this.ui.setLocation(area.name, t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {
-      this.ui.setLocation("Village d'Utopia", "Entre dans la Tour, ou dépense tes pièces dans les boutiques.");
+      this.ui.setLocation(area.name, t("village.goal"));
     }
     const boss = this.monsters.find((m) => m.boss && m.alive);
     this.ui.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0);
     const w = WEAPONS.find((x) => x.id === s.weapon)!;
     this.ui.setSlots([
-      { key: "Espace", label: `${w.name} ${s.weapons[w.id]}`, color: hex(w.color) },
+      { key: "J", label: `${tr(w.name)} ${s.weapons[w.id]}`, color: hex(w.color) },
       ...[0, 1, 2, 3, 4].map((i) => {
         const sp = SPELLS.find((x) => x.id === s.spellSlots[i]);
         return sp
-          ? { key: String(i + 1), label: sp.name, color: hex(sp.color), selected: s.spell === sp.id,
+          ? { key: String(i + 1), label: tr(sp.name), color: hex(sp.color), selected: s.spell === sp.id,
               cooldown: (this.cooldowns[sp.id] ?? 0) / sp.cooldown }
           : { key: String(i + 1), label: "", color: "#555", empty: true };
       }),
-      { key: "H", label: "Vie", color: "#ff5a5a", count: s.potions.hp },
-      { key: "J", label: "Mana", color: "#5a8aff", count: s.potions.mana },
+      { key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp },
+      { key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana },
     ]);
+  }
+
+  cycleView(): void {
+    this.view = VIEWS[(VIEWS.indexOf(this.view) + 1) % VIEWS.length];
+    try {
+      localStorage.setItem(VIEW_KEY, this.view);
+    } catch {
+      /* no storage */
+    }
+    this.ui.toast(t("view.label", { v: t(`view.${this.view}`) }), "", 1.2);
   }
 
   private updateCamera(dt: number): void {
     const p = this.player;
     const cam = this.stage.camera;
+    const area = this.area!;
+    const inTower = area.kind !== "village";
     const look = p.position.clone().setY(p.position.y + 1);
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
-    const want = p.falling && p.position.y > 6 ? CAMERA_FALL : this.area!.kind === "village" ? CAMERA_VILLAGE : CAMERA_TOWER;
-    this.camOffset.lerp(want, Math.min(1, dt * 2.5));
+    const want = new Vector3();
+    const shift = new Vector3();
+    if (p.falling && p.position.y > 6) want.copy(CAMERA_FALL);
+    else if (this.view === "behind") {
+      const fwd = p.forward();
+      want.copy(fwd).multiplyScalar(-5.5).setY(2.6);
+      shift.copy(fwd).multiplyScalar(2.5).setY(0.3);
+    } else if (this.view === "top") want.set(0, 20, 3);
+    else if (this.view === "far") want.set(0, inTower ? 19 : 17, inTower ? 15 : 22);
+    else want.copy(inTower ? CAMERA_TOWER : CAMERA_VILLAGE);
+    this.camOffset.lerp(want, Math.min(1, dt * (this.view === "behind" ? 6 : 2.5)));
+    this.lookShift.lerp(shift, Math.min(1, dt * 6));
     cam.position.copy(this.camLook).add(this.camOffset);
+    // Behind the player inside the tower, keep the camera within the walls.
+    if (inTower && this.view === "behind") {
+      const d = Math.hypot(cam.position.x, cam.position.z), max = area.bound - 0.4;
+      if (d > max) {
+        cam.position.x *= max / d;
+        cam.position.z *= max / d;
+      }
+    }
     const shake = p.shakeAmount;
     if (shake > 0) cam.position.add(new Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
-    cam.lookAt(this.camLook);
+    cam.lookAt(this.camLook.clone().add(this.lookShift));
     this.stage.followWithSun(p.position.x, p.position.z);
   }
+
 }

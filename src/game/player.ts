@@ -9,7 +9,10 @@ const ARMS_DOWN = armsDownFrame();
 const idx = (b: MotionBone) => MOTION_BONES.indexOf(b);
 const RIGHT_ARM = [idx("upperarm_r"), idx("lowerarm_r"), idx("hand_r")];
 const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
+const LEFT_LEG = [idx("thigh_l"), idx("calf_l"), idx("foot_l"), idx("ball_l")];
+const RIGHT_LEG = [idx("thigh_r"), idx("calf_r"), idx("foot_r"), idx("ball_r")];
 const X_AXIS = new Vector3(1, 0, 0);
+const _k = new Quaternion();
 const _q = new Quaternion();
 const _t = new Quaternion();
 
@@ -19,8 +22,22 @@ function swingArm(frame: Frame, chain: number[], angle: number, w: number): void
   for (const i of chain) frame.rot[i].slerp(_t.multiplyQuaternions(_q, ARMS_DOWN.rot[i]), w);
 }
 
+/**
+ * Bend a leg on top of whatever the motion does: the thigh turns `hip` about the side-to-side axis
+ * (negative = knee forward), the shin a further `knee` back. Feet stay flat unless `footFollows`.
+ */
+function bendLeg(frame: Frame, chain: number[], hip: number, knee: number, footFollows: boolean, w: number): void {
+  _q.setFromAxisAngle(X_AXIS, hip);
+  _k.setFromAxisAngle(X_AXIS, hip + knee);
+  chain.forEach((i, n) => {
+    if (n >= 2 && !footFollows) return;
+    frame.rot[i].slerp(_t.multiplyQuaternions(n === 0 ? _q : _k, frame.rot[i]), w);
+  });
+}
+
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const GRAVITY = 22;
+const JUMP_SPEED = 7.5;
 export const PLAYER_RADIUS = 0.4;
 
 export interface PlayerHooks {
@@ -29,6 +46,7 @@ export interface PlayerHooks {
   /** the moment the spell leaves the hands */
   onCast(): void;
   onLand(): void;
+  onJumpLand?(): void;
 }
 
 /** The Meebit the player controls. Game rules (damage, mana costs) live in Game. */
@@ -58,6 +76,13 @@ export class Player {
   private invulnFor = 0;
   private knock = new Vector3();
   private shake = 0;
+  /** vertical speed while jumping (not the opening fall) */
+  private jumpVy = 0;
+  private airborne = false;
+  crouching = false;
+  /** 0..1, eased, so crouching and jumping blend in and out */
+  private crouchW = 0;
+  private airW = 0;
 
   constructor(meebit: Meebit, weapon: WeaponDef, private readonly hooks: PlayerHooks) {
     this.setMeebit(meebit);
@@ -73,6 +98,11 @@ export class Player {
   get invulnerable(): boolean {
     return this.invulnFor > 0;
   }
+  /** off the ground from a jump (dodges melee blows) */
+  get inAir(): boolean {
+    return this.airborne && this.position.y > 0.3;
+  }
+
   /** for a camera shake, decays by itself */
   get shakeAmount(): number {
     return this.shake;
@@ -111,6 +141,7 @@ export class Player {
   }
 
   place(at: Vector3, yaw: number): void {
+    this.airborne = false;
     this.position.copy(at);
     this.yaw = yaw;
     this.knock.set(0, 0, 0);
@@ -129,6 +160,14 @@ export class Player {
     if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.castT = 0;
     this.cast = false;
+    return true;
+  }
+
+  jump(): boolean {
+    if (this.airborne || this.falling || this.frozen || this.dead) return false;
+    this.airborne = true;
+    this.jumpVy = JUMP_SPEED;
+    this.crouching = false;
     return true;
   }
 
@@ -158,7 +197,11 @@ export class Player {
     void this.meebit.play(name, { fade: 0.18, rate });
   }
 
-  update(dt: number, input: Input, colliders: Collider[], bound: number): void {
+  /**
+   * `tank`: steer like a car (left/right turn, forward/back move), for the camera behind the player.
+   * Otherwise directions are on screen (the camera looks towards -Z).
+   */
+  update(dt: number, input: Input, colliders: Collider[], bound: number, tank = false): void {
     const m = this.meebit;
     this.shake = Math.max(0, this.shake - dt);
     this.invulnFor = Math.max(0, this.invulnFor - dt);
@@ -179,23 +222,41 @@ export class Player {
       this.play("idle3");
     } else {
       let { x, z } = this.frozen ? { x: 0, z: 0 } : input.moveAxes();
-      const moving = x !== 0 || z !== 0;
-      const walk = input.isDown("ShiftLeft") || input.isDown("ShiftRight");
+      if (tank) {
+        // Turn with left/right, then move along the way the Meebit faces.
+        this.yaw -= x * 2.6 * dt;
+        const f = -z;
+        x = Math.sin(this.yaw) * f * (f < 0 ? 0.55 : 1);
+        z = Math.cos(this.yaw) * f * (f < 0 ? 0.55 : 1);
+      }
+      const moving = Math.abs(x) > 1e-3 || Math.abs(z) > 1e-3;
+      this.crouching = !this.frozen && !this.airborne && (input.isDown("KeyC") || input.isDown("ControlLeft"));
+      const walk = input.isDown("ShiftLeft") || input.isDown("ShiftRight") || this.crouching;
       if (this.dead) this.play("idle5");
       else if (!moving) this.play("idle1");
       else this.play(walk ? "walk1" : "run1");
 
+      if (this.airborne) {
+        this.jumpVy -= GRAVITY * dt;
+        this.position.y += this.jumpVy * dt;
+        if (this.position.y <= 0) {
+          this.position.y = 0;
+          this.airborne = false;
+          this.hooks.onJumpLand?.();
+        }
+      }
+
       if (moving) {
-        const len = Math.hypot(x, z);
+        const len = Math.max(1, Math.hypot(x, z));
         x /= len;
         z /= len;
-        if (this.attackT < 0 && this.castT < 0) {
+        if (this.attackT < 0 && this.castT < 0 && !tank) {
           const target = Math.atan2(x, z);
           const delta = MathUtils.euclideanModulo(target - this.yaw + Math.PI, Math.PI * 2) - Math.PI;
           this.yaw += delta * Math.min(1, dt * 14);
         }
         const clip = m.animator.current;
-        const speed = (clip?.travel ? clip.speed : 0) * (this.attackT >= 0 || this.castT >= 0 ? 0.45 : 1);
+        const speed = (clip?.travel ? clip.speed : 0) * (this.attackT >= 0 || this.castT >= 0 ? 0.45 : 1) * (this.crouching ? 0.8 : 1);
         this.position.x += x * speed * dt;
         this.position.z += z * speed * dt;
       }
@@ -221,6 +282,8 @@ export class Player {
       if (this.castT >= this.castDur) this.castT = -1;
     }
 
+    this.crouchW += ((this.crouching ? 1 : 0) - this.crouchW) * Math.min(1, dt * 12);
+    this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
     m.object.position.copy(this.position);
     m.object.rotation.y = this.yaw;
     m.update(dt);
@@ -231,6 +294,16 @@ export class Player {
     if (this.falling) {
       for (const i of [...RIGHT_ARM, ...LEFT_ARM]) f.rot[i].slerp(_t.set(0, 0, 0, 1), 0.85);
       return;
+    }
+    if (this.crouchW > 0.01) {
+      const w = this.crouchW;
+      bendLeg(f, LEFT_LEG, -1.25, 1.65, false, w);
+      bendLeg(f, RIGHT_LEG, -1.25, 1.65, false, w);
+      f.pelvis.y -= 0.3 * (this.meebit.height / 1.7) * w;
+    }
+    if (this.airW > 0.01) {
+      bendLeg(f, LEFT_LEG, -1.0, 1.5, true, this.airW);
+      bendLeg(f, RIGHT_LEG, -0.6, 1.2, true, this.airW);
     }
     if (this.attackT >= 0) {
       const p = this.attackT / this.attackDur;

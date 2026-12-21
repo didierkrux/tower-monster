@@ -23,7 +23,7 @@ export interface BoxOpts {
   emissive?: number;
   glow?: number;
   shadow?: boolean;
-  material?: MeshStandardMaterial;
+  material?: MeshStandardMaterial | MeshBasicMaterial;
 }
 
 /** A w x h x d box centred at (x, y, z), added to `parent`. */

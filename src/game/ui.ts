@@ -226,13 +226,14 @@ export class Ui {
   // ---- Modals ----------------------------------------------------------
 
   /** A message box. Resolves with the index of the button pressed. */
-  dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string): Promise<number> {
+  /** `html`: extra trusted markup under the text (e.g. a QR code image). */
+  dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string, html = ""): Promise<number> {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#dialog");
     el.innerHTML = `<div class="box">
       ${speaker ? `<div class="speaker">${esc(speaker)}</div>` : ""}
-      <h2>${esc(title)}</h2>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
+      <h2>${esc(title)}</h2>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${html}
       <div class="buttons">${buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? "primary" : ""}">${esc(b)}</button>`).join("")}</div>
     </div>`;
     el.classList.remove("hidden");

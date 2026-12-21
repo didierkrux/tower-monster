@@ -205,3 +205,5 @@ body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
 #update { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 10px;
   padding: 10px 14px; border-radius: 14px; background: #2f8a4a; box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); font-weight: 800; }
 #update button.later { background: transparent; padding: 4px 8px; }
+#dialog .link { font-family: ui-monospace, monospace; font-size: 12px; background: rgb(0 0 0 / 0.35); padding: 8px 10px; border-radius: 8px; word-break: break-all; user-select: text; }
+#dialog .qr { display: block; margin: 8px auto 0; width: 180px; height: 180px; border-radius: 10px; image-rendering: pixelated; }

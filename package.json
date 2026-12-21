@@ -1,7 +1,7 @@
 {
   "name": "tower-monster",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,10 +12,12 @@
     "start": "node server/index.mjs"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "three": "^0.188.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@types/three": "^0.187.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

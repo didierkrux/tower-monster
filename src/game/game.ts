@@ -10,7 +10,8 @@ import { Input } from "./input";
 import { Monster, monstersFor } from "./monsters";
 import { resolve } from "./physics";
 import { Player } from "./player";
-import { currentAccount, lastAccountId, loadSave, newSave, SaveData, useAccount, writeSave } from "./save";
+import QRCode from "qrcode";
+import { accountLink, currentAccount, importAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave } from "./save";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
@@ -177,7 +178,20 @@ export class Game {
     const firstSkin = last ? loadSave(last).skin : DEFAULT_TOKEN;
     const preload = this.loadMeebit(firstSkin);
     await preload.catch(() => undefined);
-    const id = await this.ui.chooseAccount();
+    // An account link (?account=...) opens that account straight away, on any device.
+    const url = new URL(location.href);
+    const token = url.searchParams.get("account");
+    let id: string | null = null;
+    if (token) {
+      id = await importAccount(token);
+      url.searchParams.delete("account");
+      history.replaceState(null, "", url);
+      if (!id) this.ui.toast(t("acc.linkBad"), t("acc.linkBad.sub"), 4);
+    }
+    if (!id) {
+      id = await this.ui.chooseAccount();
+      await pullNewer(id); // played on another device since? take the newer game
+    }
     useAccount(id);
     this.save = loadSave();
     writeSave(this.save);
@@ -211,14 +225,32 @@ export class Game {
     this.mode = "play";
   }
 
+  /** The account button: the link to carry on on another device, or switch account. */
   private async switchAccount(): Promise<void> {
     if (this.mode !== "play") return;
     this.mode = "busy";
-    const yes = (await this.ui.dialog(t("acc.switchQ"), [t("acc.switchP")], [t("acc.yes"), t("acc.no")])) === 0;
-    if (yes) {
-      writeSave(this.save);
-      location.reload();
-    } else this.mode = "play";
+    this.input.reset();
+    writeSave(this.save);
+    const acc = currentAccount();
+    const online = await uploadNow();
+    const link = acc ? accountLink(acc) : "";
+    const qr = online && link ? await QRCode.toDataURL(link, { margin: 1, width: 220 }).catch(() => "") : "";
+    const html = online
+      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p>${qr ? `<img class="qr" src="${qr}" alt="QR" />` : ""}`
+      : "";
+    const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
+      [online ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
+      online ? [t("team.copy"), t("acc.switch"), t("team.close")] : [t("acc.switch"), t("team.close")], undefined, html);
+    const choice = online ? c : c + 1;
+    if (choice === 0) {
+      await navigator.clipboard?.writeText(link).catch(() => {});
+      this.ui.toast(t("team.copied"), "", 2);
+    } else if (choice === 1) {
+      location.href = location.pathname; // back to the account list (no team / account in the link)
+      return;
+    }
+    this.mode = "play";
+    this.input.reset();
   }
 
   private async loadMeebit(token: number): Promise<Meebit> {

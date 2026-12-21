@@ -9,7 +9,9 @@ Vite + TypeScript + Three.js dans le navigateur, et un petit serveur Node pour l
 ## Le jeu
 
 - **Compte** : sur l'écran titre, choisis ton pseudo ou crée-en un. Chaque compte a sa partie, gardée
-  sur l'ordinateur. Le bouton 👤 en haut change de compte.
+  sur l'ordinateur et (quand le serveur tourne) sur le serveur. Le bouton 👤 donne le **lien du compte**
+  (et un QR code) : ouvert sur un téléphone ou un autre ordinateur, il reprend la même partie. La copie
+  la plus récente gagne. Le bouton 👤 sert aussi à changer de compte.
 - **Le village** : ton Meebit tombe du ciel à travers les nuages, à côté d'une grande tour carrée dont
   personne n'a vu le haut. Autour, des maisons, des villageois, et cinq boutiques où l'on entre en marchant.
   Dedans, le vendeur explique ce qu'il vend et les objets sont exposés : on s'approche et on appuie sur E.
@@ -28,7 +30,8 @@ Vite + TypeScript + Three.js dans le navigateur, et un petit serveur Node pour l
 - **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer. Dans le village, l'accueil et
   les boutiques, tout le monde se voit. Dans les niveaux, seulement ton équipe : vous combattez les mêmes
   monstres, et chaque monstre vaincu donne des pièces à tous. Le premier de l'équipe choisit le niveau.
-- **Mises à jour** : quand une nouvelle version est en ligne, un bandeau propose de rafraîchir.
+- **Versions** : le numéro de version s'affiche sur l'écran de démarrage (il vient de `package.json`, à
+  augmenter à chaque mise à jour). Quand une nouvelle version est en ligne, un bandeau propose de rafraîchir.
 
 **Commandes** (touches physiques, pareil en AZERTY et QWERTY) :
 
@@ -69,7 +72,8 @@ SITE_URL=https://ton-domaine.example npm run build   # SITE_URL : pour l'image d
 PORT=8787 npm start
 ```
 
-Chaque `npm run build` donne un nouveau numéro de version : les joueurs déjà connectés voient le bandeau
+Les comptes sont gardés dans `data/accounts.json` (ou le dossier `DATA_DIR`) : garde ce dossier entre
+deux mises à jour. Chaque `npm run build` donne un nouveau numéro de build : les joueurs déjà connectés voient le bandeau
 « Une nouvelle version du jeu est arrivée ! ».
 
 ## Meebits integration

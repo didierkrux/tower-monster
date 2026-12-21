@@ -12,6 +12,8 @@ export interface Account {
   id: string;
   name: string;
   created: number;
+  /** secret key of the copy kept on the server: the account's link carries it */
+  token?: string;
 }
 
 export interface SaveData {
@@ -73,8 +75,16 @@ function write(key: string, value: unknown): void {
   }
 }
 
+const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => (b % 36).toString(36)).join("");
+
 export function listAccounts(): Account[] {
-  return read<Account[]>(ACCOUNTS) ?? [];
+  const list = read<Account[]>(ACCOUNTS) ?? [];
+  // Accounts made before links existed get a token now.
+  if (list.some((a) => !a.token)) {
+    for (const a of list) a.token ??= newToken();
+    write(ACCOUNTS, list);
+  }
+  return list;
 }
 
 export function lastAccountId(): string | null {
@@ -89,7 +99,7 @@ export function createAccount(rawName: string): Account | AccountError {
   if (!name) return "empty";
   const accounts = listAccounts();
   if (accounts.some((a) => a.name.toLowerCase() === name.toLowerCase())) return "taken";
-  const account: Account = { id: Math.random().toString(36).slice(2, 10), name, created: Date.now() };
+  const account: Account = { id: Math.random().toString(36).slice(2, 10), name, created: Date.now(), token: newToken() };
   // The first account inherits the game played before accounts existed.
   const old = read<SaveData>(OLD_SAVE);
   if (!accounts.length && old) {
@@ -137,5 +147,87 @@ export function peekFloor(id: string): number {
 }
 
 export function writeSave(data: SaveData): void {
-  if (current) write(saveKey(current), data);
+  if (!current) return;
+  write(saveKey(current), data);
+  write(`${saveKey(current)}:t`, Date.now());
+  scheduleUpload();
+}
+
+// ---- The copy on the server, for playing on another device -----------------------------
+
+let uploadTimer = 0;
+
+/** Send the game to the server a moment after it changes (if there is a server). */
+function scheduleUpload(): void {
+  clearTimeout(uploadTimer);
+  uploadTimer = window.setTimeout(() => void uploadNow(), 2000);
+}
+
+export async function uploadNow(): Promise<boolean> {
+  const acc = currentAccount();
+  if (!acc?.token) return false;
+  const save = read<SaveData>(saveKey(acc.id));
+  if (!save) return false;
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}api/account/${acc.token}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: acc.name, save, updated: read<number>(`${saveKey(acc.id)}:t`) ?? Date.now() }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+interface Remote {
+  name: string;
+  save: SaveData;
+  updated: number;
+}
+
+async function download(token: string): Promise<Remote | null> {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}api/account/${token}`, { cache: "no-store" });
+    return r.ok ? ((await r.json()) as Remote) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** If the server has a newer copy of this account's game (played on another device), take it. */
+export async function pullNewer(id: string): Promise<void> {
+  const acc = listAccounts().find((a) => a.id === id);
+  if (!acc?.token) return;
+  const remote = await download(acc.token);
+  const local = read<number>(`${saveKey(id)}:t`) ?? 0;
+  if (remote && remote.updated > local) {
+    write(saveKey(id), remote.save);
+    write(`${saveKey(id)}:t`, remote.updated);
+  }
+}
+
+/** Open an account from its link on this device. Returns its local id, or null if unknown. */
+export async function importAccount(token: string): Promise<string | null> {
+  if (!/^[a-z0-9]{16,40}$/.test(token)) return null;
+  const existing = listAccounts().find((a) => a.token === token);
+  if (existing) {
+    await pullNewer(existing.id);
+    return existing.id;
+  }
+  const remote = await download(token);
+  if (!remote) return null;
+  const accounts = listAccounts();
+  let name = remote.name;
+  for (let n = 2; accounts.some((a) => a.name.toLowerCase() === name.toLowerCase()); n++) name = `${remote.name} ${n}`;
+  const account: Account = { id: Math.random().toString(36).slice(2, 10), name, created: Date.now(), token };
+  write(ACCOUNTS, [...accounts, account]);
+  write(saveKey(account.id), remote.save);
+  write(`${saveKey(account.id)}:t`, remote.updated);
+  return account.id;
+}
+
+/** The link that opens this account on another device. */
+export function accountLink(acc: Account): string {
+  return `${location.origin}${location.pathname}?account=${acc.token}`;
 }

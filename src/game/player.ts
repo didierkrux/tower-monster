@@ -13,6 +13,42 @@ export const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
 const LEFT_LEG = [idx("thigh_l"), idx("calf_l"), idx("foot_l"), idx("ball_l")];
 const RIGHT_LEG = [idx("thigh_r"), idx("calf_r"), idx("foot_r"), idx("ball_r")];
 const X_AXIS = new Vector3(1, 0, 0);
+const Y_AXIS = new Vector3(0, 1, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
+const UPPER = (["spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02", "head",
+  "clavicle_l", "clavicle_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"] as MotionBone[]).map(idx);
+const HEAD = (["neck_02", "head"] as MotionBone[]).map(idx);
+const _a = new Quaternion();
+const _b = new Quaternion();
+
+/** The dances a Meebit does after clearing a level (original moves, made in code). */
+export const DANCES = ["cheer", "disco", "robot", "spin"] as const;
+export type Dance = (typeof DANCES)[number];
+const DANCE_TIME = 4.2;
+
+/**
+ * Put a whole arm in a pose: `raise` lifts it to the side (0 down, PI/2 straight out, PI up),
+ * `fwd` swings it forward, `elbow` bends the forearm. `side` is 1 for the left arm, -1 for the right.
+ */
+function armPose(f: Frame, chain: number[], side: number, raise: number, fwd: number, elbow: number, w: number): void {
+  _a.setFromAxisAngle(Z_AXIS, raise * side);
+  _b.setFromAxisAngle(X_AXIS, -fwd);
+  _a.premultiply(_b);
+  chain.forEach((i, n) => {
+    _t.multiplyQuaternions(_a, ARMS_DOWN.rot[i]);
+    if (n > 0 && elbow) {
+      _k.setFromAxisAngle(X_AXIS, -elbow);
+      _t.premultiply(_k);
+    }
+    f.rot[i].slerp(_t, w);
+  });
+}
+
+/** Turn bones (upper body, head) about an axis, on top of their pose. */
+function turn(f: Frame, bones: number[], axis: Vector3, angle: number, w: number): void {
+  _q.setFromAxisAngle(axis, angle * w);
+  for (const i of bones) f.rot[i].premultiply(_q);
+}
 const _k = new Quaternion();
 const _q = new Quaternion();
 const _t = new Quaternion();
@@ -133,6 +169,11 @@ export class Player {
   }
 
   /** off the ground from a jump (dodges melee blows) */
+  /** the second jump of a double jump has started */
+  get flipping(): boolean {
+    return this.doubleJumped;
+  }
+
   get inAir(): boolean {
     return this.airborne && this.position.y > 0.3;
   }
@@ -358,8 +399,9 @@ export class Player {
     this.crouchW += ((this.crouching || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : 12));
     this.deadT = this.dead ? this.deadT + dt : 0;
     this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
+    this.updateDance(dt);
     m.object.position.copy(this.position);
-    m.object.rotation.y = this.yaw;
+    m.object.rotation.y = this.yaw + this.danceYaw;
     // Dying: the knees give way (the crouch above), then the Meebit topples over backwards.
     const fall = smooth(Math.min(1, Math.max(0, (this.deadT - 0.35) / 0.55)));
     // Double jump: one forward somersault (the Meebit faces +Z, so a forward flip is +X rotation).
@@ -384,8 +426,115 @@ export class Player {
     m.update(dt);
   }
 
+  /** Dance (after clearing a level). Moving or attacking stops it. */
+  dance(which?: Dance): void {
+    if (this.dead || this.falling) return;
+    this.danceKind = which ?? DANCES[Math.floor(Math.random() * DANCES.length)];
+    this.danceT = 0;
+  }
+
+  get dancing(): Dance | null {
+    return this.danceT >= 0 ? this.danceKind : null;
+  }
+
+  private danceT = -1;
+  private danceKind: Dance = "cheer";
+  /** extra turn of the body while dancing (the spin) */
+  private danceYaw = 0;
+
+  private updateDance(dt: number): void {
+    if (this.danceT < 0) {
+      this.danceYaw = 0;
+      return;
+    }
+    const stop = this.walking || this.attackT >= 0 || this.castT >= 0 || this.dead || this.falling || (this.airborne && this.danceKind !== "spin");
+    if (stop || this.danceT >= DANCE_TIME) {
+      this.danceT = -1;
+      this.danceYaw = 0;
+      return;
+    }
+    const before = this.danceT;
+    this.danceT += dt;
+    if (this.danceKind === "spin") {
+      const endAt = DANCE_TIME - 1.1;
+      if (this.danceT < endAt) {
+        this.danceYaw += dt * (4 + 6 * (this.danceT / endAt)); // faster and faster
+      } else {
+        if (before < endAt && !this.airborne) {
+          this.airborne = true; // a little hop to finish
+          this.doubleJumped = true;
+          this.jumpVy = JUMP_SPEED * 0.75;
+        }
+        const full = Math.round(this.danceYaw / (Math.PI * 2)) * Math.PI * 2;
+        this.danceYaw += (full - this.danceYaw) * Math.min(1, dt * 8);
+      }
+    }
+  }
+
+  private danceOverlay(f: Frame): void {
+    const T = this.danceT;
+    const w = Math.min(1, T / 0.25, (DANCE_TIME - T) / 0.35);
+    if (w <= 0) return;
+    const beat = T * Math.PI * 2 * 2; // two beats a second
+    const s = Math.sin(beat), c = Math.cos(beat);
+    const bounce = Math.abs(Math.sin(beat / 2 * 2)); // once a beat
+    const h = this.meebit.height / 1.7;
+    switch (this.danceKind) {
+      case "cheer": {
+        // Arms pumping up in the air, one then the other; knees bouncing.
+        const up = (k: number) => 2.5 + 0.45 * k;
+        armPose(f, LEFT_ARM, 1, up(s), 0.2, 0.5 - 0.5 * s, w);
+        armPose(f, RIGHT_ARM, -1, up(-s), 0.2, 0.5 + 0.5 * s, w);
+        bendLeg(f, LEFT_LEG, -0.35 * bounce, 0.6 * bounce, false, w);
+        bendLeg(f, RIGHT_LEG, -0.35 * bounce, 0.6 * bounce, false, w);
+        f.pelvis.y -= 0.08 * h * bounce * w;
+        turn(f, HEAD, X_AXIS, 0.25 * bounce, w);
+        break;
+      }
+      case "disco": {
+        // Right arm points up across the body, then down to the other side; hips sway.
+        const p = (Math.sin(beat / 2) + 1) / 2; // 0..1, once every two beats
+        armPose(f, RIGHT_ARM, -1, MathUtils.lerp(0.5, 2.6, p), MathUtils.lerp(0.6, -0.1, p), 0, w);
+        armPose(f, LEFT_ARM, 1, 0.35, 0.5, 1.6, w);
+        turn(f, UPPER, Z_AXIS, 0.18 * s, w);
+        turn(f, UPPER, Y_AXIS, 0.25 * Math.sin(beat / 2), w);
+        f.pelvis.x += 0.06 * h * s * w;
+        bendLeg(f, s > 0 ? LEFT_LEG : RIGHT_LEG, -0.3, 0.55, false, Math.abs(s) * w);
+        break;
+      }
+      case "robot": {
+        // Stiff arms bent at the elbow, ticking up and down on the beat; head turns in steps.
+        const step = Math.floor(T * 4) % 4;
+        const lUp = step === 0 || step === 3, rUp = step === 1 || step === 2;
+        armPose(f, LEFT_ARM, 1, 0.25, lUp ? 1.55 : 0.4, lUp ? 1.5 : 1.55, w);
+        armPose(f, RIGHT_ARM, -1, 0.25, rUp ? 1.55 : 0.4, rUp ? 1.5 : 1.55, w);
+        turn(f, HEAD, Y_AXIS, [0.5, 0, -0.5, 0][step], w);
+        turn(f, UPPER, Y_AXIS, [0.15, 0.05, -0.15, -0.05][step], w);
+        const dip = step % 2 ? 1 : 0;
+        bendLeg(f, LEFT_LEG, -0.25 * dip, 0.5 * dip, false, w);
+        bendLeg(f, RIGHT_LEG, -0.25 * dip, 0.5 * dip, false, w);
+        f.pelvis.y -= 0.05 * h * dip * w;
+        break;
+      }
+      case "spin": {
+        // Arms out like a top, spinning faster, then a jump with arms up to finish.
+        const end = T > DANCE_TIME - 1.1;
+        armPose(f, LEFT_ARM, 1, end ? 2.9 : 1.5, 0, 0.2, w);
+        armPose(f, RIGHT_ARM, -1, end ? 2.9 : 1.5, 0, 0.2, w);
+        turn(f, HEAD, X_AXIS, -0.2, w);
+        if (!end) {
+          bendLeg(f, LEFT_LEG, -0.15, 0.3, false, w);
+          bendLeg(f, RIGHT_LEG, -0.6, 1.2, true, w); // one foot up, spinning on the other
+        }
+        void c;
+        break;
+      }
+    }
+  }
+
   /** Procedural arms over the motion: star shape while falling, sword swing, casting. */
   private overlay(f: Frame): void {
+    if (this.danceT >= 0) this.danceOverlay(f);
     if (this.falling) {
       for (const i of [...RIGHT_ARM, ...LEFT_ARM]) f.rot[i].slerp(_t.set(0, 0, 0, 1), 0.85);
       return;

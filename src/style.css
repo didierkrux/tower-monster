@@ -308,3 +308,19 @@ body.has-bombs #touch .bomb { display: block; }
 #dialog .team-code input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid rgb(255 255 255 / 0.25);
   background: rgb(255 255 255 / 0.95); color: #222; font: inherit; font-size: 17px; letter-spacing: 2px; text-transform: uppercase; }
 #dialog .team-code input::placeholder { letter-spacing: 0; text-transform: none; }
+
+/* ---- Team chat ----------------------------------------------------------- */
+#btn-chat { display: none; }
+body.in-team #btn-chat { display: inline-flex; }
+#chat { position: absolute; left: 12px; bottom: 96px; width: min(380px, 60vw); pointer-events: none; z-index: 3; }
+#chat-log { display: flex; flex-direction: column; gap: 4px; }
+#chat-log .line { align-self: flex-start; max-width: 100%; padding: 5px 10px; border-radius: 10px; background: rgb(20 16 32 / 0.72);
+  color: #fff; font-size: 14px; line-height: 1.3; word-wrap: break-word; transition: opacity 2s; }
+#chat-log .line b { color: #ffd23f; margin-right: 4px; }
+#chat-log .line.me b { color: #8fe3ff; }
+#chat-log .line.old { opacity: 0; }
+#chat-form { display: flex; gap: 6px; margin-top: 6px; pointer-events: auto; }
+#chat-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 2px solid rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.95); color: #222; font: inherit; font-size: 16px; }
+#chat-form button { padding: 0 14px; border-radius: 10px; border: 0; background: #ffb020; color: #222; font-size: 18px; font-weight: 800; }
+body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50%); width: min(420px, 70vw); }

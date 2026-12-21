@@ -124,8 +124,72 @@ export class Ui {
   setTeamList(list: { name: string; hp: number; me: boolean }[]): void {
     const el = $("#team");
     el.classList.toggle("hidden", list.length < 2);
+    document.body.classList.toggle("in-team", list.length >= 2);
     el.innerHTML = list.map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
       <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div></div>`).join("");
+  }
+
+  // ---- Team chat ------------------------------------------------------------
+
+  /** Wire the chat: `send` gets each line typed. Returns a function that opens the box. */
+  onChat(send: (text: string) => void, canOpen: () => boolean): () => void {
+    const form = $("#chat-form") as HTMLFormElement, input = $("#chat-input") as HTMLInputElement;
+    input.placeholder = t("chat.placeholder");
+    const close = () => {
+      form.classList.add("hidden");
+      input.blur();
+      this.chatOpen = false;
+    };
+    const open = () => {
+      if (!canOpen() || this.chatOpen) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      this.chatOpen = true;
+      form.classList.remove("hidden");
+      input.placeholder = t("chat.placeholder");
+      setTimeout(() => input.focus(), 0);
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      input.value = "";
+      if (text) send(text);
+      close();
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.code === "Escape") {
+        e.stopPropagation();
+        input.value = "";
+        close();
+      }
+    });
+    input.addEventListener("blur", () => setTimeout(() => { if (!input.value.trim()) close(); }, 150));
+    const btn = $("#btn-chat");
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.onclick = open;
+    return open;
+  }
+  chatOpen = false;
+
+  /** Show a line in the chat; it fades after a while. */
+  chatLine(name: string, text: string, me = false): void {
+    const log = $("#chat-log");
+    const line = document.createElement("div");
+    line.className = "line" + (me ? " me" : "");
+    line.innerHTML = `<b>${esc(name)}</b> ${esc(text)}`;
+    log.appendChild(line);
+    while (log.children.length > 6) log.firstElementChild!.remove();
+    setTimeout(() => line.classList.add("old"), 12000);
+    setTimeout(() => line.remove(), 14000);
+  }
+
+  setSoundLabels(music: boolean, sfx: boolean): void {
+    $("#btn-music").textContent = t(music ? "menu.musicOn" : "menu.musicOff");
+    $("#btn-sfx").textContent = t(sfx ? "menu.sfxOn" : "menu.sfxOff");
+  }
+
+  onSoundButtons(music: () => void, sfx: () => void): void {
+    $("#btn-music").onclick = music;
+    $("#btn-sfx").onclick = sfx;
   }
 
   /** A newer version of the game is online. */

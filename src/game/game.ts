@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
   CUSTOM_SKIN_PRICE, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WEAPONS, weaponDamage, worldDef, worldOf,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -21,13 +21,15 @@ import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
+import { audio } from "./audio";
+import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
 import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, sortFriends } from "./cloud";
 import { onlineById } from "./multiplayer";
 import { box } from "./voxel";
 import { buildShopRoom } from "./shopRoom";
-import { buildVillage, LANDING, ShopKind, shopDoor } from "./village";
+import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
 /** Each view: distance from the player and how steeply the camera looks down (radians). */
@@ -132,6 +134,7 @@ export class Game {
       this.mode = "busy";
       this.input.reset();
       this.ui.setViewLabel(t(`view.${this.view}`));
+      this.ui.setSoundLabels(audio.musicOn, audio.sfxOn);
       return true;
     }, () => {
       this.mode = "play";
@@ -143,6 +146,15 @@ export class Game {
     this.ui.onAccountButton(() => void this.switchAccount());
     this.mp = new Multiplayer(this);
     this.ui.onTeamButton(() => void this.teamMenu());
+    this.ui.onSoundButtons(() => audio.setMusic(!audio.musicOn), () => audio.setSfx(!audio.sfxOn));
+    this.openChat = this.ui.onChat((text) => {
+      this.mp.sendChat(text, this.playerName);
+      this.ui.chatLine(this.playerName, text, true);
+    }, () => this.mode === "play" && document.body.classList.contains("in-team"));
+    // Sound may only start after the player touches, clicks or presses a key.
+    const unlock = () => audio.unlock();
+    for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { once: true, capture: true });
+    document.addEventListener("visibilitychange", () => audio.pauseForHidden(document.hidden));
     // A newer version online? Check now and then (the server also says so when we connect).
     const check = () => void fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), String(v.version ?? ""))).catch(() => {});
@@ -170,7 +182,8 @@ export class Game {
     const keep = p ? { at: p.position.clone(), yaw: p.yaw } : null;
     const fresh = this.mode === "title"
       ? buildVillage({ openShop: () => {}, enterTower: () => {} })
-      : area.kind === "village" ? this.makeVillage() : area.kind === "shop" ? this.makeShopRoom(this.shopKind) : this.makeLobby();
+      : area.kind === "village" ? this.makeVillage() : area.kind === "shop" ? this.makeShopRoom(this.shopKind)
+      : area.kind === "training" ? this.makeTraining(this.trainingKind) : this.makeLobby();
     this.setArea(fresh);
     if (p && keep) {
       p.position.copy(keep.at);
@@ -235,7 +248,7 @@ export class Game {
       onSwing: () => this.swingHits(),
       onCast: () => this.releaseSpell(),
       onLand: () => this.landed(),
-      onJumpLand: () => this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1),
+      onJumpLand: () => (audio.play("land", 0.7), this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1)),
     });
     this.player.setGear(this.save.gear);
     this.player.hp = this.maxHp;
@@ -472,7 +485,10 @@ export class Game {
     this.area = area;
     this.stage.scene.add(area.group);
     this.stage.setSky(area.sky, area.fog[0], area.fog[1]);
-    if (this.player) this.player.place(area.spawn, area.spawnYaw);
+    if (this.player) {
+      this.player.place(area.spawn, area.spawnYaw);
+      if (this.player.meebit) this.player.setWeapon(this.weaponInHand()); // a training room may lend another one
+    }
     this.camLook.copy(area.spawn);
   }
 
@@ -491,6 +507,7 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
+    audio.play("portal");
     void this.ui.fade(() => {
       this.clearCombat(); // before build(): a floor spawns its monsters while building
       this.setArea(build());
@@ -503,6 +520,7 @@ export class Game {
   private makeVillage(): Area {
     return buildVillage({
       openShop: (kind) => this.enterShop(kind),
+      enterTraining: (kind) => this.go(() => this.makeTraining(kind)),
       enterTower: () => this.go(() => this.makeLobby(), () => {
         if (!this.save.seenWelcome) {
           this.save.seenWelcome = true;
@@ -607,17 +625,28 @@ export class Game {
     return best;
   }
 
+  /** The weapon in hand: in a training room, one that suits it is lent if yours doesn't. */
+  private weaponInHand(): WeaponDef {
+    const own = WEAPONS.find((x) => x.id === this.save.weapon)!;
+    if (this.area?.kind !== "training") return own;
+    const wantBow = this.trainingKind === "archery";
+    if (!!own.ranged === wantBow) return own;
+    const owned = WEAPONS.filter((w) => !!w.ranged === wantBow && this.save.weapons[w.id]);
+    return owned[owned.length - 1] ?? WEAPONS.find((x) => x.id === (wantBow ? "bow" : "wood-sword"))!;
+  }
+
   private tryAttack(): void {
-    const w = WEAPONS.find((x) => x.id === this.save.weapon)!;
+    const w = this.weaponInHand();
     const target = this.nearestMonster(w.range + 1.5);
     if (this.player.attack(w.cooldown, w.ranged ? "shoot" : "swing") && target) this.player.face(target.position);
   }
 
   private swingHits(): void {
-    const w = WEAPONS.find((x) => x.id === this.save.weapon)!;
+    const w = this.weaponInHand();
     const level = this.save.weapons[w.id] ?? 1;
     const fwd = this.player.forward();
     const me = this.player.position;
+    audio.play(w.ranged ? "bow" : "swing");
     if (w.ranged) {
       // An arrow, from chest height along the way the player faces.
       const from = me.clone().addScaledVector(fwd, 0.6).setY(me.y + 1.15);
@@ -626,6 +655,7 @@ export class Game {
     }
     const tip = me.clone().addScaledVector(fwd, w.range * 0.7).setY(0.9);
     this.effects.burst(tip, w.color, 5, 2, 0.08);
+    if (this.area?.training?.swing(me, fwd, w.range, w.arc, weaponDamage(w, level))) audio.play("hit");
     for (const m of this.monsters) {
       if (!m.alive) continue;
       const to = new Vector3().subVectors(m.position, me).setY(0);
@@ -641,6 +671,7 @@ export class Game {
     const at = m.center();
     this.effects.text(at.clone().setY(at.y + 0.8), String(dmg), slow ? "frost" : "");
     this.effects.burst(at, color, 6, 3, 0.1);
+    audio.play("hit");
     // A teammate runs this monster: send them the hit.
     if (m.mirror) return this.mp.sendHit(m, dmg, from, knockback, slow);
     if (m.hit(dmg, from, knockback, slow)) this.killed(m);
@@ -662,6 +693,8 @@ export class Game {
   rewardKill(base: number, at: Vector3, boss: boolean): void {
     const coins = this.save.gear.includes("clover") ? Math.round(base * 1.5) : base;
     this.save.coins += coins;
+    audio.play("kill");
+    setTimeout(() => audio.play("coin"), 180);
     this.effects.burst(at, 0xffd23f, boss ? 40 : 14, boss ? 7 : 4, 0.14, true);
     this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: coins }), "gold");
     writeSave(this.save);
@@ -674,6 +707,10 @@ export class Game {
 
   get currentFloor(): number {
     return this.floor;
+  }
+
+  get currentTraining(): TrainingKind {
+    return this.trainingKind;
   }
 
   get currentShop(): ShopKind {
@@ -839,6 +876,8 @@ export class Game {
     if (this.save.bestFloor > best) void this.publishScore();
     writeSave(this.save);
     this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
+    audio.play("levelup");
+    this.player.dance();
     if (levelInWorld(floor) === LEVELS_PER_WORLD) {
       this.ui.toast(t("toast.worldDone"), t("toast.worldDone.sub", { n: bonus, world: tr(worldDef(worldOf(floor + 1)).name) }), 4);
     } else {
@@ -861,8 +900,38 @@ export class Game {
     this.cooldowns[spell.id] = spell.cooldown;
   }
 
+  private openChat: () => void = () => {};
+
+  /** A teammate wrote in the team chat. */
+  chatReceived(name: string, text: string): void {
+    if (!text) return;
+    this.ui.chatLine(name, text);
+    audio.play("chat");
+  }
+
+  private soundHp = -1;
+  private stepFrom = new Vector3();
+
+  /** Footsteps on the ground, and a cry when hit. */
+  private playerSounds(p: Player): void {
+    if (this.soundHp >= 0 && p.hp < this.soundHp - 0.5 && !p.dead) audio.play("hurt", 0.8);
+    this.soundHp = p.hp;
+    if (p.inAir || p.falling || p.dead) {
+      this.stepFrom.copy(p.position);
+      return;
+    }
+    const dx = p.position.x - this.stepFrom.x, dz = p.position.z - this.stepFrom.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 3) this.stepFrom.copy(p.position); // teleported
+    else if (d > 0.85) {
+      audio.play("step");
+      this.stepFrom.copy(p.position);
+    }
+  }
+
   private releaseSpell(): void {
     const spell = SPELLS.find((s) => s.id === this.save.spell)!;
+    audio.play("cast");
     const level = this.save.spells[spell.id] ?? 1;
     const me = this.player.position;
     switch (spell.kind) {
@@ -951,6 +1020,11 @@ export class Game {
       }
       const pos = p.mesh.position;
       let done = p.life <= 0 || Math.hypot(pos.x, pos.z) > bound;
+      const tr = this.area?.training;
+      if (!done && p.fromPlayer && tr && tr.shot(pos.clone().addScaledVector(p.vel, -dt), pos)) {
+        audio.play("hit");
+        done = true;
+      }
       if (!done && p.fromPlayer) {
         for (const m of this.monsters) {
           if (!m.alive || p.hit.has(m)) continue;
@@ -1107,6 +1181,7 @@ export class Game {
 
   private async died(): Promise<void> {
     this.mode = "busy";
+    audio.play("death");
     writeSave(this.save);
     const floor = this.floor;
     const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")]);
@@ -1125,6 +1200,7 @@ export class Game {
     if (this.save.coins < price) return false;
     this.save.coins -= price;
     writeSave(this.save);
+    audio.play("buy");
     return true;
   }
 
@@ -1300,6 +1376,69 @@ export class Game {
     }
   }
   /** Walk into a shop. */
+  // ---- Training rooms --------------------------------------------------------
+
+  private trainingKind: TrainingKind = "archery";
+  /** a 30-second challenge under way */
+  private challenge: { score: number; left: number } | null = null;
+
+  private makeTraining(kind: TrainingKind): Area {
+    this.trainingKind = kind;
+    this.challenge = null;
+    return buildTraining(kind, {
+      leave: () => {
+        this.challenge = null;
+        const d = trainingDoor(kind);
+        this.goVillage(d.at, d.yaw);
+      },
+      talk: () => void this.talkToCoach(kind),
+      start: () => this.startChallenge(),
+      score: (points, at) => {
+        this.effects.text(at.clone().setY(at.y + 0.5), `+${points}`, "gold");
+        this.effects.burst(at, 0xffd23f, 8, 2.5, 0.1, true);
+        if (this.challenge) this.challenge.score += points;
+      },
+    });
+  }
+
+  private async talkToCoach(kind: TrainingKind): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    const best = this.save.training?.[kind] ?? 0;
+    await this.ui.dialog(t(`train.${kind}`), [t(`train.${kind}.p1`), t("train.p2"), t("train.best", { n: best })], ["OK"], t(`train.${kind}.coach`));
+    this.mode = "play";
+    this.input.reset();
+  }
+
+  private startChallenge(): void {
+    if (this.challenge) return;
+    this.challenge = { score: 0, left: 30 };
+    audio.play("portal");
+    this.ui.toast(t("train.go"), t("train.go.sub"), 2.5);
+  }
+
+  /** Count the challenge down; at the end, keep the best score (and dance for a record). */
+  private updateChallenge(dt: number): void {
+    const c = this.challenge;
+    if (!c || this.area?.kind !== "training") return;
+    c.left -= dt;
+    if (c.left > 0) return;
+    this.challenge = null;
+    const kind = this.trainingKind;
+    const best = this.save.training?.[kind] ?? 0;
+    if (c.score > best) {
+      this.save.training = { ...this.save.training, [kind]: c.score };
+      writeSave(this.save);
+      audio.play("levelup");
+      this.player.dance();
+      this.ui.toast(t("train.record", { n: c.score }), t("train.record.sub", { old: best }), 4);
+    } else {
+      audio.play("coin");
+      this.ui.toast(t("train.over", { n: c.score }), t("train.best", { n: best }), 3.5);
+    }
+  }
+
   private enterShop(kind: ShopKind): void {
     this.go(() => this.makeShopRoom(kind));
   }
@@ -1450,18 +1589,20 @@ export class Game {
     const p = this.player;
 
     if (p) {
+      this.playerSounds(p);
       const playing = this.mode === "play" && !this.ui.isPanelOpen;
       const input = this.input;
       p.frozen = !playing || p.dead;
       if (playing && !p.falling && !p.dead) {
         if (input.isDown("KeyJ") || input.isMouseDown(0)) this.tryAttack();
         if (input.wasPressed("KeyK") || input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
-        if (input.wasPressed("Space")) this.player.jump();
+        if (input.wasPressed("Space") && this.player.jump()) audio.play(this.player.inAir && this.player.flipping ? "jump2" : "jump");
         for (let i = 0; i < SPELL_KEYS; i++) {
           if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
         if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyI")) this.openInventory();
+        if (input.wasPressed("Enter")) this.openChat();
         if (input.wasPressed("KeyR")) this.usePotion("hp");
         if (input.wasPressed("KeyT")) this.usePotion("mana");
       }
@@ -1549,6 +1690,7 @@ export class Game {
 
     area.update(dt, p ? p.position : new Vector3(0, 0, 30), this.stage.camera.position);
     this.effects.update(dt);
+    this.updateChallenge(dt);
     this.input.endFrame();
     this.stage.render();
   }
@@ -1563,6 +1705,11 @@ export class Game {
         this.cleared ? t("floor.done") : t("floor.left", { n: alive }));
     } else if (area.kind === "shop") {
       this.ui.setLocation(area.name, t("shop.inside"));
+    } else if (area.kind === "training") {
+      const best = this.save.training?.[this.trainingKind] ?? 0;
+      this.ui.setLocation(area.name, this.challenge
+        ? t("train.running", { n: this.challenge.score, s: Math.ceil(this.challenge.left) })
+        : t("train.best", { n: best }));
     } else if (area.kind === "lobby") {
       this.ui.setLocation(area.name, t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {
@@ -1570,7 +1717,7 @@ export class Game {
     }
     const boss = this.monsters.find((m) => m.boss && m.alive);
     this.ui.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0);
-    const w = WEAPONS.find((x) => x.id === s.weapon)!;
+    const w = this.weaponInHand();
     // A short bar: the weapon, the spell in hand, and only the items you have.
     const sp = SPELLS.find((x) => x.id === s.spell);
     const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id]}`, color: hex(w.color) }];

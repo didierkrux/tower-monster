@@ -7,12 +7,14 @@ import { Key, t } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { boxCollider, Collider } from "./physics";
+import type { TrainingKind } from "./training";
 import { box, seeded, sign, vary } from "./voxel";
 
 export type ShopKind = "armory" | "magic" | "heal" | "skins" | "gear";
 
 export interface VillageActions {
   openShop(kind: ShopKind): void;
+  enterTraining?(kind: TrainingKind): void;
   enterTower(): void;
 }
 
@@ -44,6 +46,22 @@ const HOMES: { x: number; z: number; yaw: number }[] = [
   { x: -3.6, z: -20, yaw: 0 }, { x: 3.6, z: -20, yaw: 0 },
   { x: -9, z: 20.5, yaw: Math.PI }, { x: 9, z: 20.5, yaw: Math.PI },
 ];
+/** Two of the homes are training rooms (by HOMES index). */
+const TRAINING_HOMES: Record<number, TrainingKind> = { 1: "archery", 2: "sword" };
+
+/** Where you come back out of a training room: in front of its door. */
+export function trainingDoor(kind: TrainingKind): { at: Vector3; yaw: number } {
+  const i = Number(Object.keys(TRAINING_HOMES).find((k) => TRAINING_HOMES[Number(k)] === kind));
+  const h = HOMES[i];
+  return { at: homePoint(h, -0.8, 4.2), yaw: h.yaw };
+}
+
+/** A point given in a home's own frame (door side is +Z), in the village. */
+function homePoint(h: { x: number; z: number; yaw: number }, lx: number, lz: number): Vector3 {
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  return new Vector3(h.x + lx * c + lz * s, 0, h.z - lx * s + lz * c);
+}
+
 const HOME_COLORS: [number, number][] = [
   [0xe8d2a8, 0x8a4a2e], [0xcfe0e8, 0x3a5a7a], [0xf0d8d0, 0x6a3a5a], [0xd8e8c8, 0x4a6a3a],
   [0xe0c8a0, 0x5a3a2a], [0xf2e6c8, 0x2e6a6a], [0xd8cfe8, 0x5a4a8a], [0xe8e0d0, 0x9a5a2a],
@@ -121,8 +139,20 @@ export function buildVillage(actions: VillageActions): Area {
   // Homes.
   HOMES.forEach((h, i) => {
     const [wall, roof] = HOME_COLORS[i % HOME_COLORS.length];
-    buildHome(group, h.x, h.z, h.yaw, wall, roof, rand);
+    const g = buildHome(group, h.x, h.z, h.yaw, wall, roof, rand);
     colliders.push(boxCollider(h.x, h.z, 4.8, 4.2, h.yaw));
+    const tk = TRAINING_HOMES[i];
+    if (tk && actions.enterTraining) {
+      const plate = sign(t(`train.${tk}`).toUpperCase(), 2.6, "#5a1a1a", "#ffe58a");
+      plate.position.set(0, 2.45, 2.09);
+      plate.scale.setScalar(0.85);
+      g.add(plate);
+      box(g, 1.2, 0.05, 0.4, 0xffd23f, -0.8, 0.03, 2.4, { emissive: 0xffb020, glow: 1.2, shadow: false });
+      const d = homePoint(h, -0.8, 2.6);
+      const it: Interactable = { x: d.x, z: d.z, r: 0.9, label: "", action: () => actions.enterTraining!(tk), auto: true };
+      Object.defineProperty(it, "label", { get: () => t(`train.${tk}`) });
+      interactables.push(it);
+    }
   });
 
   // A well in the plaza, benches, lanterns, flowers.
@@ -364,7 +394,7 @@ function buildShop(parent: Group, h: ShopDef, rand: () => number): void {
   }
 }
 
-function buildHome(parent: Group, x: number, z: number, yaw: number, wall: number, roofColor: number, rand: () => number): void {
+function buildHome(parent: Group, x: number, z: number, yaw: number, wall: number, roofColor: number, rand: () => number): Group {
   const g = new Group();
   g.position.set(x, 0, z);
   g.rotation.y = yaw;
@@ -381,6 +411,7 @@ function buildHome(parent: Group, x: number, z: number, yaw: number, wall: numbe
   if (rand() > 0.4) box(g, 0.5, 1.3, 0.5, 0x7a6a5a, W / 2 - 0.9, Hh + 1.4, -0.6);
   // Side window.
   box(g, 0.1, 0.8, 0.9, 0xffe9a8, W / 2 + 0.03, 1.6, 0, { emissive: 0xffc56a, glow: 0.5 });
+  return g;
 }
 
 function tree(parent: Group, x: number, z: number, s: number, rand: () => number): void {

@@ -34,11 +34,21 @@ export class Multiplayer {
     n.on("kill", (m) => this.onKill(m));
     n.on("hurt", (m) => this.onHurt(m));
     n.on("invite", (m) => void this.game.invited(String(m.name ?? "?"), String(m.code ?? ""), String(m.from)));
+    n.on("chat", (m) => {
+      if (!n.inMyTeam(m.team)) return;
+      const who = n.members.find((x) => x.id === m.from)?.name ?? String(m.name ?? "?");
+      this.game.chatReceived(who.slice(0, 20), String(m.text ?? "").slice(0, 140));
+    });
     n.on("shot", (m) => {
       if (m.area !== this.areaKey() || !n.inMyTeam(m.team)) return;
       const v = (k: string) => Number(m[k]);
       this.game.spawnShot(new Vector3(v("x"), v("y"), v("z")), new Vector3(v("vx"), v("vy"), v("vz")), v("c"));
     });
+  }
+
+  /** A line of chat to everyone in my team. */
+  sendChat(text: string, name: string): void {
+    this.net.send({ t: "chat", text, name });
   }
 
   /** Connect once an account is chosen; join the team in the link, if any. */
@@ -56,6 +66,7 @@ export class Multiplayer {
     if (!a) return "";
     if (a.kind === "floor") return `floor:${this.game.currentFloor}`;
     if (a.kind === "shop") return `shop:${this.game.currentShop}`;
+    if (a.kind === "training") return `training:${this.game.currentTraining}`;
     return a.kind;
   }
 

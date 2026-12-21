@@ -14,9 +14,18 @@ export interface Interactable {
   auto?: boolean;
 }
 
+/** Targets in a training room. Each returns true when something was hit. */
+export interface Training {
+  /** a shot moved from a to b this frame */
+  shot(a: Vector3, b: Vector3): boolean;
+  swing(from: Vector3, fwd: Vector3, range: number, arc: number, damage: number): boolean;
+}
+
 /** A place the player can be: the village, the tower's hall, or a tower floor. */
 export interface Area {
-  readonly kind: "village" | "lobby" | "floor" | "shop";
+  readonly kind: "village" | "lobby" | "floor" | "shop" | "training";
+  /** a training room's targets */
+  readonly training?: Training;
   readonly group: Group;
   readonly colliders: Collider[];
   /** the player stays within this distance of the origin */

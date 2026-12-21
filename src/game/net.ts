@@ -17,7 +17,7 @@ const APP_ID = "tower-monster.vercel.app";
  *  is a separate one, so local tests never meet real players. */
 const WORLD = import.meta.env.DEV ? "world-dev" : "world-v1";
 /** Messages only a team needs: sent to teammates alone. */
-const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot"]);
+const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot", "chat"]);
 
 export interface NetMsg {
   t: string;

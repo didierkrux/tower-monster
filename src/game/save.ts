@@ -37,6 +37,8 @@ export interface SaveData {
   floor: number;
   bestFloor: number;
   seenWelcome: boolean;
+  /** best scores in the training rooms */
+  training?: { archery?: number; sword?: number };
 }
 
 export function newSave(): SaveData {

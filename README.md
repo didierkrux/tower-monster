@@ -24,13 +24,25 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
   - **Équipement** : gilet de protection, casque et bouclier (portés pour de vrai, ils réduisent les
     dégâts), bombes, bottes de course, trèfle porte-bonheur.
   - **Skins** : d'autres Meebits à porter (on commence avec le Meebit #2000).
+  - **Salles d'entraînement**, dans deux maisons (panneau au-dessus de la porte) : **tir à l'arc** (cibles
+    à différentes distances, dont deux qui bougent ; le centre vaut le plus) et **salle d'épée** (mannequins
+    de paille). Un arc ou une épée est prêté si besoin. Le cercle lumineux lance un défi de 30 secondes, et
+    le record est gardé.
 - **La Tour** : fermée, on ne voit pas dehors. À l'accueil, la réceptionniste explique les règles et le
   grand portail violet emmène au niveau choisi (tous ceux déjà atteints). Chaque étage est plein de
   monstres ; quand ils sont tous battus, un portail vert mène au niveau suivant. Le portail bleu ramène
   à l'accueil (touche E). Tous les 5 niveaux, un Gardien ; derrière, un nouveau monde (Plaines, Cavernes,
   Volcan, Glacier, Néant) aux monstres plus forts. Si tu tombes, tu recommences le niveau ou tu
   retournes à l'accueil, sans rien perdre.
-- **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer. Dans le village, l'accueil et
+- **Danses** : après chaque niveau réussi, ton Meebit danse (4 danses : bras en l'air, disco, robot,
+  toupie). Bouger ou attaquer arrête la danse.
+- **Son** : bruitages pour les coups, l'arc, les sorts, les sauts, les pas, les pièces et les portails (faits
+  par le jeu, sans fichiers), et la musique WarpSound en fond, lue depuis le site de WarpSound. Le menu ☰
+  permet de couper la musique et les sons.
+- **Amis** : chaque compte a un code ami. Menu ☰ > Amis : envoyer une demande, accepter, voir qui est en
+  ligne et où, inviter dans son équipe.
+- **En équipe** : le bouton 👥 crée une équipe et donne un lien à envoyer, ou permet de **taper le code**
+  d'une équipe. 💬 ou Entrée : **chat** avec ton équipe. Dans le village, l'accueil et
   les boutiques, tout le monde se voit. Dans les niveaux, seulement ton équipe : vous combattez les mêmes
   monstres, et chaque monstre vaincu donne des pièces à tous. Le premier de l'équipe choisit le niveau.
 - **Classement** (bouton 🏆, ou le grand panneau à l'accueil de la tour) : les joueurs les plus forts
@@ -43,7 +55,7 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 | | |
 |---|---|
 | ZQSD / WASD, flèches | bouger (Maj : marcher) |
-| Espace / C | sauter (esquive les coups) / s'accroupir (esquive les sorts) |
+| Espace / C | sauter (deux fois : double saut avec salto) / s'accroupir (esquive les sorts) |
 | J ou clic gauche | attaquer (avec l'arc : tirer) |
 | K, F ou clic droit | lancer le sort (1-9 pour choisir, ou toucher la case du sort) |
 | R / T / B | potion de vie / de mana / bombe |
@@ -52,7 +64,8 @@ Vite + TypeScript + Three.js dans le navigateur, en ligne sur https://tower-mons
 | souris | clic dans le jeu : la souris tourne la caméra (Échap pour la libérer) |
 | molette, + / − | zoom, dans toutes les vues |
 | V | vue : Derrière (par défaut), Classique, Première personne, Dessus, Loin |
-| M ou ☰ | menu : compte, équipe, classement, vue, zoom, plein écran, langue, commandes |
+| Entrée ou 💬 | chat avec ton équipe |
+| M ou ☰ | menu : compte, amis, équipe, classement, vue, zoom, plein écran, musique, sons, langue, commandes |
 
 **Téléphone et tablette** : joystick à gauche, glisser à droite pour tourner, pincer pour zoomer, boutons
 d'action à droite ; tout marche en même temps. Bouton ⛶ pour le plein écran.
@@ -148,3 +161,7 @@ The meebits-kit code, Bailey's motions and the code ported from them are MIT
 under the [Meebits NFT License Terms](https://meebits.com/legal/license). Commercial use of a Meebit
 requires owning it or a licence from its holder; public use is noncommercial only (no ads,
 sponsorships, paid work, merch or monetized content). Check this for every Meebit the game shows.
+
+The background music is WarpSound's, streamed from where WarpSound hosts it (the tracks listed on
+cdn.warpsound.ai); it is not copied into this repository. Check that the game may play it before any
+public release. The dances and sound effects are original, made in code.

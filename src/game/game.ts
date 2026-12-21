@@ -148,11 +148,16 @@ export class Game {
     this.ui.onTeamButton(() => void this.teamMenu());
     this.ui.onSoundButtons(() => audio.setMusic(!audio.musicOn), () => audio.setSfx(!audio.sfxOn));
     this.openChat = this.ui.onChat((text) => {
+      if (!this.mp.chatPeers().length) {
+        this.ui.toast(t("chat.nobody"), "", 2.5);
+        return;
+      }
       this.mp.sendChat(text, this.playerName);
       this.ui.chatLine(this.playerName, text, true);
     }, () => this.mode === "play" && document.body.classList.contains("can-chat"));
     // The chat button shows when someone can read it: a teammate, or a friend online.
-    setInterval(() => document.body.classList.toggle("can-chat", !!this.player && this.mp.chatPeers().length > 0), 1000);
+    // (or to read the history kept on this device).
+    setInterval(() => document.body.classList.toggle("can-chat", !!this.player && (this.mp.chatPeers().length > 0 || this.ui.hasChatHistory)), 1000);
     // Sound may only start after the player touches, clicks or presses a key.
     const unlock = () => audio.unlock();
     for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { once: true, capture: true });
@@ -227,6 +232,7 @@ export class Game {
     const refund = lastRefund; // coins given back for weapon levels above the new maximum
     writeSave(this.save);
     this.playerName = currentAccount()?.name ?? "";
+    if (currentAccount()) this.ui.loadChat(currentAccount()!.id);
     void this.publishScore(); // only now: the game and the nickname are loaded
     const accToken = currentAccount()?.token;
     if (accToken) {

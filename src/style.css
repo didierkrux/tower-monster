@@ -338,7 +338,13 @@ body.can-chat #btn-chat { display: inline-flex; }
   color: #fff; font-size: 14px; line-height: 1.3; word-wrap: break-word; transition: opacity 2s; }
 #chat-log .line b { color: #ffd23f; margin-right: 4px; }
 #chat-log .line.me b { color: #8fe3ff; }
-#chat-log .line.old { opacity: 0; }
+#chat-log .line.fading { opacity: 0; }
+#chat-log .line i { font-style: normal; opacity: 0.55; font-size: 11px; margin-right: 6px; }
+/* Closed: only new lines, over the game. Open: the whole history, scrollable. */
+#chat:not(.open) #chat-log .line.old { display: none; }
+#chat.open #chat-log { max-height: min(46vh, 320px); overflow-y: auto; pointer-events: auto; padding: 6px; border-radius: 12px;
+  background: rgb(20 16 32 / 0.55); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#chat.open #chat-log .line { opacity: 1; }
 #chat-form { display: flex; gap: 6px; margin-top: 6px; pointer-events: auto; }
 #chat-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 2px solid rgb(255 255 255 / 0.4);
   background: rgb(255 255 255 / 0.95); color: #222; font: inherit; font-size: 16px; }

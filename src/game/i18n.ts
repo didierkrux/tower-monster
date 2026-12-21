@@ -407,6 +407,7 @@ const STRINGS = {
   "menu.musicOff": { fr: "🎵 Musique : non", en: "🎵 Music: off" },
   "menu.sfxOn": { fr: "🔊 Sons : oui", en: "🔊 Sounds: on" },
   "menu.sfxOff": { fr: "🔇 Sons : non", en: "🔇 Sounds: off" },
+  "chat.nobody": { fr: "Personne n'est en ligne pour lire ton message (ni équipe, ni ami).", en: "Nobody is online to read it (no teammate or friend)." },
   "chat.placeholder": { fr: "Message à ton équipe et tes amis…", en: "Message your team and friends…" },
   "menu.title": { fr: "Menu", en: "Menu" },
   "menu.lb": { fr: "🏆 Classement", en: "🏆 Leaderboard" },

@@ -17,6 +17,9 @@ import { levelInWorld, worldOf } from "./catalog";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
+/** chat lines kept per account */
+const CHAT_KEEP = 100;
+
 export interface CardAction {
   label: string;
   disabled?: boolean;
@@ -139,6 +142,7 @@ export class Ui {
     input.placeholder = t("chat.placeholder");
     const close = () => {
       form.classList.add("hidden");
+      $("#chat").classList.remove("open");
       input.blur();
       this.chatOpen = false;
     };
@@ -147,6 +151,9 @@ export class Ui {
       if (document.pointerLockElement) document.exitPointerLock();
       this.chatOpen = true;
       form.classList.remove("hidden");
+      $("#chat").classList.add("open"); // the whole history, scrollable
+      const log = $("#chat-log");
+      log.scrollTop = log.scrollHeight;
       input.placeholder = t("chat.placeholder");
       setTimeout(() => input.focus(), 0);
     };
@@ -174,14 +181,52 @@ export class Ui {
 
   /** Show a line in the chat; it fades after a while. */
   chatLine(name: string, text: string, me = false): void {
+    const at = Date.now();
+    this.addChatLine(name, text, me, at, false);
+    this.chatHistory.push({ n: name, x: text, me, at });
+    this.chatHistory = this.chatHistory.slice(-CHAT_KEEP);
+    if (this.chatKey) {
+      try {
+        localStorage.setItem(this.chatKey, JSON.stringify(this.chatHistory));
+      } catch {
+        /* storage full: keep it for this visit only */
+      }
+    }
+  }
+
+  private chatHistory: { n: string; x: string; me: boolean; at: number }[] = [];
+
+  get hasChatHistory(): boolean {
+    return this.chatHistory.length > 0;
+  }
+  private chatKey = "";
+
+  /** Bring back this account's chat history (kept on the device). Shown when the chat is opened. */
+  loadChat(accountId: string): void {
+    this.chatKey = `tower-monster-chat:${accountId}`;
+    $("#chat-log").innerHTML = "";
+    try {
+      this.chatHistory = (JSON.parse(localStorage.getItem(this.chatKey) ?? "[]") as typeof this.chatHistory).slice(-CHAT_KEEP);
+    } catch {
+      this.chatHistory = [];
+    }
+    for (const m of this.chatHistory) this.addChatLine(m.n, m.x, m.me, m.at, true);
+  }
+
+  /** A line in the log: new ones show over the game for a while; all stay in the history. */
+  private addChatLine(name: string, text: string, me: boolean, at: number, old: boolean): void {
     const log = $("#chat-log");
     const line = document.createElement("div");
-    line.className = "line" + (me ? " me" : "");
-    line.innerHTML = `<b>${esc(name)}</b> ${esc(text)}`;
+    line.className = "line" + (me ? " me" : "") + (old ? " old" : "");
+    const time = new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    line.innerHTML = `<i>${esc(time)}</i><b>${esc(name)}</b> ${esc(text)}`;
     log.appendChild(line);
-    while (log.children.length > 6) log.firstElementChild!.remove();
-    setTimeout(() => line.classList.add("old"), 12000);
-    setTimeout(() => line.remove(), 14000);
+    while (log.children.length > CHAT_KEEP) log.firstElementChild!.remove();
+    log.scrollTop = log.scrollHeight;
+    if (!old) {
+      setTimeout(() => line.classList.add("fading"), 12000);
+      setTimeout(() => line.classList.add("old"), 14000);
+    }
   }
 
   setSoundLabels(music: boolean, sfx: boolean): void {

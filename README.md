@@ -158,4 +158,7 @@ sponsorships, paid work, merch or monetized content). Check this for every Meebi
 
 The background music is WarpSound's album *Meebits Turn On* (the same tracks as meebit-world),
 streamed from public IPFS gateways; it is not copied into this repository. Check that the game may play
-it before any public release. The dances and sound effects are original, made in code.
+it before any public release. The sound effects are original, made in code. The 12 dances are Mixamo clips (Adobe; royalty-free
+inside a finished project), taken from didierkrux.com's packaging and converted to the meebits-kit motion
+format by `scripts/convert-dances.mjs` (world-space rotation from the T-pose per bone, hips kept in
+place, 10 seconds at most).

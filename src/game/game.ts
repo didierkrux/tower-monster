@@ -414,8 +414,22 @@ export class Game {
       const a = r.state.area;
       return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : t("village.name") });
     };
+    const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
       const list: Card[] = [];
+      // My code first, big, with one tap to copy (or share, on phones).
+      const shareText = t("fr.shareText", { code: myCode, url: location.origin });
+      const mine: Card = { title: t("fr.myCodeTitle"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
+        { label: t("fr.copyCode"), primary: true, onClick: () => {
+          const byHand = () => this.ui.toast(myCode, t("fr.copyByHand"), 4);
+          if (!navigator.clipboard) return byHand();
+          navigator.clipboard.writeText(myCode).then(() => this.ui.toast(t("fr.codeCopied", { code: myCode }), "", 2), byHand);
+        } },
+      ] };
+      if (typeof navigator.share === "function") {
+        mine.actions.push({ label: t("fr.shareCode"), onClick: () => void navigator.share({ title: "Tower Monster", text: shareText }).catch(() => {}) });
+      }
+      list.push(mine);
       for (const p of view.incoming) {
         list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
           { label: t("fr.accept"), primary: true, onClick: act(() => setFriend(token, p.id, this.playerName, "request", p.name)) },
@@ -454,7 +468,7 @@ export class Game {
       }
       // Add a friend: by code, or someone playing nearby.
       list.push({
-        title: t("fr.add"), desc: t("fr.myCode", { code: friendCode(this.myId) }),
+        title: t("fr.add"), desc: t("fr.typeTheirs"),
         input: { placeholder: t("fr.codePlaceholder"), min: 0, max: 0 },
         actions: [{ label: t("fr.send"), primary: true, onClick: (v) => void (async () => {
           this.ui.closePanel();

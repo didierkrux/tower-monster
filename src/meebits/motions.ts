@@ -10,6 +10,10 @@ export const MOTION_NAMES = [
   "chat1", "chat2", "chat3",
   "greet1", "greet2", "greet3", "greet4",
   "present1", "present2", "present3",
+  // Dances: Mixamo clips (as packaged for didierkrux.com), converted to the kit's format by
+  // scripts/convert-dances.mjs. One version for every skeleton ("all").
+  "dance-boogie", "dance-gangnam-style", "dance-macarena", "dance-shuffling", "dance-thriller", "dance-salsa",
+  "dance-silly", "dance-wave-hip-hop", "dance-two-step", "dance-pump-it-up", "dance-cancan", "dance-belly-dance",
 ] as const;
 export type MotionName = (typeof MOTION_NAMES)[number];
 
@@ -34,7 +38,8 @@ interface RawMotion {
   category: string;
   loop: boolean;
   travel: boolean;
-  types: Record<BodyType, { speed: number; frames: Record<string, number[]>[] }>;
+  /** one version per skeleton, or a single "all" (the dances) */
+  types: Partial<Record<BodyType | "all", { speed: number; frames: Record<string, number[]>[] }>>;
 }
 
 const raw = new Map<MotionName, Promise<RawMotion>>();
@@ -59,7 +64,7 @@ export function loadMotion(name: MotionName, body: BodyType): Promise<Motion> {
   let p = converted.get(key);
   if (!p) {
     p = fetchRaw(name).then((m) => {
-      const data = m.types[body];
+      const data = (m.types[body] ?? m.types.all)!;
       const frames: Frame[] = data.frames.map((row) => ({
         rot: MOTION_BONES.map((b) => quatFromKit(row[b] ?? [1, 0, 0, 0])),
         pelvis: row.pelvis_offset ? vecFromKit(row.pelvis_offset) : new Vector3(),

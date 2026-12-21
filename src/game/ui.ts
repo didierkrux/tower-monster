@@ -29,6 +29,8 @@ export interface Card {
   desc?: string;
   stats?: string[];
   badge?: string;
+  /** show the badge large and selectable (e.g. a code to copy) */
+  bigBadge?: boolean;
   /** image URL, or a promise of one (filled in when ready) */
   image?: string | Promise<string>;
   icon?: string;
@@ -417,7 +419,7 @@ export class Ui {
           <button class="close" title="${esc(t("close"))}">✕</button></div>
         <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
-          <div class="body"><div class="title">${esc(c.title)}${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>
+          <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
           ${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
           ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}

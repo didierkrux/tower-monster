@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 
 // Every build gets an id; the game compares it with dist/version.json to spot a newer version online.
 const BUILD_ID = process.env.BUILD_ID ?? Date.now().toString(36);
-const SITE_URL = (process.env.SITE_URL ?? "https://tower-monster.vercel.app").replace(/\/$/, "");
+const SITE_URL = (process.env.SITE_URL ?? "https://tower.meebits.studio").replace(/\/$/, "");
 /** The version players see; raise it in package.json for every update. */
 const VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 

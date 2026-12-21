@@ -12,6 +12,7 @@ export const RELAYS = [
   "wss://relay.ditto.pub",
 ];
 
+// The name of the shared world, not an address: it stays the same on every domain so all players meet.
 const APP_ID = "tower-monster.vercel.app";
 /** Everyone meets in one room; teams are a field in each player's state. Under `npm run dev` the room
  *  is a separate one, so local tests never meet real players. */

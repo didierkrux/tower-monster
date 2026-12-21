@@ -1,7 +1,7 @@
 # Tower Monster
 
 A tower-fighting game with Meebits, in English and French, to play alone or as a team.
-Vite + TypeScript + Three.js in the browser, online at https://tower-monster.vercel.app.
+Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.studio (part of https://meebits.studio).
 
 ![Tower Monster](public/og.jpg)
 
@@ -74,7 +74,7 @@ npm run dev        # http://localhost:5173 (multiplayer works locally too)
 npm run build      # checks + the online build in dist/
 ```
 
-## Online: https://tower-monster.vercel.app
+## Online: https://tower.meebits.studio
 
 The game is a static site hosted on **Vercel**: every `git push` to `main` rebuilds and publishes it,
 nothing to set up. There is **no server to run**:

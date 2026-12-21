@@ -26,10 +26,8 @@ E to greet. The box in the top left loads any token from 1 to 20000.
 
 ### Where models come from
 
-In dev, the browser fetches `/meebits-cdn/<token>.glb` and Vite proxies it to the MeebCo CDN
-(`vite.config.ts`), so CORS never gets in the way. For a deployed build, set `VITE_MEEBITS_CDN`
-(see `.env.example`) to a URL that serves the same files with CORS allowed: the MeebCo CDN
-directly if it allows your origin, or your own proxy / mirror.
+The browser loads `https://cdn.meebco.com/meebco-site/glb/<00000>.glb` directly (the CDN allows
+any origin). To use a mirror instead, set `VITE_MEEBITS_CDN` (see `.env.example`).
 
 ## Using Meebits in game code
 

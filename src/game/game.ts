@@ -1,4 +1,4 @@
-import { Clock, Vector3 } from "three";
+import { Timer, Vector3 } from "three";
 import { Meebit } from "../meebits";
 import { Input } from "./input";
 import { Player } from "./player";
@@ -13,7 +13,7 @@ export class Game {
   readonly input = new Input();
   player: Player | null = null;
 
-  private readonly clock = new Clock();
+  private readonly timer = new Timer();
   private readonly camTarget = new Vector3();
   private readonly focus = new Vector3();
   private loadTicket = 0;
@@ -21,7 +21,7 @@ export class Game {
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
     this.stage.camera.position.copy(CAMERA_OFFSET);
-    this.stage.renderer.setAnimationLoop(() => this.tick());
+    this.stage.renderer.setAnimationLoop((t) => this.tick(t));
   }
 
   /** Load a Meebit by token and make it the player, replacing the previous one. */
@@ -43,8 +43,9 @@ export class Game {
     return meebit;
   }
 
-  private tick(): void {
-    const dt = Math.min(this.clock.getDelta(), 0.1);
+  private tick(time: number): void {
+    this.timer.update(time);
+    const dt = Math.min(this.timer.getDelta(), 0.1);
     const p = this.player;
     if (p) {
       p.update(dt, this.input);

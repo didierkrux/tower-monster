@@ -5,7 +5,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 // Same files the MeebCo site uses (see meebits-kit core.py):
 //   https://cdn.meebco.com/meebco-site/glb/<token as 5 digits>.glb
 // They use meshopt geometry and WebP textures, both handled by GLTFLoader.
-const CDN_BASE: string = import.meta.env.VITE_MEEBITS_CDN ?? "/meebits-cdn";
+// The CDN sends Access-Control-Allow-Origin: *, so browsers can load them directly.
+const CDN_BASE: string = import.meta.env.VITE_MEEBITS_CDN ?? "https://cdn.meebco.com/meebco-site/glb";
 
 export const FIRST_TOKEN = 1;
 export const LAST_TOKEN = 20000;

@@ -9,7 +9,7 @@ import { Npc } from "./npc";
 import { boxCollider, Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
 
-export type ShopKind = "armory" | "magic" | "heal" | "skins";
+export type ShopKind = "armory" | "magic" | "heal" | "skins" | "gear";
 
 export interface VillageActions {
   openShop(kind: ShopKind): void;
@@ -33,11 +33,13 @@ const SHOPS: ShopDef[] = [
   { kind: "magic", x: -11, z: -15, yaw: 0, wall: 0x6c5a8e, roof: 0x3a2a6a },
   { kind: "heal", x: 11, z: -15, yaw: 0, wall: 0xf2ece0, roof: 0xd8434a },
   { kind: "skins", x: 17, z: 3, yaw: -R90, wall: 0xe8d8e8, roof: 0x3a6ab8 },
+  // The fifth house, next to the armory: protections and useful things.
+  { kind: "gear", x: -19.5, z: -6, yaw: R90, wall: 0xb89a6a, roof: 0x4a5a3a },
 ];
 
 /** Where the villagers live: plain houses between the shops. */
 const HOMES: { x: number; z: number; yaw: number }[] = [
-  { x: -19.5, z: -6, yaw: R90 }, { x: 19.5, z: -6, yaw: -R90 },
+  { x: 19.5, z: -6, yaw: -R90 },
   { x: -18, z: 12.5, yaw: R90 }, { x: 18, z: 12.5, yaw: -R90 },
   { x: -3.6, z: -20, yaw: 0 }, { x: 3.6, z: -20, yaw: 0 },
   { x: -9, z: 20.5, yaw: Math.PI }, { x: 9, z: 20.5, yaw: Math.PI },
@@ -348,6 +350,12 @@ function buildShop(parent: Group, h: ShopDef, rand: () => number): void {
       box(g, 0.8, 0.8, 0.8, 0x9a6a3a, -fx + 0.4, 0.4, D / 2 + 1.0);
       box(g, 0.25, 0.35, 0.25, 0xff5a5a, -fx + 0.25, 0.98, D / 2 + 1.0, { emissive: 0xff3a3a, glow: 0.8 });
       box(g, 0.25, 0.35, 0.25, 0x5a8aff, -fx + 0.6, 0.98, D / 2 + 1.0, { emissive: 0x3a6aff, glow: 0.8 });
+      break;
+    case "gear":
+      // A shield and a bomb by the door.
+      box(g, 1.0, 1.1, 0.12, 0x6b4a2b, -fx + 0.4, 1.3, D / 2 + 0.3);
+      box(g, 0.3, 0.3, 0.14, 0xffc93a, -fx + 0.4, 1.3, D / 2 + 0.32);
+      box(g, 0.5, 0.5, 0.5, 0x1d1a26, -fx + 0.6, 0.25, D / 2 + 1.0);
       break;
     case "skins":
       box(g, 1.2, 2.0, 0.15, 0xd8c8a0, -fx + 0.4, 1.1, D / 2 + 0.6);

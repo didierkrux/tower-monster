@@ -3,6 +3,7 @@ import { armsDownFrame, Frame, Meebit, MOTION_BONES, MotionBone, MotionName } fr
 import type { WeaponDef } from "./catalog";
 import type { Input } from "./input";
 import { Collider, resolve } from "./physics";
+import { attachGear } from "./gear";
 import { buildWeapon } from "./weapons";
 
 const ARMS_DOWN = armsDownFrame();
@@ -65,17 +66,24 @@ export class Player {
   private vy = 0;
   private motionName: MotionName | null = null;
   private weaponMesh: Object3D | null = null;
+  private gearOwned: string[] = [];
+  private gearParts: Object3D[] = [];
+  private helmet?: Object3D;
+  /** running boots: faster legs */
+  speedBoost = 1;
   private weapon!: WeaponDef;
   private attackT = -1;
   private attackDur = 0.45;
   private swung = false;
+  /** "shoot": both arms forward (bow); otherwise an overhead swing */
+  private attackStyle: "swing" | "shoot" = "swing";
   private castT = -1;
   private readonly castDur = 0.45;
   private cast = false;
   private hurtFor = 0;
   private invulnFor = 0;
   private knock = new Vector3();
-  private shake = 0;
+  shake = 0;
   /** vertical speed while jumping (not the opening fall) */
   private jumpVy = 0;
   private airborne = false;
@@ -123,6 +131,24 @@ export class Player {
     m.animator.overlay = (f) => this.overlay(f);
     this.motionName = null;
     if (this.weapon) this.setWeapon(this.weapon);
+    this.setGear(this.gearOwned);
+  }
+
+  /** Wear the armour in `owned` (vest, helmet, shield). */
+  setGear(owned: string[]): void {
+    this.gearOwned = [...owned];
+    for (const g of this.gearParts) g.removeFromParent();
+    const { helmet, parts } = attachGear(this.meebit.rig, owned);
+    this.gearParts = parts;
+    this.helmet = helmet;
+    this.speedBoost = owned.includes("boots") ? 1.25 : 1;
+    this.motionName = null; // replay at the new pace
+  }
+
+  /** First person hides the head (and the helmet on it). */
+  setHeadVisible(visible: boolean): void {
+    this.meebit.setHeadVisible(visible);
+    if (this.helmet) this.helmet.visible = visible;
   }
 
   setWeapon(w: WeaponDef): void {
@@ -148,8 +174,9 @@ export class Player {
     this.attackT = this.castT = -1;
   }
 
-  attack(duration: number): boolean {
+  attack(duration: number, style: "swing" | "shoot" = "swing"): boolean {
     if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+    this.attackStyle = style;
     this.attackT = 0;
     this.attackDur = duration;
     this.swung = false;
@@ -191,9 +218,10 @@ export class Player {
     return true;
   }
 
-  private play(name: MotionName, rate = 1): void {
+  private play(name: MotionName): void {
     if (this.motionName === name) return;
     this.motionName = name;
+    const rate = name.startsWith("run") || name.startsWith("walk") ? this.speedBoost : 1;
     void this.meebit.play(name, { fade: 0.18, rate });
   }
 
@@ -254,7 +282,7 @@ export class Player {
           this.yaw += delta * Math.min(1, dt * 14);
         }
         const clip = m.animator.current;
-        const speed = (clip?.travel ? clip.speed : 0) * (this.attackT >= 0 || this.castT >= 0 ? 0.45 : 1) * (this.crouching ? 0.8 : 1);
+        const speed = (clip?.travel ? clip.speed * this.speedBoost : 0) * (this.attackT >= 0 || this.castT >= 0 ? 0.45 : 1) * (this.crouching ? 0.8 : 1);
         this.position.x += x * speed * dt;
         this.position.z += z * speed * dt;
       }
@@ -303,7 +331,13 @@ export class Player {
       bendLeg(f, LEFT_LEG, -1.0, 1.5, true, this.airW);
       bendLeg(f, RIGHT_LEG, -0.6, 1.2, true, this.airW);
     }
-    if (this.attackT >= 0) {
+    if (this.attackT >= 0 && this.attackStyle === "shoot") {
+      // Bow up: both arms out in front, the left a little higher, then back down.
+      const p = this.attackT / this.attackDur;
+      const w = p < 0.25 ? smooth(p / 0.25) : 1 - smooth(Math.max(0, (p - 0.6) / 0.4));
+      swingArm(f, RIGHT_ARM, -1.45, w);
+      swingArm(f, LEFT_ARM, -1.6, w);
+    } else if (this.attackT >= 0) {
       const p = this.attackT / this.attackDur;
       let angle: number, w: number;
       if (p < 0.4) {

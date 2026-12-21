@@ -2,7 +2,7 @@ import type { Text } from "./i18n";
 
 // Everything the player can own, and the worlds of the tower. All game balance lives here.
 
-export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear";
+export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear" | "bow";
 
 export interface WeaponDef {
   id: string;
@@ -20,6 +20,8 @@ export interface WeaponDef {
   style: WeaponStyle;
   color: number;
   handle: number;
+  /** shoots arrows instead of striking: `range` is how far it aims */
+  ranged?: boolean;
 }
 
 export const WEAPONS: WeaponDef[] = [
@@ -27,6 +29,8 @@ export const WEAPONS: WeaponDef[] = [
     damage: 10, range: 2.0, arc: 1.0, cooldown: 0.45, knockback: 1.5, style: "sword", color: 0xb98a55, handle: 0x6b4a2b },
   { id: "iron-sword", name: { fr: "Épée en fer", en: "Iron sword" }, desc: { fr: "Une vraie lame de chevalier.", en: "A real knight's blade." }, price: 80,
     damage: 18, range: 2.1, arc: 1.0, cooldown: 0.45, knockback: 2, style: "sword", color: 0xc9d0d8, handle: 0x5a3b22 },
+  { id: "bow", name: { fr: "Arc", en: "Bow" }, desc: { fr: "Tire des flèches de loin. Vise tout seul le monstre le plus proche.", en: "Shoots arrows from afar. Aims at the nearest monster by itself." }, price: 140,
+    damage: 15, range: 18, arc: 0, cooldown: 0.55, knockback: 1, style: "bow", color: 0x8a5a30, handle: 0xd8c8a0, ranged: true },
   { id: "spear", name: { fr: "Lance", en: "Spear" }, desc: { fr: "Touche les monstres de loin.", en: "Hits monsters from further away." }, price: 160,
     damage: 22, range: 3.0, arc: 0.55, cooldown: 0.5, knockback: 2.5, style: "spear", color: 0xd8d8d8, handle: 0x7a5530 },
   { id: "axe", name: { fr: "Hache de guerre", en: "War axe" }, desc: { fr: "Lente, mais frappe large et fort.", en: "Slow, but hits wide and hard." }, price: 260,
@@ -84,6 +88,40 @@ export const ITEMS: ItemDef[] = [
   { id: "hp-potion", name: { fr: "Potion de vie", en: "Health potion" }, desc: { fr: "Rend 50 points de vie. Touche R.", en: "Restores 50 health. Key R." }, price: 20 },
   { id: "mana-potion", name: { fr: "Potion de mana", en: "Mana potion" }, desc: { fr: "Rend 40 points de mana. Touche T.", en: "Restores 40 mana. Key T." }, price: 15 },
   { id: "heart", name: { fr: "Cœur de géant", en: "Giant's heart" }, desc: { fr: "+20 points de vie maximum, pour toujours.", en: "+20 max health, forever." }, price: 120 },
+];
+
+export type GearId = "vest" | "helmet" | "shield" | "bomb" | "boots" | "clover";
+
+export interface GearDef {
+  id: GearId;
+  name: Text;
+  desc: Text;
+  price: number;
+  /** armour: share of damage taken away; bomb: bought by the piece; perk: bought once */
+  kind: "armor" | "bomb" | "perk";
+  armor?: number;
+}
+
+/** The gear shop: protections you wear, and useful things. */
+export const GEAR: GearDef[] = [
+  { id: "vest", kind: "armor", armor: 0.15, price: 150,
+    name: { fr: "Gilet de protection", en: "Protective vest" },
+    desc: { fr: "Les monstres te font 15 % de dégâts en moins. Tu le portes pour de vrai !", en: "Monsters do 15% less damage to you. You really wear it!" } },
+  { id: "helmet", kind: "armor", armor: 0.1, price: 110,
+    name: { fr: "Casque", en: "Helmet" },
+    desc: { fr: "10 % de dégâts en moins, et il a la classe.", en: "10% less damage, and it looks great." } },
+  { id: "shield", kind: "armor", armor: 0.2, price: 260,
+    name: { fr: "Bouclier", en: "Shield" },
+    desc: { fr: "20 % de dégâts en moins. Il se porte au bras gauche.", en: "20% less damage. Worn on the left arm." } },
+  { id: "bomb", kind: "bomb", price: 30,
+    name: { fr: "Bombe", en: "Bomb" },
+    desc: { fr: "Lance-la avec B : elle explose sur tous les monstres autour.", en: "Throw it with B: it blows up every monster around." } },
+  { id: "boots", kind: "perk", price: 220,
+    name: { fr: "Bottes de course", en: "Running boots" },
+    desc: { fr: "Tu cours 25 % plus vite, pour toujours.", en: "You run 25% faster, forever." } },
+  { id: "clover", kind: "perk", price: 300,
+    name: { fr: "Trèfle porte-bonheur", en: "Lucky clover" },
+    desc: { fr: "Les monstres te donnent 50 % de pièces en plus.", en: "Monsters give you 50% more coins." } },
 ];
 
 /** Meebits the player can wear. The first one is free. */

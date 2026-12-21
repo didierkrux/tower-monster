@@ -31,6 +31,17 @@ export function buildWeapon(w: WeaponDef): Group {
       box(g, 0.46, 0.28, 0.3, w.color, 0, 0, 0.82);
       box(g, 0.5, 0.06, 0.34, 0xc9a24a, 0, 0, 0.82);
       break;
+    case "bow": {
+      // Limbs run along +Z (they stand upright when the arms come up to shoot); the belly bulges to -Y.
+      box(g, 0.07, 0.07, 0.2, 0x5a3b22, 0, -0.06, 0);
+      for (const s of [-1, 1]) {
+        box(g, 0.06, 0.06, 0.22, w.color, 0, -0.04, s * 0.2);
+        box(g, 0.06, 0.06, 0.2, w.color, 0, 0.02, s * 0.4);
+        box(g, 0.05, 0.08, 0.1, w.color, 0, 0.08, s * 0.54);
+      }
+      box(g, 0.015, 0.015, 1.12, w.handle, 0, 0.12, 0);
+      break;
+    }
   }
   return g;
 }

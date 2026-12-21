@@ -2,7 +2,8 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { ITEMS, SKINS, SPELLS, WEAPONS } from "./catalog";
+import { GEAR, ITEMS, SKINS, SPELLS, WEAPONS } from "./catalog";
+import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
@@ -34,6 +35,7 @@ const THEMES: Record<ShopKind, Theme> = {
   magic: { wall: 0x4e3f6e, floor: 0x2e2442, trim: 0xb48cff, keeper: 6 },
   heal: { wall: 0xece6da, floor: 0xb89a74, trim: 0xd8434a, keeper: 2 },
   skins: { wall: 0xe8d8ee, floor: 0x8a8ab8, trim: 0x3a6ab8, keeper: 4 },
+  gear: { wall: 0xa89070, floor: 0x5a4a3a, trim: 0x4a5a3a, keeper: 7 },
 };
 
 const W = 14, D = 11, H = 4.4;
@@ -125,7 +127,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
 
   // The goods.
   const interactables: Interactable[] = [];
-  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length }[kind];
+  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length, gear: GEAR.length }[kind];
   for (let i = 0; i < Math.min(count, SLOTS.length); i++) {
     const [x, z] = SLOTS[i].at;
     const ped = kind === "skins" ? 0.35 : 1.0;
@@ -211,6 +213,7 @@ function itemName(kind: ShopKind, i: number): string {
     case "magic": return tr(SPELLS[i].name);
     case "heal": return tr(ITEMS[i].name);
     case "skins": return `Meebit #${SKINS[i].token}`;
+    case "gear": return tr(GEAR[i].name);
   }
 }
 
@@ -234,6 +237,14 @@ function showpiece(kind: ShopKind, i: number): Object3D {
         const a = (k / 4) * Math.PI * 2;
         box(g, 0.1, 0.1, 0.1, c, Math.cos(a) * 0.45, 0.5, Math.sin(a) * 0.45, { emissive: c, glow: 2, shadow: false });
       }
+      break;
+    }
+    case "gear": {
+      const item = buildGear(GEAR[i].id);
+      // Armour on a stand at a nice angle; the rest just sits there.
+      if (GEAR[i].id === "shield") item.rotation.x = -Math.PI / 2;
+      item.position.y = GEAR[i].id === "vest" ? 0.25 : GEAR[i].id === "helmet" ? -0.3 : 0.25;
+      g.add(item);
       break;
     }
     case "heal": {
@@ -292,6 +303,14 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
       }
       box(group, 0.9, 0.25, 0.1, 0xd8434a, 0, 2.6, back, { emissive: 0xd8434a, glow: 0.5 });
       box(group, 0.25, 0.9, 0.1, 0xd8434a, 0, 2.6, back, { emissive: 0xd8434a, glow: 0.5 });
+      break;
+    case "gear":
+      for (const x of [-4.6, -3.4, 3.4, 4.6]) {
+        box(group, 0.9, 1.0, 0.1, 0x6b4a2b, x, 2.4, back);
+        box(group, 0.26, 0.26, 0.12, 0xffc93a, x, 2.4, back + 0.02);
+      }
+      for (let k = 0; k < 4; k++) box(group, 0.34, 0.34, 0.34, 0x1d1a26, -4.8 + (k % 2) * 0.4, 0.17 + Math.floor(k / 2) * 0.34, -4.3);
+      box(group, 1.2, 0.8, 0.8, 0x7a5530, 4.8, 0.4, -4.3);
       break;
     case "skins":
       for (const x of [-4.4, 4.4]) {

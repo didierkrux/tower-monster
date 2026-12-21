@@ -20,7 +20,8 @@ export class TouchControls {
       <button class="tb spell" data-code="KeyK">✦</button>
       <button class="tb jump" data-code="Space">⤒</button>
       <button class="tb crouch" data-code="KeyC" data-hold="1">⤓</button>
-      <button class="tb use" data-code="KeyE">E</button>`;
+      <button class="tb use" data-code="KeyE">E</button>
+      <button class="tb bomb" data-code="KeyB">💣</button>`;
     document.body.appendChild(this.root);
     this.stick(this.root.querySelector(".zone.stick")!);
     this.look(this.root.querySelector(".zone.look")!);

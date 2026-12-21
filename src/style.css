@@ -193,3 +193,4 @@ body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
 #accounts .acc-error { color: #ffb0b0; font-weight: 700; font-size: 13px; min-height: 1em; }
 .nametag { font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
 .nametag.me { color: #ffe066; }
+#touch .bomb { right: calc(max(24px, env(safe-area-inset-right)) + 190px); bottom: 34px; width: 50px; height: 50px; font-size: 20px; }

@@ -25,6 +25,9 @@ export interface SaveData {
   spell: string;
   potions: { hp: number; mana: number };
   hearts: number;
+  /** armour and perks owned, by GearId */
+  gear: string[];
+  bombs: number;
   skins: number[];
   skin: number;
   /** tower floor to play next, 1-based across worlds */
@@ -43,6 +46,8 @@ export function newSave(): SaveData {
     spell: "fireball",
     potions: { hp: 1, mana: 1 },
     hearts: 0,
+    gear: [],
+    bombs: 0,
     skins: [SKINS[0].token],
     skin: SKINS[0].token,
     floor: 1,

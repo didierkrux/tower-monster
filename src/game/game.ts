@@ -1,8 +1,8 @@
-import { MathUtils, Mesh, Timer, Vector3 } from "three";
+import { MathUtils, Mesh, Object3D, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, difficulty, ITEMS, LEVELS_PER_WORLD, levelInWorld, MAX_UPGRADE, SKINS, SPELLS, SpellDef,
+  CUSTOM_SKIN_PRICE, difficulty, GEAR, ITEMS, LEVELS_PER_WORLD, levelInWorld, MAX_UPGRADE, SKINS, SPELLS, SpellDef,
   spellDamage, upgradeCost, WEAPONS, weaponDamage, worldDef, worldOf,
 } from "./catalog";
 import { Effects } from "./effects";
@@ -16,6 +16,7 @@ import { Stage } from "./stage";
 import { meebitThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { onLangChange, t, tr } from "./i18n";
+import { buildGear } from "./gear";
 import { TouchControls } from "./touch";
 import { Card, Ui } from "./ui";
 import { box } from "./voxel";
@@ -185,6 +186,7 @@ export class Game {
       onLand: () => this.landed(),
       onJumpLand: () => this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1),
     });
+    this.player.setGear(this.save.gear);
     this.player.hp = this.maxHp;
     this.setArea(this.makeVillage());
     this.stage.scene.add(meebit.object);
@@ -362,7 +364,7 @@ export class Game {
   private tryAttack(): void {
     const w = WEAPONS.find((x) => x.id === this.save.weapon)!;
     const target = this.nearestMonster(w.range + 1.5);
-    if (this.player.attack(w.cooldown) && target) this.player.face(target.position);
+    if (this.player.attack(w.cooldown, w.ranged ? "shoot" : "swing") && target) this.player.face(target.position);
   }
 
   private swingHits(): void {
@@ -370,6 +372,12 @@ export class Game {
     const level = this.save.weapons[w.id] ?? 1;
     const fwd = this.player.forward();
     const me = this.player.position;
+    if (w.ranged) {
+      // An arrow, from chest height along the way the player faces.
+      const from = me.clone().addScaledVector(fwd, 0.6).setY(me.y + 1.15);
+      this.shoot(from, fwd.clone().multiplyScalar(26), weaponDamage(w, level), true, undefined, 0xd8c8a0, true);
+      return;
+    }
     const tip = me.clone().addScaledVector(fwd, w.range * 0.7).setY(0.9);
     this.effects.burst(tip, w.color, 5, 2, 0.08);
     for (const m of this.monsters) {
@@ -393,9 +401,10 @@ export class Game {
 
   private killed(m: Monster): void {
     const at = m.center();
-    this.save.coins += m.coins;
+    const coins = this.save.gear.includes("clover") ? Math.round(m.coins * 1.5) : m.coins;
+    this.save.coins += coins;
     this.effects.burst(at, 0xffd23f, m.boss ? 40 : 14, m.boss ? 7 : 4, 0.14, true);
-    this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: m.coins }), "gold");
+    this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: coins }), "gold");
     if (this.monsters.every((x) => !x.alive)) this.floorCleared();
     writeSave(this.save);
   }
@@ -461,10 +470,16 @@ export class Game {
     }
   }
 
-  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8): void {
+  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false): void {
     const c = spell?.color ?? color;
     const size = fromPlayer ? 0.35 : 0.3;
-    const mesh = box(this.area!.group, size, size, size, c, from.x, from.y, from.z, { emissive: c, glow: 2.5, shadow: false });
+    const mesh = arrow
+      ? box(this.area!.group, 0.06, 0.06, 0.75, c, from.x, from.y, from.z, { shadow: false })
+      : box(this.area!.group, size, size, size, c, from.x, from.y, from.z, { emissive: c, glow: 2.5, shadow: false });
+    if (arrow) {
+      mesh.lookAt(from.clone().add(vel));
+      mesh.userData.arrow = true;
+    }
     this.projectiles.push({
       mesh, vel, damage, fromPlayer, color: c,
       pierce: !!spell?.pierce, slow: spell?.slow ?? 0, life: 2, hit: new Set(),
@@ -476,8 +491,10 @@ export class Game {
     this.projectiles = this.projectiles.filter((p) => {
       p.life -= dt;
       p.mesh.position.addScaledVector(p.vel, dt);
-      p.mesh.rotation.x += dt * 10;
-      p.mesh.rotation.y += dt * 7;
+      if (!p.mesh.userData.arrow) {
+        p.mesh.rotation.x += dt * 10;
+        p.mesh.rotation.y += dt * 7;
+      }
       const pos = p.mesh.position;
       let done = p.life <= 0 || Math.hypot(pos.x, pos.z) > bound;
       if (!done && p.fromPlayer) {
@@ -497,7 +514,7 @@ export class Game {
         // Ducking lets chest-high shots fly over; a jump lets them pass under.
         const dodged = (this.player.crouching && pos.y > 0.8) || pos.y < pp.y + 0.2;
         if (!dodged && Math.hypot(pos.x - pp.x, pos.z - pp.z) < 0.6) {
-          this.player.hurt(p.damage, pos);
+          this.player.hurt(this.armored(p.damage), pos);
           done = true;
         }
       }
@@ -506,6 +523,56 @@ export class Game {
         p.mesh.removeFromParent();
       }
       return !done;
+    });
+  }
+
+  /** Damage after the armour the player wears. */
+  private armored(dmg: number): number {
+    const cut = GEAR.filter((g) => g.armor && this.save.gear.includes(g.id)).reduce((a, g) => a + g.armor!, 0);
+    return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut))));
+  }
+
+  private bombs: { mesh: Object3D; vel: Vector3; fuse: number }[] = [];
+
+  /** Throw a bomb ahead: it bounces once and blows up everything round it. */
+  private throwBomb(): void {
+    const p = this.player;
+    if (this.save.bombs <= 0 || p.falling || p.dead) return;
+    this.save.bombs--;
+    writeSave(this.save);
+    const target = this.nearestMonster(10);
+    if (target) p.face(target.position);
+    const fwd = p.forward();
+    const mesh = buildGear("bomb");
+    mesh.position.copy(p.position).addScaledVector(fwd, 0.6).setY(p.position.y + 1.4);
+    this.area!.group.add(mesh);
+    const dist = target ? Math.min(10, target.position.distanceTo(p.position)) : 6;
+    this.bombs.push({ mesh, vel: fwd.multiplyScalar(dist / 0.9).setY(5), fuse: 0.9 });
+  }
+
+  private updateBombs(dt: number): void {
+    const world = this.area?.kind === "floor" ? worldOf(this.floor) : 1;
+    this.bombs = this.bombs.filter((b) => {
+      b.fuse -= dt;
+      b.vel.y -= 14 * dt;
+      b.mesh.position.addScaledVector(b.vel, dt);
+      b.mesh.rotation.x += dt * 8;
+      if (b.mesh.position.y < 0.2) {
+        b.mesh.position.y = 0.2;
+        b.vel.multiplyScalar(0.3);
+        b.vel.y = Math.abs(b.vel.y);
+      }
+      if (b.fuse > 0) return true;
+      const at = b.mesh.position.clone().setY(0);
+      b.mesh.removeFromParent();
+      this.effects.ring(at, 0xffb347, 4, 0.5);
+      this.effects.burst(at.clone().setY(0.6), 0xff6a2a, 30, 7, 0.16, true);
+      this.effects.burst(at.clone().setY(0.6), 0x3a3a3a, 16, 4, 0.2);
+      this.player.shake = 0.3;
+      for (const m of this.monsters) {
+        if (m.alive && m.position.distanceTo(at) - m.radius < 3.8) this.damageMonster(m, 45 * (1 + 0.6 * (world - 1)), at, 5, 0, 0xff6a2a);
+      }
+      return false;
     });
   }
 
@@ -645,6 +712,25 @@ export class Game {
             } }],
           };
         }) };
+      case "gear":
+        return { title: t("gear.title"), sub: t("gear.sub"), cards: () => GEAR.map((g): Card => {
+          const owned = g.kind !== "bomb" && s.gear.includes(g.id);
+          return {
+            title: tr(g.name), desc: tr(g.desc), icon: g.kind === "armor" ? "#b8c0c8" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
+            badge: g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
+            actions: [owned
+              ? { label: "✓ " + t("shop.owned"), disabled: true, onClick: () => {} }
+              : { label: this.priceLabel(t("shop.buy"), g.price), primary: true, disabled: s.coins < g.price, onClick: () => {
+                if (!this.spend(g.price)) return;
+                if (g.id === "bomb") s.bombs++;
+                else {
+                  s.gear.push(g.id);
+                  this.player.setGear(s.gear);
+                }
+                writeSave(s);
+              } }],
+          };
+        }) };
       case "skins": {
         const wear = (token: number) => {
           s.skin = token;
@@ -771,6 +857,7 @@ export class Game {
         for (let i = 0; i < 5; i++) {
           if (input.wasPressed(`Digit${i + 1}`) && this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
+        if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyR")) this.usePotion("hp");
         if (input.wasPressed("KeyT")) this.usePotion("mana");
       }
@@ -778,7 +865,7 @@ export class Game {
       this.steerCamera(dt, playing);
       const first = this.view === "first";
       p.update(dt, input, area.colliders, area.bound, this.camYaw, first ? this.camYaw + Math.PI : undefined);
-      p.meebit.setHeadVisible(!first || p.falling);
+      p.setHeadVisible(!first || p.falling);
 
       // Rest in the village and the hall; mana always comes back.
       if (area.kind !== "floor" && !p.dead) p.hp = Math.min(this.maxHp, p.hp + 30 * dt);
@@ -816,7 +903,7 @@ export class Game {
         others: this.monsters, colliders: area.colliders, bound: area.bound,
         hitPlayer: (dmg: number, from: Vector3) => {
           if (p.inAir) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
-          else p.hurt(dmg, from);
+          else p.hurt(this.armored(dmg), from);
         },
         shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) =>
           this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color),
@@ -827,6 +914,7 @@ export class Game {
         return !m.gone;
       });
       this.updateProjectiles(dt);
+      this.updateBombs(dt);
 
       if (p.dead && this.mode === "play") {
         this.deadFor += dt;
@@ -875,6 +963,7 @@ export class Game {
       }),
       { key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp },
       { key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana },
+      { key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs },
     ]);
   }
 

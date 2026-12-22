@@ -109,10 +109,10 @@ export class Multiplayer {
     const map = new Map<string, OnlinePlayer>();
     for (const pk of this.farFriends()) {
       const f = this.far.get(pk)!;
-      map.set(pk, { name: f.name, area: f.area, otherTeam: !!f.tag && f.tag !== this.net.teamTag,
+      map.set(pk, { name: f.name, area: f.area, otherTeam: !!f.tag && f.tag !== this.net.teamTag, mate: !!f.tag && f.tag === this.net.teamTag,
         cutOff: performance.now() - f.since > 20_000 }); // the direct link takes a few seconds
     }
-    for (const [pk, r] of onlineById(this)) map.set(pk, { name: r.state!.name, area: r.state!.area, otherTeam: this.net.inOtherTeam(r.id), cutOff: false });
+    for (const [pk, r] of onlineById(this)) map.set(pk, { name: r.state!.name, area: r.state!.area, otherTeam: this.net.inOtherTeam(r.id), mate: this.net.isMate(r.id), cutOff: false });
     return map;
   }
 
@@ -404,6 +404,8 @@ export interface OnlinePlayer {
   name: string;
   area: string;
   otherTeam: boolean;
+  /** in my team */
+  mate: boolean;
   cutOff: boolean;
 }
 

@@ -808,7 +808,7 @@ export class Game {
     const cards = (): Card[] => {
       online = this.mp.online();
       const list: Card[] = [];
-      // My code first, big, with one tap to copy (or share, on phones).
+      // My code (after the friends), big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
       const mine: Card = { title: t("fr.myCodeTitle"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
         { label: t("fr.copyCode"), primary: true, onClick: () => {
@@ -820,22 +820,25 @@ export class Game {
       if (typeof navigator.share === "function") {
         mine.actions.push({ label: t("fr.shareCode"), onClick: () => void navigator.share({ title: "Tower Monster", text: shareText }).catch(() => {}) });
       }
-      list.push(mine);
       for (const p of view.incoming) {
         list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
           { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
           { label: t("fr.refuse"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
-      for (const p of view.friends) {
+      // Those online first.
+      for (const p of [...view.friends].sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name))) {
         const r = online.get(p.id);
         const actions: Card["actions"] = [];
         if (r) {
-          if (r.otherTeam) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
+          // One button to play together: go to them, or bring them here if I'm already playing with others.
+          const bring = this.mp.net.members.length > 1 && !r.otherTeam;
+          if (!r.mate && !r.cutOff) actions.push({ label: t(bring ? "fr.invite" : r.otherTeam ? "fr.joinTeam" : "fr.play"), primary: true, onClick: () => {
             this.ui.closePanel();
-            this.askedFor = p.id; // their invitation back is accepted at once
-            this.mp.sendFriend(p.id, { t: "ask", name: this.playerName });
-            this.ui.toast(t("fr.asked", { name: p.name }), "", 3);
+            if (bring) {
+              this.mp.sendFriend(p.id, { t: "invite", code: this.mp.net.team, name: this.playerName });
+              this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
+            } else this.joinFriend(p.id, p.name);
           } });
           actions.push({ label: t("fr.message"), onClick: () => {
             this.ui.closePanel();
@@ -843,21 +846,17 @@ export class Game {
             document.body.classList.add("can-chat");
             setTimeout(() => this.openChat(), 50);
           } });
-          actions.push({ label: t("fr.invite"), onClick: () => {
-            const code = this.mp.net.team || this.mp.createTeam();
-            this.mp.sendFriend(p.id, { t: "invite", code, name: this.playerName });
-            this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
-          } });
         }
         actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
-        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: "#3dff7a", badge: t("fr.friend"), actions });
+        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
       }
       for (const p of view.outgoing) {
         list.push({ title: p.name, badge: t("fr.pending"), icon: "#8a8aa8", actions: [
           { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
+      list.push(mine);
       // Add a friend: by code, or someone playing nearby.
       list.push({
         title: t("fr.add"), desc: t("fr.typeTheirs"),
@@ -888,7 +887,7 @@ export class Game {
       this.input.reset();
     }, () => this.save.coins);
     // Who is online, and where, stays true while the list is open.
-    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.cutOff}`).sort().join();
+    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.mate}${r.cutOff}`).sort().join();
     let shown = now();
     const live = setInterval(() => {
       const next = now();
@@ -896,25 +895,41 @@ export class Game {
     }, 1000);
   }
 
-  /** An invitation, or a friend asking to join, waiting for the player to be free (not in a menu or a shop). */
-  private pending: { kind: "invite" | "ask"; name: string; code: string; from: string; until: number } | null = null;
-  /** the friend (account) whose team this player asked to join */
-  private askedFor = "";
+  /** An invitation, waiting for the player to be free (not in a menu or a shop). */
+  private pending: { name: string; code: string; until: number } | null = null;
+  /** the friend (account) this player is joining */
+  private joining: { id: string; name: string } | null = null;
 
-  /** A friend invites this player into their team, or asks to join this player's. */
-  invited(kind: "invite" | "ask", name: string, code: string, from: string): void {
-    if (kind === "invite" && (code.length < 4 || code === this.mp.net.team)) return;
-    if (kind === "invite" && this.askedFor && from === this.askedFor) {
-      this.askedFor = "";
-      this.joinTeam(code);
-      return;
-    }
-    this.pending = { kind, name, code, from, until: Date.now() + 120_000 };
+  /** Join a friend: their game answers by itself with their team's code (making a team if they had none). */
+  private joinFriend(id: string, name: string): void {
+    const j = (this.joining = { id, name });
+    this.mp.sendFriend(id, { t: "ask", name: this.playerName });
+    this.ui.toast(t("fr.joining", { name }), "", 8);
+    setTimeout(() => {
+      if (this.joining !== j) return;
+      this.joining = null;
+      this.ui.toast(t("fr.noAnswer", { name }), t("fr.noAnswer.sub"), 4);
+    }, 10_000);
   }
 
-  private joinTeam(code: string): void {
-    this.mp.setTeam(code);
-    this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
+  /** A friend invites this player into their team, or is joining this player's (friends need no permission). */
+  invited(kind: "invite" | "ask", name: string, code: string, from: string): void {
+    if (kind === "ask") {
+      const already = this.mp.online().get(from)?.mate;
+      this.mp.sendFriend(from, { t: "invite", code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
+      if (!already) this.ui.toast(t("fr.joinedYou", { name }), t("team.joined.sub2"), 3);
+      return;
+    }
+    if (code.length < 4) return;
+    if (this.joining?.id === from) {
+      this.joining = null;
+      this.joinTeam(code, name);
+    } else if (code !== this.mp.net.team) this.pending = { name, code, until: Date.now() + 120_000 };
+  }
+
+  private joinTeam(code: string, name: string): void {
+    if (code !== this.mp.net.team) this.mp.setTeam(code);
+    this.ui.toast(t("fr.withThem", { name }), t("team.joined.sub"), 3);
   }
 
   private async showPending(): Promise<void> {
@@ -923,14 +938,10 @@ export class Game {
     if (Date.now() > p.until) return;
     this.mode = "busy";
     this.input.reset();
-    const ask = p.kind === "ask";
-    const yes = (await this.ui.dialog(t(ask ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t("fr.inviteText")],
-      [t(ask ? "fr.askYes" : "fr.inviteYes"), t("fr.inviteNo")])) === 0;
+    const yes = (await this.ui.dialog(t("fr.inviteTitle", { name: p.name }), [t("fr.inviteText")], [t("fr.inviteYes"), t("fr.inviteNo")])) === 0;
     this.mode = "play";
     this.input.reset();
-    if (!yes) return;
-    if (ask) this.mp.sendFriend(p.from, { t: "invite", code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
-    else this.joinTeam(p.code);
+    if (yes) this.joinTeam(p.code, p.name);
   }
 
   // ---- Dances on demand ------------------------------------------------------

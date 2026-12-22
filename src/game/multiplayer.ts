@@ -3,6 +3,7 @@ import type { Game } from "./game";
 import { t } from "./i18n";
 import { Monster, Target } from "./monsters";
 import { newTeamCode } from "./identity";
+import { loadTeam, saveTeam } from "./save";
 import { Net, NetMsg } from "./net";
 import { cleanMonsters, cleanState, num, text } from "./proto";
 import { type PlayerState, RemotePlayer } from "./remote";
@@ -38,7 +39,7 @@ export class Multiplayer {
       this.remotes.get(String(m.from))?.dispose();
       this.remotes.delete(String(m.from));
     });
-    n.on("team-info", () => this.game.ui.setTeamList(this.teamList()));
+    n.on("team-info", () => this.game.ui.setTeamList(this.teamList(), this.net.team));
     n.on("mon", (m) => this.onMonsters(m));
     n.on("hit", (m) => this.onHit(m));
     n.on("kill", (m) => this.onKill(m));
@@ -80,12 +81,14 @@ export class Multiplayer {
     return [...ids];
   }
 
-  /** Connect once an account is chosen; join the team in the link, if any. */
+  /** Connect once an account is chosen; join the team in the link, or go back to the one this account was in. */
   start(name: string): void {
-    const code = new URLSearchParams(location.search).get("team");
-    if (code) this.net.setTeam(code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8));
+    const saved = loadTeam();
+    const link = (new URLSearchParams(location.search).get("team") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    const code = link.length >= 4 ? link : saved?.code;
+    if (code) this.setTeam(code, code === saved?.code ? saved.joined : undefined);
     this.net.connect(name);
-    if (this.net.team) this.game.ui.toast(t("team.joined", { code: this.net.team }), t("team.joined.sub"), 3);
+    if (code) this.game.ui.toast(t("team.joined", { code }), t(code === saved?.code ? "team.back.sub" : "team.joined.sub"), 3);
   }
 
   // ---- Where am I, who is with me ------------------------------------------
@@ -158,7 +161,7 @@ export class Multiplayer {
     return this.net.members.map((m) => {
       const me = m.id === this.net.id;
       const s = this.remotes.get(m.id)?.state;
-      const hp = me ? this.game.player.hp / this.game.maxHp : s ? s.hp / s.mhp : 1;
+      const hp = me ? (this.game.player ? this.game.player.hp / this.game.maxHp : 1) : s ? s.hp / s.mhp : 1;
       return { name: m.name, hp, me };
     });
   }
@@ -197,7 +200,7 @@ export class Multiplayer {
         this.sendAllIn = 1;
         this.net.send({ t: "state", ...s });
       } else this.net.sendTo({ t: "state", ...s }, this.net.peersIn(s.area));
-      if (this.net.team) g.ui.setTeamList(this.teamList());
+      if (this.net.team) g.ui.setTeamList(this.teamList(), this.net.team);
     }
 
     if (g.area?.kind !== "floor" || !this.net.team) return;
@@ -306,13 +309,15 @@ export class Multiplayer {
     return code;
   }
 
-  setTeam(code: string): void {
-    this.net.setTeam(code);
+  /** Join a team ("" = leave). It's remembered for this account until it leaves. */
+  setTeam(code: string, joined = Date.now()): void {
+    this.net.setTeam(code, joined);
+    saveTeam(code ? { code, joined } : null);
+    // Not in the address: on a shared device, the next account would end up in this team.
     const url = new URL(location.href);
-    if (code) url.searchParams.set("team", code);
-    else url.searchParams.delete("team");
+    url.searchParams.delete("team");
     history.replaceState(null, "", url);
-    this.game.ui.setTeamList(this.teamList());
+    this.game.ui.setTeamList(this.teamList(), this.net.team);
   }
 }
 

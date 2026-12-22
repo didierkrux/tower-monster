@@ -198,31 +198,42 @@ export async function findByCode(code: string): Promise<{ id: string; name: stri
   }
 }
 
-/** Send (or take back) a friend request to `to`. */
-export async function setFriend(token: string, to: string, myName: string, state: FriendState, toName = ""): Promise<boolean> {
+/** Send (or take back) a friend request to `to`, dated `at` (seconds). The note, or null if no relay took it. */
+export async function setFriend(token: string, to: string, myName: string, state: FriendState, toName = "", at = Math.floor(Date.now() / 1000)): Promise<FriendLink | null> {
   try {
-    const { sk } = await keysFor(token);
+    const { sk, pk } = await keysFor(token);
     const event = finalizeEvent({
       kind: KIND,
-      created_at: Math.floor(Date.now() / 1000),
+      created_at: at,
       tags: [["d", FRIEND_D + to], ["p", to], ["t", FRIEND_T]],
       content: JSON.stringify({ n: myName.slice(0, 16), s: state, tn: toName.slice(0, 16) }),
     }, sk);
     const r = await Promise.allSettled(getPool().publish(RELAYS, event));
-    return r.some((x) => x.status === "fulfilled");
+    if (!r.some((x) => x.status === "fulfilled")) return null;
+    return { from: pk, to, name: myName.slice(0, 16), toName: toName.slice(0, 16), state, at };
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** Every friend note this player sent or received (the newest per pair). */
+/** The newest note of each pair, from several lists. */
+export function mergeLinks(...lists: FriendLink[][]): FriendLink[] {
+  const latest = new Map<string, FriendLink>();
+  for (const l of lists.flat()) {
+    const key = `${l.from}>${l.to}`, old = latest.get(key);
+    if (!old || l.at >= old.at) latest.set(key, l);
+  }
+  return [...latest.values()];
+}
+
+/** The friend notes the relays have for this player, sent or received. They may have lost some, or not answer. */
 export async function getFriendLinks(me: string): Promise<FriendLink[]> {
   try {
     const [sent, got] = await Promise.all([
       getPool().querySync(RELAYS, { kinds: [KIND], authors: [me], "#t": [FRIEND_T] }, { maxWait: 4000 }),
       getPool().querySync(RELAYS, { kinds: [KIND], "#p": [me], "#t": [FRIEND_T] }, { maxWait: 4000 }),
     ]);
-    const latest = new Map<string, FriendLink>();
+    const links: FriendLink[] = [];
     for (const ev of [...sent, ...got]) {
       const d = ev.tags.find((tg) => tg[0] === "d")?.[1] ?? "";
       if (!d.startsWith(FRIEND_D)) continue;
@@ -233,12 +244,9 @@ export async function getFriendLinks(me: string): Promise<FriendLink[]> {
       } catch {
         continue;
       }
-      const link: FriendLink = { from: ev.pubkey, to, name: String(c.n ?? "?").slice(0, 16), toName: String(c.tn ?? "?").slice(0, 16), state: c.s === "remove" ? "remove" : "request", at: ev.created_at };
-      const key = `${link.from}>${link.to}`;
-      const old = latest.get(key);
-      if (!old || link.at >= old.at) latest.set(key, link);
+      links.push({ from: ev.pubkey, to, name: String(c.n ?? "?").slice(0, 16), toName: String(c.tn ?? "?").slice(0, 16), state: c.s === "remove" ? "remove" : "request", at: ev.created_at });
     }
-    return [...latest.values()];
+    return mergeLinks(links);
   } catch {
     return [];
   }

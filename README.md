@@ -54,10 +54,11 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   stops for a 10-minute break after 15 to 60 minutes in one go, depending on the age
   (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
 - **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
-  online and where, invite them into your team.
+  online and where (live), invite them into your team. The list is also kept on the device, in case a relay loses it.
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
-- **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**.
+- **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**. Each account stays in its team
+  on that device, even after closing the game, until it leaves.
   💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
   the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
   The first player in the team picks the level. Clearing a level beyond your own gives coins, but your own

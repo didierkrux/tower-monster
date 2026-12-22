@@ -1,5 +1,6 @@
 import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
+import type { FriendLink } from "./cloud";
 import { Guard, limitOf, mergeSessions, runningSession, Session } from "./playtime";
 import type { WalletMeebits } from "./wallet";
 
@@ -152,13 +153,38 @@ export function renameAccount(id: string, rawName: string): Account | AccountErr
 export function deleteAccount(id: string): void {
   write(ACCOUNTS, listAccounts().filter((a) => a.id !== id));
   try {
-    for (const k of ["", ":t", ":base", ":common", ":play"]) localStorage.removeItem(saveKey(id) + k);
+    for (const k of ["", ":t", ":base", ":common", ":play", ":team", ":friends"]) localStorage.removeItem(saveKey(id) + k);
   } catch {
     /* ignore */
   }
 }
 
 let current: string | null = null;
+
+/** The team an account is in on this device, kept until it leaves; `joined` is when (the earliest leads). */
+export interface SavedTeam {
+  code: string;
+  joined: number;
+}
+
+export function loadTeam(id = current): SavedTeam | null {
+  const s = id ? read<Partial<SavedTeam>>(`${saveKey(id)}:team`) : null;
+  return s && typeof s.code === "string" && /^[A-Z0-9]{4,8}$/.test(s.code) ? { code: s.code, joined: Number(s.joined) || Date.now() } : null;
+}
+
+export function saveTeam(team: SavedTeam | null, id = current): void {
+  if (id) write(`${saveKey(id)}:team`, team);
+}
+
+/** The friend notes this account has seen, so friends stay when the relays don't answer or lose them. */
+export function loadFriends(id = current): FriendLink[] {
+  const l = id ? read<FriendLink[]>(`${saveKey(id)}:friends`) : null;
+  return Array.isArray(l) ? l.filter((x) => x && typeof x.from === "string" && typeof x.to === "string" && typeof x.at === "number") : [];
+}
+
+export function saveFriends(links: FriendLink[], id = current): void {
+  if (id) write(`${saveKey(id)}:friends`, links);
+}
 
 /** Play as this account from now on: loadSave and writeSave use its game. */
 export function useAccount(id: string): void {

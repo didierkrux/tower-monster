@@ -12,7 +12,7 @@ import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFo
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
-import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
+import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
@@ -29,7 +29,8 @@ import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import type { FriendState, FriendsView } from "./cloud";
 import { onlineById } from "./multiplayer";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
@@ -252,6 +253,7 @@ export class Game {
     const accToken = currentAccount()?.token;
     if (accToken) {
       this.myId = await scoreId(accToken);
+      this.knownFriends();
       this.mp.net.setIdentity(await signingKey(accToken));
       // Friend requests that arrived while away (and every minute after).
       setTimeout(() => void this.checkFriendRequests(), 2000);
@@ -725,11 +727,45 @@ export class Game {
   myId = "";
   private seenRequests = new Set<string>();
 
+  /** The friends known on this device, without asking the relays. */
+  private knownFriends(): FriendsView {
+    const view = sortFriends(loadFriends(), this.myId);
+    this.friendIds = new Set(view.friends.map((f) => f.id));
+    return view;
+  }
+
+  /** Ask the relays for news. What they no longer have is kept here, and my own notes are given back to them. */
+  private async fetchFriends(): Promise<FriendsView> {
+    const got = await getFriendLinks(this.myId);
+    const links = mergeLinks(loadFriends(), got);
+    saveFriends(links);
+    const token = currentAccount()?.token;
+    for (const l of links) {
+      if (!token || l.from !== this.myId || this.restored.has(l.to) || got.some((g) => g.from === l.from && g.to === l.to && g.at >= l.at)) continue;
+      this.restored.add(l.to);
+      void setFriend(token, l.to, l.name, l.state, l.toName, l.at);
+    }
+    return this.knownFriends();
+  }
+  private readonly restored = new Set<string>();
+
+  /** Ask someone to be friends (or accept), or stop being friends. */
+  private async changeFriend(to: string, state: FriendState, toName: string): Promise<boolean> {
+    const token = currentAccount()?.token;
+    if (!token) return false;
+    // Always newer than the last note, even if a clock is off or the button is pressed twice in a second.
+    const last = loadFriends().find((l) => l.from === this.myId && l.to === to)?.at ?? 0;
+    const link = await setFriend(token, to, this.playerName, state, toName, Math.max(Math.floor(Date.now() / 1000), last + 1));
+    if (link) saveFriends(mergeLinks(loadFriends(), [link]));
+    else this.ui.toast(t("fr.failed"), "", 3);
+    this.knownFriends();
+    return !!link;
+  }
+
   /** New friend requests? Say so once, and put a dot on the menu. */
   private async checkFriendRequests(): Promise<void> {
     if (!this.myId) return;
-    const view = sortFriends(await getFriendLinks(this.myId), this.myId);
-    this.friendIds = new Set(view.friends.map((f) => f.id));
+    const view = await this.fetchFriends();
     this.ui.setFriendBadge(view.incoming.length);
     const fresh = view.incoming.filter((p) => !this.seenRequests.has(p.id));
     for (const p of fresh) this.seenRequests.add(p.id);
@@ -743,12 +779,11 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     this.ui.loading(t("fr.loading"));
-    const [links, scores] = await Promise.all([getFriendLinks(this.myId), getScores(200)]);
+    const [view, scores] = await Promise.all([this.fetchFriends(), getScores(200)]);
     this.ui.loading(null);
-    const view = sortFriends(links, this.myId);
     this.ui.setFriendBadge(0);
     const level = new Map(scores.map((x) => [x.id, x.floor]));
-    const online = onlineById(this.mp);
+    let online = onlineById(this.mp);
     // Act, then reopen the list so it shows the change.
     const act = (job: () => Promise<unknown>) => async () => {
       this.ui.closePanel();
@@ -765,6 +800,7 @@ export class Game {
     };
     const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
+      online = onlineById(this.mp);
       const list: Card[] = [];
       // My code first, big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
@@ -781,8 +817,8 @@ export class Game {
       list.push(mine);
       for (const p of view.incoming) {
         list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
-          { label: t("fr.accept"), primary: true, onClick: act(() => setFriend(token, p.id, this.playerName, "request", p.name)) },
-          { label: t("fr.refuse"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) },
+          { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
+          { label: t("fr.refuse"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
       for (const p of view.friends) {
@@ -807,13 +843,13 @@ export class Game {
             this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
           } });
         }
-        actions.push({ label: t("fr.remove"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) });
+        actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
         list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: "#3dff7a", badge: t("fr.friend"), actions });
       }
       for (const p of view.outgoing) {
         list.push({ title: p.name, badge: t("fr.pending"), icon: "#8a8aa8", actions: [
-          { label: t("fr.cancel"), onClick: act(() => setFriend(token, p.id, this.playerName, "remove", p.name)) },
+          { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
       // Add a friend: by code, or someone playing nearby.
@@ -824,9 +860,10 @@ export class Game {
           this.ui.closePanel();
           this.ui.loading(t("fr.loading"));
           const who = await findByCode(v ?? "");
-          if (who && who.id !== this.myId) await setFriend(token, who.id, this.playerName, "request", who.name);
+          const other = who && who.id !== this.myId ? who : null;
+          const sent = !!other && (await this.changeFriend(other.id, "request", other.name));
           this.ui.loading(null);
-          this.ui.toast(who && who.id !== this.myId ? t("fr.sent", { name: who.name }) : t("fr.notFound"), "", 3);
+          if (!other || sent) this.ui.toast(other ? t("fr.sent", { name: other.name }) : t("fr.notFound"), "", 3);
           void this.openFriends();
         })() }],
       });
@@ -834,15 +871,23 @@ export class Game {
       for (const [id, r] of online) {
         if (known.has(id) || id === this.myId || !r.state) continue;
         list.push({ title: r.state.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
-          { label: t("fr.addThem"), primary: true, onClick: act(() => setFriend(token, id, this.playerName, "request", r.state!.name)) },
+          { label: t("fr.addThem"), primary: true, onClick: act(() => this.changeFriend(id, "request", r.state!.name)) },
         ] });
       }
       return list;
     };
     this.ui.panel(t("fr.title"), view.friends.length || view.incoming.length ? t("fr.sub") : t("fr.subEmpty"), cards, () => {
+      clearInterval(live);
       this.mode = "play";
       this.input.reset();
     }, () => this.save.coins);
+    // Who is online, and where, stays true while the list is open.
+    const now = () => [...onlineById(this.mp)].map(([id, r]) => `${id}${r.state?.area}${this.mp.net.inOtherTeam(r.id)}`).sort().join();
+    let shown = now();
+    const live = setInterval(() => {
+      const next = now();
+      if (next !== shown && this.ui.redrawPanel()) shown = next;
+    }, 1000);
   }
 
   /** An invitation, or a friend asking to join, waiting for the player to be free (not in a menu or a shop). */

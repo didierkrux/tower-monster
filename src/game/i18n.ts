@@ -409,6 +409,7 @@ const STRINGS = {
   "team.leave": { fr: "Quitter l'équipe", en: "Leave the team" },
   "team.joined": { fr: "Équipe {code}", en: "Team {code}" },
   "team.joined.sub": { fr: "Tu as rejoint l'équipe : retrouvez-vous dans la Tour !", en: "You joined the team: meet up in the Tower!" },
+  "team.back.sub": { fr: "Te revoilà dans ton équipe !", en: "You're back in your team!" },
   "team.offline": {
     fr: "Impossible de rejoindre les autres joueurs pour l'instant (pas d'internet ?). Réessaie dans un moment.",
     en: "Can't reach the other players right now (no internet?). Try again in a moment.",
@@ -593,6 +594,7 @@ const STRINGS = {
   "fr.myCode": { fr: "Ton code ami : {code}. Donne-le à tes amis, ou tape le leur :", en: "Your friend code: {code}. Give it to your friends, or type theirs:" },
   "fr.codePlaceholder": { fr: "Code ami (8 caractères)", en: "Friend code (8 characters)" },
   "fr.send": { fr: "Envoyer la demande", en: "Send the request" },
+  "fr.failed": { fr: "Ça n'a pas marché. Vérifie ta connexion et réessaie.", en: "That didn't work. Check your connection and try again." },
   "fr.sent": { fr: "Demande envoyée à {name} !", en: "Request sent to {name}!" },
   "fr.notFound": { fr: "Aucun joueur avec ce code.", en: "No player with that code." },
   "fr.nearby": { fr: "Joue en ce moment près de toi", en: "Playing near you right now" },

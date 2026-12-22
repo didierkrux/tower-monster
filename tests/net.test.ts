@@ -76,3 +76,19 @@ test("any player state becomes a safe one", () => {
 });
 
 test("team codes are 8 easy characters", () => expect(newTeamCode()).toMatch(/^[A-HJ-NP-Z2-9]{8}$/));
+
+test("teammates who lost track of each other meet again at the first sign of life", async () => {
+  const a = new Net(), b = new Net();
+  a.id = "a";
+  b.id = "b";
+  const wire = (from: Net, to: Net) => ((from as unknown as { sendRaw: unknown }).sendRaw = (m: object) => to.receive(from.id, JSON.stringify(m)));
+  wire(a, b);
+  wire(b, a);
+  a.setTeam("ABCDEFGH");
+  b.setTeam("ABCDEFGH");
+  await vi.waitFor(() => expect(a.isMate("b") && b.isMate("a")).toBe(true));
+  for (const n of [a, b]) (n as unknown as { peers: Map<string, unknown> }).peers.clear(); // a phone slept for a while
+  expect(a.isMate("b")).toBe(false);
+  a.send({ t: "state", name: "Mimi", area: "village" });
+  await vi.waitFor(() => expect(a.isMate("b") && b.isMate("a")).toBe(true));
+});

@@ -118,6 +118,7 @@ export class Net {
     p.proof = text(m.proof, 40);
     p.tj = num(m.tj, 0, 1e14);
     if (m.who && !p.pk) p.pk = signerOf(m.who, from);
+    if (m.ask) void this.hello(from);
     await this.checkMate(from, p);
   }
 
@@ -129,12 +130,12 @@ export class Net {
     this.refreshMembers();
   }
 
-  /** Tell the others (or one of them) which team and account this is, with proof. */
-  private async hello(to?: string): Promise<void> {
+  /** Tell the others (or one of them) which team and account this is, with proof; `ask` them to say the same. */
+  private async hello(to?: string, ask = false): Promise<void> {
     if (!this.sendRaw || !this.id) return;
     const key = this.key;
     const msg: NetMsg = { t: "hello", tag: this.tag, proof: key ? await teamProof(key, this.id) : "", tj: this.teamJoined,
-      who: this.secret ? signPeer(this.secret, this.id) : null };
+      ask, who: this.secret ? signPeer(this.secret, this.id) : null };
     if (key === this.key) this.sendRaw(msg, to);
   }
 
@@ -182,6 +183,8 @@ export class Net {
   }
 
   private notePeer(id: string, m: NetMsg): void {
+    // Someone we'd lost track of (a phone waking up): meet again at once.
+    if (!this.peers.has(id)) void this.hello(id, true);
     const p = this.peer(id);
     p.name = text(m.name, 16) || "?";
     p.area = text(m.area, 40);
@@ -238,9 +241,9 @@ export class Net {
     return [...this.peers].filter(([, p]) => p.area === area).map(([id]) => id);
   }
 
-  setTeam(code: string): void {
+  setTeam(code: string, joined = Date.now()): void {
     this.team = code;
-    this.teamJoined = Date.now();
+    this.teamJoined = joined;
     this.key = null;
     this.tag = "";
     for (const p of this.peers.values()) p.mate = false;

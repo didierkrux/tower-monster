@@ -131,11 +131,13 @@ export class Ui {
   }
 
   /** Teammates and their health, under the coins. */
-  setTeamList(list: { name: string; hp: number; me: boolean }[]): void {
+  /** The team's code, and everyone's health once somebody else is there. */
+  setTeamList(list: { name: string; hp: number; me: boolean }[], code: string): void {
     const el = $("#team");
-    el.classList.toggle("hidden", list.length < 2);
+    el.classList.toggle("hidden", !code);
     document.body.classList.toggle("in-team", list.length >= 2);
-    el.innerHTML = list.map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
+    const alone = list.length < 2;
+    el.innerHTML = `<div class="code">👥 ${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
       <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div></div>`).join("");
   }
 
@@ -503,6 +505,9 @@ export class Ui {
     window.removeEventListener("keydown", this.breakKeys, true);
   }
 
+  /** Draw the open panel again with fresh content. False if it had to wait. */
+  redrawPanel: () => boolean = () => true;
+
   /** A shop. `render` is called again after every click, so cards show the new state. */
   panel(title: string, subtitle: string, render: () => Card[], onClose: () => void, coins: () => number): void {
     this.panelOpen = true;
@@ -551,6 +556,13 @@ export class Ui {
       onClose();
     };
     this.closeCurrentPanel = close;
+    this.redrawPanel = () => {
+      if (!this.panelOpen) return true;
+      // Not while something is being typed: drawing again would erase it.
+      if ([...el.querySelectorAll("input")].some((i) => i.value || i === document.activeElement)) return false;
+      draw();
+      return true;
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
         e.preventDefault();

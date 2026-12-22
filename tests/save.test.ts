@@ -5,7 +5,7 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, se
 vi.stubGlobal("document", { addEventListener() {}, visibilityState: "hidden" });
 vi.stubGlobal("window", { setTimeout: () => 1 });
 vi.mock("../src/game/cloud", () => ({ getCopy: async () => null, putCopy: async () => true }));
-const { createAccount, loadSave, mergeSaves, newSave, renameAccount, useAccount, writeSave } = await import("../src/game/save");
+const { createAccount, deleteAccount, loadSave, loadTeam, mergeSaves, newSave, renameAccount, saveTeam, useAccount, writeSave } = await import("../src/game/save");
 
 beforeEach(() => store.clear());
 
@@ -40,4 +40,21 @@ test("opening the game without playing doesn't make the save look newer", () => 
   store.set(key, "123");
   writeSave(loadSave());
   expect(store.get(key)).toBe("123");
+});
+
+test("each account keeps its own team, until it leaves", () => {
+  const a = createAccount("Mimi"), b = createAccount("Lou");
+  if (typeof a === "string" || typeof b === "string") throw new Error("account");
+  useAccount(a.id);
+  expect(loadTeam()).toBeNull();
+  saveTeam({ code: "K7MQ2XRA", joined: 123 });
+  useAccount(b.id);
+  expect(loadTeam()).toBeNull();
+  useAccount(a.id);
+  expect(loadTeam()).toEqual({ code: "K7MQ2XRA", joined: 123 });
+  saveTeam(null);
+  expect(loadTeam()).toBeNull();
+  saveTeam({ code: "K7MQ2XRA", joined: 123 });
+  deleteAccount(a.id);
+  expect(loadTeam(a.id)).toBeNull();
 });

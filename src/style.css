@@ -561,6 +561,7 @@ body.dying #slots, body.dying #mouse-hint, body.dying #prompt, body.dying .tb, b
 .tabs button { flex: none; padding: 9px 14px; font-size: 14px; background: rgb(255 255 255 / 0.07); }
 .tabs button.on { background: #7c4dff; }
 body.touch .tabs button { min-height: 42px; }
+body:not(.touch) .tabs { flex-wrap: wrap; } /* no swiping with a mouse */
 .card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; padding: 18px; background: rgb(124 77 255 / 0.2); border-color: #7c4dff; }
 .card.wide .thumb { flex: none; width: 150px; height: 130px; }
 .card.wide .thumb img { width: 126px; height: 126px; }

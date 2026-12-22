@@ -121,3 +121,13 @@ test("each level has its own dance to win, and everyone has the dances of the le
   expect(dancesAt(101)).toHaveLength(DANCE_LIST.length);
   for (const d of DANCE_LIST) expect(existsSync(`public/motions/${d.id}.json`)).toBe(true);
 });
+
+test("levels of every planet visited can be picked, but the first trip to one isn't skipped", async () => {
+  const { visitedPlanets } = await import("../src/game/catalog");
+  expect(visitedPlanets(30, {})).toEqual(["earth"]);
+  expect(visitedPlanets(51, {})).toEqual(["earth"]);
+  expect(visitedPlanets(51, { moon: true })).toEqual(["moon", "earth"]);
+  expect(visitedPlanets(59, {})).toEqual(["moon", "earth"]);
+  expect(visitedPlanets(101, { moon: true })).toEqual(["moon", "earth"]);
+  expect(visitedPlanets(130, {})).toEqual(["mars", "moon", "earth"]);
+});

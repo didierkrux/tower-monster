@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.46.1 · 🗺️ All your levels in one list
+
+_2026-12-22_
+
+- From Earth, the Moon or Mars, you can replay the levels of every planet you've been to
+- A "Go back to Earth" button in that list, as well as the blue portal outside
+
 ## 0.46.0 · 💃 A dance to win on every level
 
 _2026-12-22_

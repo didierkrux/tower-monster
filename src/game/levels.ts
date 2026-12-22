@@ -2,7 +2,7 @@
 import { levelOn, planetOf, type Planet } from "./catalog";
 import { t } from "./i18n";
 
-const PLANET_ICON: Record<Planet, string> = { earth: "🌍", moon: "🌙", mars: "🔴" };
+export const PLANET_ICON: Record<Planet, string> = { earth: "🌍", moon: "🌙", mars: "🔴" };
 
 /** "Moon · Level 12" */
 export const levelTitle = (floor: number): string => t("floor.title", { planet: t(`planet.${planetOf(floor)}`), l: levelOn(floor) });

@@ -1,10 +1,10 @@
-import { levelShort, levelTitle } from "./levels";
+import { levelShort, levelTitle, PLANET_ICON } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, danceFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -1779,20 +1779,29 @@ export class Game {
     this.input.reset();
     this.player.frozen = true;
     let pick = 0, fly: Planet | null = null;
-    // This planet's levels, and the way to the ones further on once theirs are reached.
-    const home = planetOf(n) === "earth" || (this.home === "mars" && n < MARS_FLOOR) ? "earth" : this.home, [first, last] = floorsOn(home);
-    const top = Math.min(n, last), count = top - first + 1;
-    const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && first < from).map(([to]) => ({
+    // The levels of every planet already visited, wherever the player is, and the way to the planets further on.
+    const open = visitedPlanets(n, { moon: this.save.moon || this.home === "moon", mars: this.save.mars || this.home === "mars" });
+    const here = floorsOn(this.home)[0];
+    const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && here < from).map(([to]) => ({
       title: to === "moon" ? `🌙 ${t("moon.go")}` : `🚀 ${t("mars.go")}`, desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
       badge: planetOf(this.save.floor) === to ? t("levels.next") : undefined,
-      actions: [{ label: t("moon.start"), primary: true, onClick: () => {
+      actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
         fly = to;
         this.ui.closePanel();
       } }],
     }));
+    if (this.home !== "earth") {
+      away.push({
+        title: `🌍 ${t("prompt.earth")}`, desc: t("earth.card"), icon: "#4aa8ff",
+        actions: [{ label: t("earth.go"), onClick: () => {
+          fly = "earth";
+          this.ui.closePanel();
+        } }],
+      });
+    }
     const team = this.teamCards((f) => {
       const to = planetOf(f);
-      if (to !== "earth" && to !== this.home && planetOf(n) !== "earth" && n >= floorsOn(to)[0]) fly = to;
+      if (n >= floorsOn(to)[0] && !open.includes(to)) fly = to; // the first trip isn't to be missed
       else pick = f;
       this.ui.closePanel();
     });
@@ -1814,17 +1823,22 @@ export class Game {
         } }],
       };
     };
-    // First page: what to do now. Then ten levels a page, the latest first.
+    // First page: what to do now. Then ten levels a page, the latest first, from one planet to the next.
     const tens = (f: number) => {
       const a = Math.floor((levelOn(f) - 1) / 10) * 10 + 1;
-      return t("levels.world", { a, b: a + 9 });
+      return t("levels.world", { icon: PLANET_ICON[planetOf(f)], a, b: a + 9 });
     };
-    const now = t("levels.now"), next = this.save.floor, onNow = next <= top && next >= first;
+    const now = t("levels.now"), next = this.save.floor, onNow = open.includes(planetOf(next));
+    const all = open.flatMap((p) => {
+      const [first, last] = floorsOn(p), top = Math.min(n, last);
+      return Array.from({ length: top - first + 1 }, (_, i) => top - i);
+    });
     this.ui.firstTab(t("levels.title"));
     this.ui.panel(t("levels.title"), t("levels.sub"), () => [
-      ...[...team, ...away].map((c): Card => ({ ...c, tab: now })),
+      ...team.map((c): Card => ({ ...c, tab: now })),
       ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
-      ...Array.from({ length: count }, (_, i): Card => ({ ...level(top - i), tab: tens(top - i) })),
+      ...away.map((c): Card => ({ ...c, tab: now })),
+      ...all.map((f): Card => ({ ...level(f), tab: tens(f) })),
     ], () => {
       this.player.frozen = false;
       this.mode = "play";

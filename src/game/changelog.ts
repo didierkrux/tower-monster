@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.46.1", date: "2026-12-22", emoji: "🗺️", title: { fr: "Tous tes niveaux dans une seule liste", en: "All your levels in one list" }, items: [
+    { fr: "Depuis la Terre, la Lune ou Mars, tu peux rejouer les niveaux de toutes les planètes où tu es déjà allé", en: "From Earth, the Moon or Mars, you can replay the levels of every planet you've been to" },
+    { fr: "Un bouton « Rentrer sur Terre » dans cette liste, en plus du portail bleu dehors", en: "A \"Go back to Earth\" button in that list, as well as the blue portal outside" },
+  ] },
   { version: "0.46.0", date: "2026-12-22", emoji: "💃", title: { fr: "Une danse à gagner à chaque niveau", en: "A dance to win on every level" }, items: [
     { fr: "41 nouvelles danses, 53 en tout : floss, dab, robot, moonwalk, breakdance, danse des canards…", en: "41 new dances, 53 in all: floss, dab, robot, moonwalk, breakdance, chicken dance…" },
     { fr: "Chaque niveau de la Terre a la sienne, et le choix du niveau te dit laquelle tu peux gagner", en: "Every level on Earth has its own, and the level list tells you which one you can win" },

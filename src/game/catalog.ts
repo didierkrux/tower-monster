@@ -349,6 +349,13 @@ export function startPlanet(unlocked: number, been: { moon?: boolean; mars?: boo
   if (unlocked > MARS_FLOOR || (unlocked === MARS_FLOOR && been.mars)) return "mars";
   return unlocked > MOON_FLOOR || (unlocked === MOON_FLOOR && been.moon) ? "moon" : "earth";
 }
+/** The planets whose levels can be picked, the furthest first: reached, and the trip there already made. */
+export function visitedPlanets(unlocked: number, been: { moon?: boolean; mars?: boolean }): Planet[] {
+  return (["mars", "moon", "earth"] as const).filter((p) => {
+    const first = floorsOn(p)[0];
+    return p === "earth" || unlocked > first || (unlocked === first && !!been[p]);
+  });
+}
 /** The levels of a planet's Tower, from its first to its last (Mars never ends). */
 export function floorsOn(planet: Planet): [number, number] {
   return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - 1] : [1, MOON_FLOOR - 1];

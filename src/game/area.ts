@@ -21,6 +21,8 @@ export interface Training {
   /** a shot moved from a to b this frame */
   shot(a: Vector3, b: Vector3): boolean;
   swing(from: Vector3, fwd: Vector3, range: number, arc: number, damage: number): boolean;
+  /** something to strike within reach? */
+  near(from: Vector3, range: number): boolean;
 }
 
 /** A place the player can be: the village, the tower's hall, or a tower floor. */

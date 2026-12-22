@@ -235,6 +235,7 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
       }
       return false;
     },
+    near: (from, range) => dummies.some((d) => Math.hypot(d.at.x - from.x, d.at.z - from.z) - DUMMY_R < range + 0.6),
     // A sword swing: hit every dummy in reach and in front.
     swing(from, fwd, range, arc, damage) {
       let hit = false;

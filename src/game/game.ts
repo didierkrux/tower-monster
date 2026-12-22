@@ -1160,15 +1160,21 @@ export class Game {
   private tryAttack(): void {
     const w = this.weaponInHand();
     const target = this.nearestMonster(w.range + 1.5);
-    if (this.player.attack(w.cooldown, w.ranged ? "shoot" : "swing") && target) this.player.face(target.position);
+    // A spear stabs what is close, and flies when nothing is.
+    if (w.style === "spear" && !target && !this.area?.training?.near(this.player.position, w.range)) return this.throwSpear();
+    if (!this.player.attack(w.cooldown, w.ranged ? "shoot" : "swing")) return;
+    if (target) this.player.face(target.position);
+    else if (w.ranged) this.player.yaw = this.camYaw + Math.PI; // no monster to aim at: where the camera looks
   }
 
-  /** H: throw the spear far. A new one is in the hand a moment later. */
+  /** H, or an attack with nothing close: throw the spear far. A new one is in the hand a moment later. */
   private throwSpear(): void {
     const w = this.weaponInHand();
     if (w.style !== "spear") return;
     const target = this.nearestMonster(16);
-    if (this.player.attack(w.cooldown, "throw") && target) this.player.face(target.position);
+    if (!this.player.attack(w.cooldown, "throw")) return;
+    if (target) this.player.face(target.position);
+    else this.player.yaw = this.camYaw + Math.PI;
   }
 
   private swingHits(): void {

@@ -46,7 +46,7 @@ export class TouchControls {
       id = e.pointerId;
       b.setPointerCapture(e.pointerId);
       b.classList.add("on");
-      if (hold) this.input.press(code);
+      if (hold) this.input.press(code, e.timeStamp);
       else this.input.tap(code);
     });
     const up = (e: PointerEvent) => {

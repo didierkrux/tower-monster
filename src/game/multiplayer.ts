@@ -188,7 +188,7 @@ export class Multiplayer {
       this.sendIn = 0.1;
       const s: PlayerState = {
         area: this.areaKey(), x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2),
-        yaw: +p.yaw.toFixed(2), m: p.motion, atk: p.attackCount, st: p.style, cast: p.castCount, cr: p.crouching,
+        yaw: +p.yaw.toFixed(2), m: p.motion, atk: p.attackCount, st: p.style, cast: p.castCount, cr: p.ducking, ro: p.rollCount,
         name: g.playerName, skin: g.save.skin, w: p.weaponId, g: p.gear, hp: Math.round(p.hp), mhp: g.maxHp,
         since: this.since, tf: g.teamTarget,
       };

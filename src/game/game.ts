@@ -1297,7 +1297,7 @@ export class Game {
     const p = this.player;
     if (p.dead || this.area?.kind !== "floor") return;
     if (!shot && p.dodging) return this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
-    if (shot && p.crouching) return;
+    if (shot && p.ducking) return;
     p.hurt(this.armored(dmg), from);
   }
 
@@ -1654,8 +1654,13 @@ export class Game {
       if (!done && !p.fromPlayer && !p.visual && this.player && !this.player.dead) {
         const pp = this.player.position;
         // Ducking lets chest-high shots fly over; a jump lets them pass under.
-        const dodged = (this.player.crouching && pos.y > 0.8) || pos.y < pp.y + 0.2;
-        if (!dodged && Math.hypot(pos.x - pp.x, pos.z - pp.z) < 0.6) {
+        const near = Math.hypot(pos.x - pp.x, pos.z - pp.z) < 0.6;
+        const dodged = this.player.rolling || (this.player.crouching && pos.y > 0.8) || pos.y < pp.y + 0.2;
+        if (near && this.player.rolling && !p.mesh.userData.dodged) {
+          p.mesh.userData.dodged = true; // say it once a shot
+          this.effects.text(pp.clone().setY(pp.y + 2.2), t("fx.dodge"), "heal");
+        }
+        if (!dodged && near) {
           this.player.hurt(this.armored(p.damage), pos);
           done = true;
         }
@@ -2247,6 +2252,8 @@ export class Game {
       if (playing && !p.falling && !p.dead) {
         if (input.isDown("KeyJ") || input.isMouseDown(0)) this.tryAttack();
         if (input.wasPressed("KeyK") || input.wasPressed("KeyF") || input.wasClicked(2)) this.trySpell();
+        // Crouch twice in a row: a roll.
+        if ((input.wasDoublePressed("KeyC") || input.wasDoublePressed("ControlLeft")) && this.player.roll()) audio.play("jump2");
         if (input.wasPressed("Space") && this.player.jump()) audio.play(this.player.inAir && this.player.flipping ? "jump2" : "jump");
         const shift = input.isDown("ShiftLeft") || input.isDown("ShiftRight");
         for (let i = 0; i < SPELL_KEYS; i++) {
@@ -2461,7 +2468,7 @@ export class Game {
     if (this.inFirst) {
       // In the Meebit's head, looking where it faces. Zoom narrows the field of view.
       const fwd = p.forward();
-      const eye = p.position.clone().addScaledVector(fwd, 0.1).setY(p.position.y + p.meebit.height * 0.86 - (p.crouching ? 0.3 : 0) + this.hand.bob);
+      const eye = p.position.clone().addScaledVector(fwd, 0.1).setY(p.position.y + p.meebit.height * 0.86 - (p.ducking ? (p.rolling ? 0.7 : 0.3) : 0) + this.hand.bob);
       cam.position.copy(eye);
       const c = Math.cos(this.fpsPitch);
       cam.lookAt(eye.clone().add(new Vector3(fwd.x * c, Math.sin(this.fpsPitch), fwd.z * c)));

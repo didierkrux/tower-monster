@@ -3,7 +3,7 @@ import { Meebit, MotionName } from "../meebits";
 import { WEAPONS } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { attachGear } from "./gear";
-import { LEFT_ARM, RIGHT_ARM, smooth, swingArm } from "./player";
+import { LEFT_ARM, RIGHT_ARM, ROLL_TIME, smooth, rollOver, swingArm, tuck } from "./player";
 import { buildWeapon } from "./weapons";
 
 /** What each player sends about themselves, about ten times a second. */
@@ -19,7 +19,10 @@ export interface PlayerState {
   atk: number;
   st: "swing" | "shoot";
   cast: number;
+  /** crouching or rolling: shots fly over */
   cr: boolean;
+  /** counts rolls (missing from older versions) */
+  ro?: number;
   name: string;
   skin: number;
   w: string;
@@ -45,6 +48,8 @@ export class RemotePlayer {
   private motion: MotionName | null = null;
   private weaponKey = "";
   private gearKey = "";
+  private rolls = 0;
+  private rollT = -1;
   private parts: Object3D[] = [];
   private atk = -1;
   private cast = -1;
@@ -65,6 +70,8 @@ export class RemotePlayer {
       if (s.atk > this.atk && this.atk >= 0) this.atkT = 0;
       if (s.cast > this.cast && this.cast >= 0) this.castT = 0;
     }
+    if (!first && (s.ro ?? 0) > this.rolls) this.rollT = 0;
+    this.rolls = s.ro ?? 0;
     this.atk = s.atk;
     this.cast = s.cast;
     this.state = s;
@@ -82,6 +89,7 @@ export class RemotePlayer {
       this.weaponKey = this.gearKey = "";
       this.parts = [];
       m.animator.overlay = (f) => {
+        if (this.rollT >= 0) tuck(f, this.rollT);
         if (this.atkT >= 0) {
           const p = this.atkT / 0.45;
           if (this.state?.st === "shoot") {
@@ -128,7 +136,9 @@ export class RemotePlayer {
     this.pos.lerp(new Vector3(s.x, s.y, s.z), k);
     this.yaw += (MathUtils.euclideanModulo(s.yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI) * k;
     m.object.position.copy(this.pos);
-    m.object.rotation.y = this.yaw;
+    m.object.rotation.set(0, this.yaw, 0);
+    if (this.rollT >= 0 && (this.rollT += dt) >= ROLL_TIME) this.rollT = -1;
+    if (this.rollT >= 0) rollOver(m.object, this.yaw, this.rollT, m.height);
     if (s.m && s.m !== this.motion) {
       this.motion = s.m;
       void m.play(s.m, { fade: 0.2 });

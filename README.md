@@ -74,7 +74,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | | |
 |---|---|
 | WASD / ZQSD, arrows | move (Shift: walk) |
-| Space / C | jump (twice: double jump with a flip) / crouch (dodges spells). A jump dodges a blow if you were on the ground for a moment before it |
+| Space / C | jump (twice: double jump with a flip) / crouch (dodges spells; twice: a roll, spells miss all the way). A jump dodges a blow if you were on the ground for a moment before it |
 | J or left click | attack (with a bow: shoot) |
 | H | throw the spear, far (with a spear in hand) |
 | K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |

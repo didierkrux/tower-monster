@@ -40,6 +40,19 @@ function bendLeg(frame: Frame, chain: number[], hip: number, knee: number, footF
   });
 }
 
+/** Curl up into a ball `t` seconds into a roll: back round, head in, knees and arms to the chest. */
+export function tuck(f: Frame, t: number): void {
+  const w = smooth(Math.max(0, Math.min(1, t / 0.1, (ROLL_TIME - t) / 0.12)));
+  bendLeg(f, LEFT_LEG, -2.0, 2.8, true, w);
+  bendLeg(f, RIGHT_LEG, -2.0, 2.8, true, w);
+  swingArm(f, LEFT_ARM, -1.0, w);
+  swingArm(f, RIGHT_ARM, -1.0, w);
+  for (let i = 1; i <= 8; i++) {
+    _q.setFromAxisAngle(X_AXIS, i * 0.14 * w);
+    f.rot[i].premultiply(_q);
+  }
+}
+
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 const GRAVITY = 22;
 const JUMP_SPEED = 7.5;
@@ -52,6 +65,27 @@ export interface PlayerHooks {
   onCast(): void;
   onLand(): void;
   onJumpLand?(): void;
+}
+
+/** Seconds a roll takes, metres it covers, and seconds before the next one. */
+export const ROLL_TIME = 0.55;
+const ROLL_DISTANCE = 3.8, ROLL_REST = 0.35;
+
+/** Turn a standing Meebit head over heels, about a point `c` metres up rather than its feet. */
+export function tumble(o: Object3D, yaw: number, angle: number, c: number): void {
+  const back = -c * Math.sin(angle);
+  o.rotation.order = "YXZ"; // turn to face first, then tip about the Meebit's own side axis
+  o.rotation.x += angle;
+  o.position.x += Math.sin(yaw) * back;
+  o.position.z += Math.cos(yaw) * back;
+  o.position.y += c * (1 - Math.cos(angle));
+}
+
+/** Where a Meebit `t` seconds into a roll is: head over heels, staying close to the ground. */
+export function rollOver(o: Object3D, yaw: number, t: number, height: number): void {
+  const angle = smooth(Math.min(1, t / ROLL_TIME)) * Math.PI * 2;
+  tumble(o, yaw, angle, height * 0.4);
+  o.position.y -= height * 0.2 * Math.max(0, -Math.sin(angle));
 }
 
 /** The Meebit the player controls. Game rules (damage, mana costs) live in Game. */
@@ -102,6 +136,12 @@ export class Player {
   /** seconds into the double jump's flip, or -1 */
   private flipT = -1;
   crouching = false;
+  /** seconds into a roll, or -1; negative rest time before the next one */
+  private rollT = -1;
+  private rollRest = 0;
+  private rollDir: { x: number; z: number } | null = null;
+  /** counts rolls, so other players' screens can show them */
+  rollCount = 0;
   /** walking or running by the player's own will (not pushed): doors and portals need this */
   walking = false;
   /** 0..1, eased, so crouching and jumping blend in and out */
@@ -120,6 +160,14 @@ export class Player {
   }
   get casting(): boolean {
     return this.castT >= 0;
+  }
+  /** Head over heels: monsters' shots miss. */
+  get rolling(): boolean {
+    return this.rollT >= 0;
+  }
+  /** Low enough for a shot to fly over. */
+  get ducking(): boolean {
+    return this.crouching || this.rolling;
   }
   get invulnerable(): boolean {
     return this.invulnFor > 0;
@@ -245,11 +293,11 @@ export class Player {
     this.position.copy(at);
     this.yaw = yaw;
     this.knock.set(0, 0, 0);
-    this.attackT = this.castT = -1;
+    this.attackT = this.castT = this.rollT = -1;
   }
 
   attack(duration: number, style: "swing" | "shoot" | "throw" = "swing"): boolean {
-    if (this.awayT > 0 || this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+    if (this.rolling || this.awayT > 0 || this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.attackStyle = style;
     this.attackCount++;
     this.attackT = 0;
@@ -259,7 +307,7 @@ export class Player {
   }
 
   startCast(): boolean {
-    if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+    if (this.rolling || this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.castT = 0;
     this.castCount++;
     this.cast = false;
@@ -268,7 +316,7 @@ export class Player {
 
   /** Jump; pressed again in the air, a second jump with a front flip (once per jump). */
   jump(): boolean {
-    if (this.falling || this.frozen || this.dead) return false;
+    if (this.falling || this.frozen || this.dead || this.rolling) return false;
     if (this.airborne) {
       if (this.doubleJumped) return false;
       this.doubleJumped = true;
@@ -282,6 +330,16 @@ export class Player {
     this.doubleJumped = false;
     this.jumpVy = JUMP_SPEED;
     this.crouching = false;
+    return true;
+  }
+
+  /** Roll the way the player is going (or facing). Breaks off a blow under way. */
+  roll(): boolean {
+    if (this.falling || this.frozen || this.dead || this.airborne || this.rolling || this.rollRest > 0) return false;
+    this.rollT = 0;
+    this.rollDir = null;
+    this.rollCount++;
+    this.attackT = this.castT = -1;
     return true;
   }
 
@@ -342,6 +400,24 @@ export class Player {
         const c = Math.cos(camYaw), sn = Math.sin(camYaw);
         [x, z] = [x * c + z * sn, -x * sn + z * c];
       }
+      this.rollRest = Math.max(0, this.rollRest - dt);
+      if (this.rolling) {
+        // The way is chosen as the roll starts.
+        if (!this.rollDir) {
+          const len = Math.hypot(x, z);
+          this.rollDir = len > 0.1 ? { x: x / len, z: z / len } : { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
+          if (lockYaw === undefined) this.yaw = Math.atan2(this.rollDir.x, this.rollDir.z);
+        }
+        const step = (ROLL_DISTANCE / ROLL_TIME) * Math.min(dt, ROLL_TIME - this.rollT);
+        this.position.x += this.rollDir.x * step;
+        this.position.z += this.rollDir.z * step;
+        x = z = 0;
+        this.rollT += dt;
+        if (this.rollT >= ROLL_TIME || this.dead) {
+          this.rollT = -1;
+          this.rollRest = ROLL_REST;
+        }
+      }
       const moving = Math.abs(x) > 1e-3 || Math.abs(z) > 1e-3;
       this.walking = moving;
       this.crouching = !this.frozen && !this.airborne && (input.isDown("KeyC") || input.isDown("ControlLeft"));
@@ -398,7 +474,7 @@ export class Player {
       if (this.castT >= this.castDur) this.castT = -1;
     }
 
-    this.crouchW += ((this.crouching || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : 12));
+    this.crouchW += ((this.ducking || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : this.rolling ? 25 : 12));
     this.deadT = this.dead ? this.deadT + dt : 0;
     if (!this.airborne) this.groundFor += dt;
     this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
@@ -415,17 +491,11 @@ export class Player {
       flip = smooth(k) * Math.PI * 2;
       if (k >= 1 || !this.airborne) this.flipT = -1;
     }
-    m.object.rotation.order = "YXZ"; // turn to face first, then tip/flip about the Meebit's own side axis
-    m.object.rotation.x = -fall * Math.PI * 0.5 + flip;
-    if (flip) {
-      // Flip around the waist rather than the feet.
-      const c = m.height * 0.5;
-      const back = -c * Math.sin(flip);
-      m.object.position.x += Math.sin(this.yaw) * back;
-      m.object.position.z += Math.cos(this.yaw) * back;
-      m.object.position.y += c * (1 - Math.cos(flip));
-    }
-    m.object.position.y = this.position.y + fall * 0.12;
+    m.object.rotation.order = "YXZ"; // turn to face first, then tip about the Meebit's own side axis
+    m.object.rotation.x = -fall * Math.PI * 0.5;
+    m.object.position.y += fall * 0.12;
+    if (flip) tumble(m.object, this.yaw, flip, m.height * 0.5);
+    if (this.rolling) rollOver(m.object, this.yaw, this.rollT, m.height);
     m.update(dt);
   }
 
@@ -484,6 +554,7 @@ export class Player {
       bendLeg(f, RIGHT_LEG, -1.25, 1.65, false, w);
       f.pelvis.y -= 0.3 * (this.meebit.height / 1.7) * w;
     }
+    if (this.rolling) tuck(f, this.rollT);
     if (this.airW > 0.01) {
       bendLeg(f, LEFT_LEG, -1.0, 1.5, true, this.airW);
       bendLeg(f, RIGHT_LEG, -0.6, 1.2, true, this.airW);

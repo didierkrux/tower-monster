@@ -1,3 +1,6 @@
+/** Two presses closer than this are a double press. */
+const DOUBLE_PRESS_MS = 350;
+
 /**
  * Keyboard state by physical key (KeyboardEvent.code), so WASD on QWERTY
  * is the same keys as ZQSD on AZERTY.
@@ -5,6 +8,9 @@
 export class Input {
   private down = new Set<string>();
   private pressed = new Set<string>();
+  /** when each key was last pressed, and the keys just pressed twice in a row */
+  private pressedAt = new Map<string, number>();
+  private doubled = new Set<string>();
 
   private mouse = new Set<number>();
   private clicked = new Set<number>();
@@ -38,6 +44,7 @@ export class Input {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       if (!this.down.has(e.code)) {
         this.pressed.add(e.code);
+        this.countPress(e.code, e.timeStamp);
         // The letter too, for keys named after it that move between keyboards (M: AZERTY has it elsewhere).
         if (e.key?.length === 1) this.pressed.add(`char:${e.key.toLowerCase()}`);
       }
@@ -59,6 +66,17 @@ export class Input {
     return this.pressed.has(code);
   }
 
+  /** True once when a key is pressed twice quickly (timed by the presses, so slow frames don't matter). */
+  wasDoublePressed(code: string): boolean {
+    return this.doubled.has(code);
+  }
+
+  private countPress(code: string, at: number): void {
+    const twice = at - (this.pressedAt.get(code) ?? -Infinity) < DOUBLE_PRESS_MS;
+    if (twice) this.doubled.add(code);
+    this.pressedAt.set(code, twice ? -Infinity : at);
+  }
+
   // ---- Virtual input, for the touch controls ---------------------------
 
   private stick = { x: 0, z: 0 };
@@ -70,8 +88,11 @@ export class Input {
   }
 
   /** Hold a key down, as if pressed on a keyboard. */
-  press(code: string): void {
-    if (!this.down.has(code)) this.pressed.add(code);
+  press(code: string, at = performance.now()): void {
+    if (!this.down.has(code)) {
+      this.pressed.add(code);
+      this.countPress(code, at);
+    }
     this.down.add(code);
   }
 
@@ -131,6 +152,7 @@ export class Input {
   /** Call at the end of each frame. */
   endFrame(): void {
     this.pressed.clear();
+    this.doubled.clear();
     this.clicked.clear();
   }
 

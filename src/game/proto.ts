@@ -27,7 +27,7 @@ export function cleanState(m: Raw): PlayerState {
     area: text(m.area, 40),
     x: num(m.x, -100, 100), y: num(m.y, 0, 100), z: num(m.z, -100, 100), yaw: num(m.yaw, -1e4, 1e4),
     m: MOTIONS.has(m.m as string) ? (m.m as MotionName) : null,
-    atk: num(m.atk, 0, 1e9), st: m.st === "shoot" ? "shoot" : "swing", cast: num(m.cast, 0, 1e9), cr: m.cr === true,
+    atk: num(m.atk, 0, 1e9), st: m.st === "shoot" ? "shoot" : "swing", cast: num(m.cast, 0, 1e9), cr: m.cr === true, ro: num(m.ro, 0, 1e9),
     name: text(m.name, 16) || "?",
     skin: Math.round(num(m.skin, 1, 20000, 2000)),
     w: WEAPON_IDS.has(m.w as string) ? (m.w as string) : WEAPONS[0].id,

@@ -45,6 +45,8 @@ export interface SaveData {
   floor: number;
   bestFloor: number;
   seenWelcome: boolean;
+  /** the first-steps advice already given */
+  tips?: string[];
   /** has been to the moon */
   moon?: boolean;
   /** has been to Mars */
@@ -343,6 +345,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     // the age and code typed in last, whichever game is newer
     ...(newer.guard || older.guard ? { guard: (older.guard?.at ?? 0) > (newer.guard?.at ?? 0) ? older.guard : newer.guard } : {}),
     ...(newer.play || older.play ? { play: mergeSessions(newer.play, older.play) } : {}),
+    ...(newer.tips || older.tips ? { tips: union(newer.tips, older.tips) } : {}),
     seenWelcome: !!(newer.seenWelcome || older.seenWelcome),
     ...(newer.moon || older.moon ? { moon: true } : {}),
     ...(newer.mars || older.mars ? { mars: true } : {}),

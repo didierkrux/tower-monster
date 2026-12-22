@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.49.0", date: "2026-12-22", emoji: "🧭", title: { fr: "Tu sais toujours où aller", en: "You always know where to go" }, items: [
+    { fr: "Une flèche verte guide les nouveaux joueurs vers la Tour, puis vers l'armurerie après la première victoire", en: "A green arrow leads new players to the Tower, then to the armory after the first win" },
+    { fr: "Des petits conseils au bon moment, au lieu d'un long texte au début", en: "Short tips at the right moment, instead of a long text at the start" },
+    { fr: "Niveau réussi : une carte montre tes pièces et tes danses, avec un bouton « Niveau suivant »", en: "Level cleared: one card shows your coins and dances, with a \"Next level\" button" },
+    { fr: "Après une défaite : quel monstre t'a eu, comment le battre, et un bouton pour aller aux boutiques", en: "After a defeat: which monster got you, how to beat it, and a button to go to the shops" },
+    { fr: "Sur téléphone, le jeu parle des boutons à toucher, plus des touches du clavier", en: "On phones, the game talks about the buttons to tap, not keyboard keys" },
+  ] },
   { version: "0.48.0", date: "2026-12-22", emoji: "👹", title: { fr: "Des gardiens avec leurs propres attaques", en: "Guardians with their own attacks" }, items: [
     { fr: "Le saut qui fait trembler le sol, la charge et la rafale : une forme rouge par terre te prévient, à toi d'esquiver", en: "The ground slam, the charge and the barrage: a red shape on the ground warns you, so dodge!" },
     { fr: "La difficulté monte plus doucement d'un niveau à l'autre", en: "The difficulty climbs more gently from level to level" },

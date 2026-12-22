@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.49.0 · 🧭 You always know where to go
+
+_2026-12-22_
+
+- A green arrow leads new players to the Tower, then to the armory after the first win
+- Short tips at the right moment, instead of a long text at the start
+- Level cleared: one card shows your coins and dances, with a "Next level" button
+- After a defeat: which monster got you, how to beat it, and a button to go to the shops
+- On phones, the game talks about the buttons to tap, not keyboard keys
+
 ## 0.48.0 · 👹 Guardians with their own attacks
 
 _2026-12-22_

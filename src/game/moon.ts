@@ -251,7 +251,7 @@ export function buildMoon(actions: MoonActions, launch = false): Area {
     gravity: 0.35,
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
-      ...MOON_SHOPS.map((s) => at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind))),
+      ...MOON_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
       { x: boarding.x, z: boarding.z, r: 1.9, get label() { return t("mars.go"); }, action: actions.toMars, enabled: actions.canGoToMars },
     ],

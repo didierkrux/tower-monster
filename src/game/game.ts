@@ -96,6 +96,8 @@ interface Projectile {
   color: number;
   life: number;
   hit: Set<Monster>;
+  /** the monster that shot it */
+  by?: Monster | null;
   /** a teammate's monster's shot, shown here but harmless */
   visual?: boolean;
   /** share of the damage that heals the player (Life drain) */
@@ -1196,6 +1198,9 @@ export class Game {
     this.mp?.arrived();
     this.area?.dispose();
     this.area = area;
+    this.ui.reward(null);
+    this.ui.hideTip(); // it was about the place we left
+    if (area.kind === "shop") this.shopTrip = false;
     this.stage.scene.add(area.group);
     this.stage.setSky(area.sky, area.fog[0], area.fog[1]);
     if (this.player) {
@@ -1241,13 +1246,10 @@ export class Game {
     return buildVillage({
       openShop: (kind) => this.enterShop(kind),
       enterTraining: (kind) => this.go(() => this.makeTraining(kind)),
-      enterTower: () => this.go(() => this.makeLobby(), () => {
-        if (!this.save.seenWelcome) {
-          this.save.seenWelcome = true;
-          writeSave(this.save);
-          void this.welcome();
-        }
-      }),
+      enterTower: () => {
+        this.save.seenWelcome = true;
+        this.go(() => this.makeLobby());
+      },
     });
   }
 
@@ -1482,6 +1484,20 @@ export class Game {
     return levelTitle(floor);
   }
 
+  private climbOn(): void {
+    if (this.mode !== "play" || this.area?.kind !== "floor" || !this.cleared) return;
+    const next = this.nextFloor();
+    if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last level is beaten
+    this.go(() => this.makeFloor(next), () => this.announceFloor());
+  }
+
+  /** Out to the shops of this planet, with an arrow to the armory. */
+  private toShops(): void {
+    if (this.mode !== "play") return;
+    this.shopTrip = true;
+    this.goOut();
+  }
+
   private makeFloor(level: number): Area {
     const floor = floorId(level);
     this.floor = floor;
@@ -1491,11 +1507,7 @@ export class Game {
     const theme = themeOf(floor);
     const area = buildFloor(theme, () => this.floorTitle(floor), {
       // Up from here: the next level after this one (even when replaying an old level), the same for the whole team.
-      climb: () => {
-        const next = this.nextFloor();
-        if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last level is beaten
-        this.go(() => this.makeFloor(next), () => this.announceFloor());
-      },
+      climb: () => this.climbOn(),
       leave: () => this.goOut(),
       hall: () => this.go(() => this.makeLobby()),
       nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
@@ -1554,6 +1566,44 @@ export class Game {
       this.mode = "play";
       this.input.reset();
     }, () => this.save.coins);
+  }
+
+  /** sent to the shops after a defeat or a win: show the way */
+  private shopTrip = false;
+
+  /** Where a new player should go next, if anywhere: shown under the place's name, with an arrow. */
+  private goal(): Interactable | null {
+    const area = this.area!, find = (g: string) => area.interactables.find((i) => i.goal === g) ?? null;
+    if (area.kind === "floor" || area.kind === "shop" || area.kind === "training") return null;
+    if (this.shopTrip) return find("armory");
+    const up = this.unlockedFloors(), s = this.save;
+    if (up === 1) return find("tower") ?? find("portal");
+    const bare = Object.keys(s.weapons).length === 1 && s.weapons["wood-sword"] === 1;
+    return bare && s.coins >= 80 ? find("armory") : null;
+  }
+
+  /** The first steps: a short piece of advice when it's useful, once each. */
+  private coach(): void {
+    const s = this.save, p = this.player;
+    if (this.unlockedFloors() > 2 * LEVEL_STEP + 1) return;
+    const tell = (id: "move" | "attack" | "spell" | "dodge" | "duck" | "potion") => {
+      if (s.tips?.includes(id)) return false;
+      (s.tips ??= []).push(id);
+      writeSave(s);
+      this.ui.tip(t(`tip.${id}`));
+      return true;
+    };
+    // The potion can't wait for the tip on screen to go away.
+    const fighting = this.area!.kind === "floor" && !this.cleared;
+    if (fighting && p.hp < this.maxHp * 0.6 && s.potions.hp && tell("potion")) return;
+    if (this.ui.tipShown || document.body.classList.contains("toasting")) return;
+    if (this.area!.kind === "village") return void tell("move");
+    if (!fighting) return;
+    const near = this.monsters.filter((m) => m.alive && m.position.distanceTo(p.position) < 7);
+    if (near.length && tell("attack")) return;
+    if (near.some((m) => m.stats.ranged) && tell("duck")) return;
+    if (this.fought && near.some((m) => m.winding && !m.stats.ranged) && tell("dodge")) return;
+    if (this.fought && p.mana >= 12) tell("spell");
   }
 
   private async welcome(): Promise<void> {
@@ -1896,20 +1946,19 @@ export class Game {
     if (fresh) {
       this.save.dances.push(...won.map((d) => d.id));
       writeSave(this.save);
-      setTimeout(() => this.ui.toast(t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => `${d.emoji} ${tr(d.name)}`).join(" + ") }), t("dance.unlocked.sub"), 3.5), 3200);
     }
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
-    if (floor > was) {
-      this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.helped", { n: bonus, floor: this.floorTitle(was) }), 4);
-    } else if (planetOf(floor + LEVEL_STEP) !== planetOf(floor)) {
-      this.ui.toast(t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }), t("toast.cleared.sub", { n: bonus }), 4);
-    } else if (hasGuardian(floor)) {
-      this.ui.toast(t("toast.guardianDone"), t("toast.cleared.sub", { n: bonus }), 4);
-    } else {
-      this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
-    }
+    const next = this.nextFloor(), toMars = floor === MARS_FLOOR - LEVEL_STEP && (isNew || next === MARS_FLOOR);
+    this.ui.reward({
+      title: planetOf(floor + LEVEL_STEP) !== planetOf(floor) ? t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }) : hasGuardian(floor) ? t("toast.guardianDone") : t("toast.cleared", { l: levelOn(floor) }),
+      lines: [t("fx.coins", { n: bonus }), ...(won.length ? [t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => `${d.emoji} ${tr(d.name)}`).join(" + ") })] : []),
+        ...(floor > was ? [t("toast.helped", { floor: this.floorTitle(was) })] : [])],
+      next: toMars ? undefined : next === MOON_FLOOR && floor < MOON_FLOOR ? t("win.moon") : next === MARS_FLOOR && floor < MARS_FLOOR ? t("win.mars") : next === floor + LEVEL_STEP ? t("win.next") : t("win.go", { floor: this.floorTitle(next) }),
+      shops: toMars ? undefined : t("dead.shops"),
+      onNext: () => this.climbOn(), onShops: () => this.toShops(),
+    });
     // The moon's last guardian: after the dance, off to Mars, without looking for the portal.
-    if (floor === MARS_FLOOR - LEVEL_STEP && (isNew || this.nextFloor() === MARS_FLOOR)) this.leaveForMars(5500);
+    if (toMars) this.leaveForMars(5500);
   }
 
   private leaveForMars(ms: number): void {
@@ -2133,6 +2182,7 @@ export class Game {
           this.effects.text(pp.clone().setY(pp.y + 2.2), t("fx.dodge"), "heal");
         }
         if (!dodged && near) {
+          this.foe = p.by ?? null;
           this.player.hurt(this.armored(p.damage), pos);
           done = true;
         }
@@ -2146,6 +2196,8 @@ export class Game {
   }
 
   /** Damage after the armour the player wears, and the magic shield if it's up. */
+  /** the monster that hit this player last */
+  private foe: Monster | null = null;
   /** times lost in a row on the level `lostOn` */
   private losses = 0;
   private lostOn = 0;
@@ -2291,14 +2343,17 @@ export class Game {
     const floor = this.floor;
     this.losses = this.lostOn === floor ? this.losses + 1 : 1;
     this.lostOn = floor;
-    const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")], undefined, "", { careful: true, choose: true });
+    const foe = this.foe && { name: this.foe.name, advice: this.foe.boss ? guardianMoves(floor).map((m) => t(`boss.${m}`)).join(" ") : tr(this.foe.stats.desc) };
+    this.foe = null;
+    const choice = await this.ui.dialog(t("dead.title"), [foe ? t("dead.by", { name: foe.name }) : t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.shops")], undefined,
+      foe ? `<p class="advice">💡 ${foe.advice}</p>` : "", { careful: true, choose: true });
     this.endDying();
     this.player.revive();
     this.player.hp = this.maxHp;
     this.player.mana = this.player.maxMana;
     this.mode = "play";
     if (choice === 0) this.go(() => this.makeFloor(floor), () => this.announceFloor());
-    else this.go(() => this.makeLobby());
+    else this.toShops();
   }
 
 
@@ -2901,26 +2956,37 @@ export class Game {
       if (playing && input.wasPressed("char:m")) document.getElementById("btn-menu")?.click();
       document.body.classList.toggle("playing", playing && !p.dead);
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
+      else if (playing && this.cleared && area.kind === "floor" && !p.dead && input.wasPressed("KeyE")) this.climbOn();
+      if (playing && !p.dead && !p.falling) this.coach();
 
       // Monsters.
       const targets = this.mp.targets(!p.dead && this.mode === "play" && !this.timeUp, p.position);
+      let acting: Monster | null = null;
       const ctx = {
         targets, playerAlive: targets.length > 0,
         others: this.monsters, colliders: area.colliders, bound: area.bound,
         hitPlayer: (dmg: number, from: Vector3, target: string) => {
           if (target !== targets[0]?.id || p.dead) return this.mp.sendHurt(target, dmg, from, "melee");
           if (p.dodging) this.effects.text(p.position.clone().setY(p.position.y + 2.2), t("fx.dodge"), "heal");
-          else p.hurt(this.armored(dmg), from);
+          else {
+            this.foe = acting;
+            p.hurt(this.armored(dmg), from);
+          }
         },
-        shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) =>
-          this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color),
+        shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) => {
+          this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color);
+          this.projectiles[this.projectiles.length - 1].by = acting;
+        },
         boom: (at: Vector3, radius: number, color: number) => {
           this.effects.ring(at, color, radius);
           this.effects.burst(at.clone().setY(0.2), 0x9a8a78, 16, 5, 0.16);
           audio.play("boom");
         },
       };
-      for (const m of this.monsters) m.update(dt, ctx, this.stage.camera);
+      for (const m of this.monsters) {
+        acting = m;
+        m.update(dt, ctx, this.stage.camera);
+      }
       if (this.monsters.length > 3) this.monsters.map((m) => ({ m, d: m.position.distanceToSquared(p.position) })).sort((a, b) => a.d - b.d).forEach(({ m }, i) => (m.labelled = i < 3));
       else for (const m of this.monsters) m.labelled = true;
       this.monsters = this.monsters.filter((m) => {
@@ -2950,7 +3016,9 @@ export class Game {
       this.updateHud();
       this.updateCamera(dt);
       const away = Math.hypot(p.position.x, p.position.z);
-      this.ui.guide(area.kind === "floor" && this.cleared && playing && !p.dead && away > 2.5 ? _guide.set(0, away > 7 ? 3 : 2.2, 0) : null, this.stage.camera);
+      const goal = playing && !p.dead && !p.falling ? this.goal() : null;
+      this.ui.guide(area.kind === "floor" && this.cleared && playing && !p.dead && away > 2.5 ? _guide.set(0, away > 7 ? 3 : 2.2, 0)
+        : goal && Math.hypot(p.position.x - goal.x, p.position.z - goal.z) > 2.5 ? _guide.set(goal.x, 3, goal.z) : null, this.stage.camera);
     }
 
     area.update(dt, p ? p.position : new Vector3(0, 0, 30), this.stage.camera.position);
@@ -2977,9 +3045,10 @@ export class Game {
         ? t("train.running", { n: this.challenge.score, s: Math.ceil(this.challenge.left) })
         : t("train.best", { n: best }));
     } else if (area.kind === "lobby") {
-      this.ui.setLocation(area.name, t("lobby.goal", { floor: this.floorTitle(s.floor) }));
+      this.ui.setLocation(area.name, this.unlockedFloors() === 1 ? t("goal.portal") : t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {
-      this.ui.setLocation(area.name, ""); // the village needs no explanation
+      const goal = this.goal()?.goal;
+      this.ui.setLocation(area.name, goal === "tower" || goal === "armory" ? t(`goal.${goal}`) : "");
     }
     const boss = this.monsters.find((m) => m.boss && m.alive);
     this.ui.setBoss(boss?.name ?? null, boss?.hp, boss?.maxHp);

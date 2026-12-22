@@ -164,8 +164,8 @@ export interface ItemDef {
 }
 
 export const ITEMS: ItemDef[] = [
-  { id: "hp-potion", name: { fr: "Potion de vie", en: "Health potion" }, desc: { fr: "Rend 50 points de vie. Touche R.", en: "Restores 50 health. Key R." }, price: 20 },
-  { id: "mana-potion", name: { fr: "Potion de mana", en: "Mana potion" }, desc: { fr: "Rend 40 points de mana. Touche T.", en: "Restores 40 mana. Key T." }, price: 15 },
+  { id: "hp-potion", name: { fr: "Potion de vie", en: "Health potion" }, desc: { fr: "Rend 50 points de vie.", en: "Restores 50 health." }, price: 20 },
+  { id: "mana-potion", name: { fr: "Potion de mana", en: "Mana potion" }, desc: { fr: "Rend 40 points de mana.", en: "Restores 40 mana." }, price: 15 },
   { id: "heart", name: { fr: "Cœur de géant", en: "Giant's heart" }, desc: { fr: "+20 points de vie maximum, pour toujours (jusqu'à 200).", en: "+20 max health, forever (up to 200)." }, price: 120 },
 ];
 
@@ -208,10 +208,10 @@ export const GEAR: GearDef[] = [
     desc: { fr: "25 % de dégâts en moins. Il remplace le bouclier simple.", en: "25% less damage. Replaces the plain shield." } },
   { id: "bomb", kind: "bomb", price: 30, damage: 45, blast: 3.8,
     name: { fr: "Bombe", en: "Bomb" },
-    desc: { fr: "Lance-la avec B : elle explose sur tous les monstres autour.", en: "Throw it with B: it blows up every monster around." } },
+    desc: { fr: "Lance-la : elle explose sur tous les monstres autour.", en: "Throw it: it blows up every monster around." } },
   { id: "nuke", kind: "bomb", price: 150, damage: 135, blast: 6.5,
     name: { fr: "Bombe nucléaire", en: "Nuclear bomb" },
-    desc: { fr: "Lance-la avec N : 3 fois plus de dégâts que la bombe, et elle explose bien plus loin.", en: "Throw it with N: 3 times the bomb's damage, and a much bigger blast." } },
+    desc: { fr: "3 fois plus de dégâts que la bombe, et elle explose bien plus loin.", en: "3 times the bomb's damage, and a much bigger blast." } },
   { id: "boots", kind: "perk", price: 220,
     name: { fr: "Bottes de course", en: "Running boots" },
     desc: { fr: "Tu cours 25 % plus vite, pour toujours.", en: "You run 25% faster, forever." } },

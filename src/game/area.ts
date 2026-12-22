@@ -15,6 +15,8 @@ export interface Interactable {
   enabled?(): boolean;
   /** a portal: walking into it is enough, no key */
   auto?: boolean;
+  /** what it leads to, for the arrow that guides players: "tower", "portal" or a shop */
+  goal?: string;
 }
 
 /** Targets in a training room. Each returns true when something was hit. */

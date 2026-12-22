@@ -446,6 +446,36 @@ export class Ui {
     el.style.transform = `translate(-50%, -50%) translate(${((x + 1) / 2) * innerWidth}px, ${((1 - y) / 2) * innerHeight}px) rotate(${turn}rad)`;
   }
 
+  private tipTimer = 0;
+  get tipShown(): boolean {
+    return !$("#tip").classList.contains("hidden");
+  }
+  /** One short piece of advice at the right moment, above the bottom slots. */
+  tip(text: string, seconds = 6): void {
+    const el = $("#tip");
+    el.textContent = `💡 ${text}`;
+    el.classList.remove("hidden");
+    clearTimeout(this.tipTimer);
+    this.tipTimer = window.setTimeout(() => el.classList.add("hidden"), seconds * 1000);
+  }
+
+  hideTip(): void {
+    $("#tip").classList.add("hidden");
+  }
+
+  /** The level is won: what was earned, and the way on. The game goes on behind. null: put it away. */
+  reward(r: { title: string; lines: string[]; next?: string; shops?: string; onNext(): void; onShops(): void } | null): void {
+    const el = $("#reward");
+    el.classList.toggle("hidden", !r);
+    document.body.classList.toggle("rewarding", !!r);
+    if (!r) return;
+    const e = document.body.classList.contains("touch") ? "" : " <kbd>E</kbd>";
+    el.innerHTML = `<h3>${esc(r.title)}</h3>${r.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="buttons">
+      ${r.shops ? `<button data-b="shops">${esc(r.shops)}</button>` : ""}${r.next ? `<button class="primary" data-b="next">${esc(r.next)} ▶${e}</button>` : ""}</div>`;
+    el.querySelector<HTMLButtonElement>("[data-b=next]")?.addEventListener("click", r.onNext);
+    el.querySelector<HTMLButtonElement>("[data-b=shops]")?.addEventListener("click", r.onShops);
+  }
+
   /** A big message in the middle of the screen for a few seconds. */
   toast(title: string, sub = "", seconds = 2.6): void {
     const el = $("#toast");

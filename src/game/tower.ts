@@ -255,7 +255,7 @@ export function buildLobby(actions: LobbyActions): Area {
   const interactables: Interactable[] = [
     { x: 0, z: -3, r: 2.2, label: "", action: actions.talk },
     { x: -5.4, z: -6.2, r: 1.6, label: "", action: actions.leaderboard },
-    { x: 6.4, z: -5.4, r: 1.5, label: "", action: actions.climb, auto: true },
+    { x: 6.4, z: -5.4, r: 1.5, label: "", action: actions.climb, auto: true, goal: "portal" },
     { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
   ];
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.talk") });

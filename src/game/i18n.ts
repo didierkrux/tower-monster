@@ -51,7 +51,7 @@ const STRINGS = {
   "start.failed.sub": { fr: "Vérifie ta connexion. Le serveur des Meebits est peut-être en panne : ta partie est bien gardée.", en: "Check your connection. The Meebits server may be down: your game is safe." },
   "start.retry": { fr: "🔄 Réessayer", en: "🔄 Try again" },
   "skin.failed": { fr: "Ce Meebit ne se charge pas. Réessaie plus tard.", en: "This Meebit won't load. Try again later." },
-  "toast.helped": { fr: "+{n} pièces · Bien aidé ! Ta propre aventure continue au {floor}.", en: "+{n} coins · Great help! Your own adventure goes on at {floor}." },
+  "toast.helped": { fr: "Bien aidé ! Ta propre aventure continue au {floor}.", en: "Great help! Your own adventure goes on at {floor}." },
   "title.loading": { fr: "Chargement…", en: "Loading…" },
   "menu.logout": { fr: "🚪 Se déconnecter", en: "🚪 Log out" },
   "out.ask": { fr: "Se déconnecter de {name} ?", en: "Log out of {name}?" },
@@ -173,12 +173,11 @@ const STRINGS = {
   "earth.go": { fr: "Rentrer", en: "Go back" },
   "prompt.earth": { fr: "Rentrer sur Terre", en: "Go back to Earth" },
   "village.name": { fr: "Le village des monstres", en: "Monster Village" },
-  "village.goal": { fr: "Entre dans la Tour, ou dépense tes pièces dans les boutiques.", en: "Enter the Tower, or spend your coins in the shops." },
   "lobby.name": { fr: "La Tour · Accueil", en: "The Tower · Reception" },
   "lobby.goal": { fr: "Prochain : {floor}", en: "Next: {floor}" },
   "floor.title": { fr: "{planet} · Niveau {l}", en: "{planet} · Level {l}" },
   "floor.left": { fr: "Monstres restants : {n}", en: "Monsters left: {n}" },
-  "floor.done": { fr: "Niveau terminé ! Prends le portail au centre.", en: "Level cleared! Take the portal in the middle." },
+  "floor.done": { fr: "Niveau terminé", en: "Level cleared" },
 
   "prompt.tower": { fr: "Entrer dans la Tour", en: "Enter the Tower" },
   "prompt.armory": { fr: "Entrer dans l'armurerie", en: "Enter the armory" },
@@ -200,14 +199,14 @@ const STRINGS = {
     en: "Here you'll find weapons to fight the monsters in the Tower. Walk up to one and press E to buy it. The more it costs, the harder it hits!",
   },
   "keeper.armory.p2": {
-    fr: "Une arme que tu as déjà, je peux l'améliorer jusqu'au niveau 3 : chaque niveau lui ajoute 30 % de dégâts. Tu frappes avec J, le clic gauche ou le bouton ⚔.",
-    en: "A weapon you already own, I can upgrade up to level 3: every level adds 30% damage. You strike with J, left click or the ⚔ button.",
+    fr: "Une arme que tu as déjà, je peux l'améliorer jusqu'au niveau 3 : chaque niveau lui ajoute 30 % de dégâts. Dès le niveau 2, elle frappe déjà bien plus fort !",
+    en: "A weapon you already own, I can upgrade up to level 3: every level adds 30% damage. Even level 2 already hits a lot harder!",
   },
   "keeper.magic.name": { fr: "Le mage", en: "The mage" },
   "keeper.magic.title": { fr: "Bienvenue dans la maison des sorts !", en: "Welcome to the House of Spells!" },
   "keeper.magic.p1": {
-    fr: "Chaque orbe qui brille est un sort. Approche-toi et appuie sur E pour l'apprendre, puis choisis-le avec les touches 1 à 9 (ou dans ton sac) et lance-le avec K. À droite, il y a des mélanges de deux sorts !",
-    en: "Every glowing orb is a spell. Walk up and press E to learn it, then pick it with keys 1 to 9 (or in your bag) and cast it with K. On the right are mixes of two spells!",
+    fr: "Chaque orbe qui brille est un sort. Approche-toi et appuie sur E pour l'apprendre, puis choisis-le dans ton sac. À droite, il y a des mélanges de deux sorts !",
+    en: "Every glowing orb is a spell. Walk up and press E to learn it, then pick it in your bag. On the right are mixes of two spells!",
   },
   "keeper.magic.p2": {
     fr: "Les sorts utilisent du mana, la barre bleue. Il revient tout seul, plus vite au village. Je peux aussi rendre tes sorts plus puissants, jusqu'au niveau 5.",
@@ -216,8 +215,8 @@ const STRINGS = {
   "keeper.heal.name": { fr: "Le soigneur", en: "The healer" },
   "keeper.heal.title": { fr: "Bienvenue chez le soigneur !", en: "Welcome to the healer!" },
   "keeper.heal.p1": {
-    fr: "Les potions rouges rendent de la vie (touche R), les bleues du mana (touche T). Garde-en toujours dans ton sac avant de monter dans la Tour !",
-    en: "Red potions give back health (key R), blue ones mana (key T). Always keep some in your bag before going up the Tower!",
+    fr: "Les potions rouges rendent de la vie, les bleues du mana. Garde-en toujours dans ton sac avant de monter dans la Tour !",
+    en: "Red potions give back health, blue ones mana. Always keep some in your bag before going up the Tower!",
   },
   "keeper.heal.p2": {
     fr: "Le cœur de géant augmente ta vie maximum, pour toujours. Il coûte un peu plus cher à chaque fois.",
@@ -240,8 +239,8 @@ const STRINGS = {
     en: "Here are protections: the vest, the helmet and the shield. You really wear them, and each one cuts the damage monsters do to you. You can wear all three, and they also come in crystal, even tougher!",
   },
   "keeper.gear.p2": {
-    fr: "Et des trucs utiles : des bombes à lancer avec B, la bombe nucléaire avec N, des bottes pour courir plus vite, et un trèfle qui te fait gagner plus de pièces. Approche-toi d'un objet et appuie sur E.",
-    en: "And useful things: bombs to throw with B, the nuclear bomb with N, boots to run faster, and a clover that wins you more coins. Walk up to an item and press E.",
+    fr: "Et des trucs utiles : des bombes à lancer, la bombe nucléaire, des bottes pour courir plus vite, et un trèfle qui te fait gagner plus de pièces. Approche-toi d'un objet et appuie sur E.",
+    en: "And useful things: bombs to throw, the nuclear bomb, boots to run faster, and a clover that wins you more coins. Walk up to an item and press E.",
   },
   "keeper.clothes.name": { fr: "La créatrice de mode", en: "The fashion designer" },
   "keeper.clothes.title": { fr: "Bienvenue à la boutique de vêtements !", en: "Welcome to the clothes shop!" },
@@ -262,7 +261,6 @@ const STRINGS = {
   "toast.boss": { fr: "Niveau {l} : le Gardien !", en: "Level {l}: the Guardian!" },
   "toast.level": { fr: "Niveau {l} : {theme}", en: "Level {l}: {theme}" },
   "toast.cleared": { fr: "Niveau {l} terminé !", en: "Level {l} cleared!" },
-  "toast.cleared.sub": { fr: "+{n} pièces · Prends le portail pour monter.", en: "+{n} coins · Take the portal to go up." },
   "toast.guardianDone": { fr: "Gardien vaincu !", en: "Guardian beaten!" },
   "toast.planetDone": { fr: "{planet} : tous les niveaux réussis !", en: "{planet}: every level beaten!" },
   "planet.earth": { fr: "Terre", en: "Earth" },
@@ -287,16 +285,40 @@ const STRINGS = {
     fr: "Tu commences avec une épée et un sort. J pour frapper, K pour lancer ton sort, Espace pour sauter par-dessus les coups, C pour te baisser sous les sorts. Bonne chance !",
     en: "You start with a sword and a spell. J to strike, K to cast your spell, Space to jump over blows, C to duck under spells. Good luck!",
   },
+  "reception.p4.touch": {
+    fr: "Tu commences avec une épée et un sort. ⚔ pour frapper, ✦ pour lancer ton sort, ⤒ pour sauter par-dessus les coups, ⤓ pour te baisser sous les sorts. Bonne chance !",
+    en: "You start with a sword and a spell. ⚔ to strike, ✦ to cast your spell, ⤒ to jump over blows, ⤓ to duck under spells. Good luck!",
+  },
   "reception.ok": { fr: "C'est parti !", en: "Let's go!" },
 
   "dead.title": { fr: "💀 Tu es mort !", en: "💀 You died!" },
+  "dead.by": { fr: "{name} t'a eu.", en: "{name} got you." },
+  "dead.shops": { fr: "🛒 Aller aux boutiques", en: "🛒 Go to the shops" },
+  "goal.tower": { fr: "Entre dans la Tour", en: "Go into the Tower" },
+  "goal.portal": { fr: "Prends le portail violet", en: "Take the purple portal" },
+  "goal.armory": { fr: "Dépense tes pièces à l'armurerie", en: "Spend your coins at the armory" },
+  "tip.move": { fr: "ZQSD pour bouger, clique et bouge la souris pour regarder", en: "WASD to move, click and use the mouse to look around" },
+  "tip.move.touch": { fr: "Pouce gauche pour bouger, glisse à droite pour regarder", en: "Left thumb to move, drag on the right to look around" },
+  "tip.attack": { fr: "J ou clic gauche pour frapper", en: "J or left click to attack" },
+  "tip.attack.touch": { fr: "Touche ⚔ pour frapper", en: "Tap ⚔ to attack" },
+  "tip.spell": { fr: "K ou clic droit pour lancer ton sort", en: "K or right click to cast your spell" },
+  "tip.spell.touch": { fr: "Touche ✦ pour lancer ton sort", en: "Tap ✦ to cast your spell" },
+  "tip.dodge": { fr: "Espace pour sauter par-dessus les coups", en: "Space to jump over blows" },
+  "tip.dodge.touch": { fr: "Touche ⤒ pour sauter par-dessus les coups", en: "Tap ⤒ to jump over blows" },
+  "tip.duck": { fr: "C pour te baisser sous les tirs", en: "C to duck under shots" },
+  "tip.duck.touch": { fr: "Touche ⤓ pour te baisser sous les tirs", en: "Tap ⤓ to duck under shots" },
+  "tip.potion": { fr: "R pour boire une potion de vie", en: "R to drink a health potion" },
+  "tip.potion.touch": { fr: "Touche la potion rouge en bas pour te soigner", en: "Tap the red potion below to heal" },
+  "win.next": { fr: "Niveau suivant", en: "Next level" },
+  "win.moon": { fr: "🚀 Vers la Lune", en: "🚀 To the Moon" },
+  "win.mars": { fr: "🚀 Vers Mars", en: "🚀 To Mars" },
+  "win.go": { fr: "Aller au {floor}", en: "Go to {floor}" },
   "dead.p1": { fr: "Les monstres ont été plus forts cette fois.", en: "The monsters were stronger this time." },
   "dead.p2": {
-    fr: "Tu gardes toutes tes pièces. Recommence le niveau, ou retourne à l'accueil pour t'équiper au village.",
-    en: "You keep all your coins. Try the level again, or go back to reception to gear up in the village.",
+    fr: "Tu gardes toutes tes pièces.",
+    en: "You keep all your coins.",
   },
   "dead.retry": { fr: "Recommencer", en: "Try again" },
-  "dead.hall": { fr: "Retour à l'accueil", en: "Back to reception" },
   "dead.ok": { fr: "Retour au village", en: "Back to the village" },
 
   "fx.noMana": { fr: "Pas assez de mana", en: "Not enough mana" },
@@ -313,6 +335,7 @@ const STRINGS = {
   "shop.level": { fr: "Niv. {l}", en: "Lv. {l}" },
   "shop.levelOf": { fr: "Niv. {l}/{max}", en: "Lv. {l}/{max}" },
   "shop.refund": { fr: "Nouvelles limites (armes niv. 3, sorts niv. 5, vie 200) : +{n} pièces rendues !", en: "New limits (weapons lv. 3, spells lv. 5, health 200): {n} coins given back!" },
+  "shop.key.touch": { fr: "N° {k}", en: "No. {k}" },
   "shop.key": { fr: "Touche {k}", en: "Key {k}" },
   "shop.selected": { fr: " · choisi", en: " · selected" },
   "shop.have": { fr: "Tu en as {n}", en: "You have {n}" },
@@ -390,6 +413,7 @@ const STRINGS = {
   "armory.title": { fr: "Armurerie", en: "Armory" },
   "armory.sub": { fr: "Achète de nouvelles armes et améliore-les.", en: "Buy new weapons and upgrade them." },
   "magic.title": { fr: "Maison des sorts", en: "House of Spells" },
+  "magic.sub.touch": { fr: "Apprends des sorts et rends-les plus puissants.", en: "Learn spells and make them stronger." },
   "magic.sub": { fr: "Apprends des sorts et rends-les plus puissants. Touches 1 à 9 pour choisir.", en: "Learn spells and make them stronger. Keys 1 to 9 to choose." },
   "heal.title": { fr: "Maison des soins", en: "Healing House" },
   "heal.sub": { fr: "Des potions et des cœurs pour tenir plus longtemps dans la Tour.", en: "Potions and hearts to last longer in the Tower." },
@@ -509,9 +533,12 @@ const STRINGS = {
   "lb.updating": { fr: "Mise à jour…", en: "Updating…" },
   "inv.button": { fr: "🎒 Sac", en: "🎒 Bag" },
   "inv.title": { fr: "Ton inventaire", en: "Your inventory" },
+  "inv.sub.touch": { fr: "Change d'arme ou de sort, bois une potion.", en: "Switch weapon or spell, drink a potion." },
   "inv.sub": { fr: "Change d'arme ou de sort, bois une potion. Touche I pour l'ouvrir.", en: "Switch weapon or spell, drink a potion. Key I opens it." },
   "inv.drink": { fr: "Boire", en: "Drink" },
   "inv.worn": { fr: "Porté", en: "Worn" },
+  "inv.nukeHint.touch": { fr: "Touche sa case en bas de l'écran pour la lancer. Recule bien, ça fait boum !", en: "Tap its slot at the bottom of the screen to throw it. Stand back, it goes boom!" },
+  "inv.bombHint.touch": { fr: "Touche sa case en bas de l'écran pour en lancer une.", en: "Tap its slot at the bottom of the screen to throw one." },
   "inv.nukeHint": { fr: "Touche N (ou sa case) pour la lancer. Recule bien, ça fait boum !", en: "Key N (or its slot) to throw it. Stand back, it goes boom!" },
   "inv.bombHint": { fr: "Touche B (ou la case Bombe) pour en lancer une.", en: "Key B (or the Bomb slot) to throw one." },
   "gl.title": { fr: "Oups, l'écran s'est arrêté", en: "Oops, the screen stopped" },
@@ -569,9 +596,9 @@ const STRINGS = {
   "acc.renamed": { fr: "Tu t'appelles maintenant {name}", en: "You are now {name}" },
   "dance.unlocked": { fr: "Nouvelle danse : {name} !", en: "New dance: {name}!" },
   "dance.unlockedMany": { fr: "Nouvelles danses : {name} !", en: "New dances: {name}!" },
-  "dance.unlocked.sub": { fr: "G pour danser, ou Maj + 1 à 9. La liste est dans le sac.", en: "G to dance, or Shift + 1 to 9. The list is in your bag." },
   "dance.locked": { fr: "Danse pas encore débloquée", en: "Dance not unlocked yet" },
   "dance.lockedDesc": { fr: "À gagner : {floor}", en: "Win it on {floor}" },
+  "dance.key.touch": { fr: "N° {n}", en: "No. {n}" },
   "dance.key": { fr: "Maj+{n}", en: "Shift+{n}" },
   "dance.play": { fr: "Danser", en: "Dance" },
   "sync.got": { fr: "Partie synchronisée", en: "Game synced" },
@@ -695,7 +722,9 @@ export function setMoney(word: Text | null): void {
 
 /** A translated string, with {placeholders} filled in. */
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
-  let s = STRINGS[key][lang];
+  // On a phone there are no keys to name: some texts have a version for fingers.
+  const touch = typeof document !== "undefined" && document.body?.classList.contains("touch");
+  let s = ((touch && (STRINGS as Record<string, Text>)[`${key}.touch`]) || STRINGS[key])[lang];
   if (money) s = s.replace(/\{n\} (pièces|coins)/, `{n} ${money[lang]}`);
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }

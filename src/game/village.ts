@@ -154,7 +154,7 @@ export function buildVillage(actions: VillageActions): Area {
   // The tower.
   const tower = buildTower(group, xmas ? "christmas" : "");
   colliders.push({ kind: "box", minX: -TOWER_RADIUS - 0.7, maxX: TOWER_RADIUS + 0.7, minZ: -TOWER_RADIUS - 0.7, maxZ: TOWER_RADIUS + 0.7 });
-  interactables.push({ x: 0, z: TOWER_RADIUS + 1.3, r: 1.1, label: "", action: actions.enterTower, auto: true });
+  interactables.push({ x: 0, z: TOWER_RADIUS + 1.3, r: 1.1, label: "", action: actions.enterTower, auto: true, goal: "tower" });
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.tower") });
 
   // Shops.
@@ -164,7 +164,7 @@ export function buildVillage(actions: VillageActions): Area {
     colliders.push(boxCollider(h.x, h.z, 6.4, 5.4, h.yaw));
     const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
     // Walking up to the door is enough to go in.
-    const it: Interactable = { x: h.x + fx * 3.3, z: h.z + fz * 3.3, r: 1.0, label: "", action: () => actions.openShop(h.kind), auto: true };
+    const it: Interactable = { x: h.x + fx * 3.3, z: h.z + fz * 3.3, r: 1.0, label: "", action: () => actions.openShop(h.kind), auto: true, goal: h.kind };
     Object.defineProperty(it, "label", { get: () => t(`prompt.${h.kind}` as Key) });
     interactables.push(it);
   }

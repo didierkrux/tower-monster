@@ -107,3 +107,17 @@ test("the game starts again on the furthest planet reached, without missing the 
   expect([1, 50, 51, 52, 100, 101, 102].map((n) => startPlanet(n, {}))).toEqual(["earth", "earth", "earth", "moon", "moon", "moon", "mars"]);
   expect([startPlanet(51, { moon: true }), startPlanet(101, { moon: true, mars: true })]).toEqual(["moon", "mars"]);
 });
+
+test("each level has its own dance to win, and everyone has the dances of the levels already beaten", async () => {
+  const { danceFor, danceLevel, dancesAt } = await import("../src/game/catalog");
+  const { existsSync } = await import("node:fs");
+  expect(new Set(Array.from({ length: 50 }, (_, i) => danceFor(i + 1)!.id)).size).toBe(50);
+  expect(danceFor(DANCE_LIST.length)).toBeUndefined();
+  expect(danceLevel(danceFor(17)!.id)).toBe(17);
+  expect(dancesAt(1)).toEqual([DANCE_LIST[0].id]);
+  expect(dancesAt(2)).toContain(danceFor(1)!.id);
+  expect(dancesAt(2)).not.toContain(danceFor(2)!.id);
+  expect(dancesAt(3, ["dance-thriller"])[0]).toBe("dance-thriller");
+  expect(dancesAt(101)).toHaveLength(DANCE_LIST.length);
+  for (const d of DANCE_LIST) expect(existsSync(`public/motions/${d.id}.json`)).toBe(true);
+});

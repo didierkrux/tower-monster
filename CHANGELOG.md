@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.46.0 · 💃 A dance to win on every level
+
+_2026-12-22_
+
+- 41 new dances, 53 in all: floss, dab, robot, moonwalk, breakdance, chicken dance…
+- Every level on Earth has its own, and the level list tells you which one you can win
+- Already beaten some levels? Their dances are waiting in your bag
+
 ## 0.45.0 · 🎨 A different theme on every level
 
 _2026-12-22_

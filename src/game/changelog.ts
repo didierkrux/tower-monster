@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.46.0", date: "2026-12-22", emoji: "💃", title: { fr: "Une danse à gagner à chaque niveau", en: "A dance to win on every level" }, items: [
+    { fr: "41 nouvelles danses, 53 en tout : floss, dab, robot, moonwalk, breakdance, danse des canards…", en: "41 new dances, 53 in all: floss, dab, robot, moonwalk, breakdance, chicken dance…" },
+    { fr: "Chaque niveau de la Terre a la sienne, et le choix du niveau te dit laquelle tu peux gagner", en: "Every level on Earth has its own, and the level list tells you which one you can win" },
+    { fr: "Tu as déjà réussi des niveaux ? Leurs danses t'attendent dans ton sac", en: "Already beaten some levels? Their dances are waiting in your bag" },
+  ] },
   { version: "0.45.0", date: "2026-12-22", emoji: "🎨", title: { fr: "Un décor différent à chaque niveau", en: "A different theme on every level" }, items: [
     { fr: "Chaque niveau a son nom et son décor : 50 sur la Terre, 50 sur la Lune et 50 sur Mars", en: "Every level has its own name and look: 50 on Earth, 50 on the Moon and 50 on Mars" },
     { fr: "Fini les numéros de monde : on lit maintenant « Terre · Niveau 12 », « Lune · Niveau 3 » ou « Mars · Niveau 1 »", en: "No more world numbers: levels now read \"Earth · Level 12\", \"Moon · Level 3\" or \"Mars · Level 1\"" },

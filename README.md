@@ -67,7 +67,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 - **My Meebits**: connect an Ethereum wallet (Reown AppKit: extensions, phone wallets or a QR code) to wear the Meebits it
   holds, and those delegated to it on delegate.xyz (v2 and v1). Read only: never a signature or a transaction. The public
   project ID is in `wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new domains must be allowed in the Reown dashboard.
-- **Dances**: 12, one unlocked with each new level cleared.
+- **Dances**: 53, a different one to win on each level (all of Earth, then the first two of the Moon).
 - **Play time**: an optional age per account. Under 18, the game stops for a 10-minute break after 15 to 60 minutes in one go
   (`playtime.ts`). A 4-digit parent code protects the setting; the age stays in the encrypted save.
 - **Sound**: effects made in code, and WarpSound's *Meebits Turn On*, streamed from IPFS. Both can be turned off.
@@ -202,7 +202,7 @@ sponsorships, paid work, merch or monetized content). Check this for every Meebi
 
 The background music is WarpSound's album *Meebits Turn On* (the same tracks as meebit-world),
 streamed from public IPFS gateways; it is not copied into this repository. Check that the game may play
-it before any public release. The sound effects are original, made in code. The 12 dances are Mixamo clips (Adobe; royalty-free
+it before any public release. The sound effects are original, made in code. 37 of the 53 dances are Mixamo clips (Adobe; royalty-free
 inside a finished project), taken from didierkrux.com's packaging and converted to the meebits-kit motion
 format by `scripts/convert-dances.mjs` (world-space rotation from the T-pose per bone, hips kept in
-place, 10 seconds at most).
+place, 10 seconds at most). The other 16 are our own, written as poses in `scripts/make-dances.mjs`.

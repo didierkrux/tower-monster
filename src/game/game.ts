@@ -3,7 +3,7 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
-  skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  skinPrice, DANCE_LIST, danceFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
@@ -1799,11 +1799,14 @@ export class Game {
     // One suggestion at a time: in a team, it's the team's level.
     const alone = !team.length;
     const level = (f: number): Card => {
-      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f);
+      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f), dance = danceFor(f);
       return {
         thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
         title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(theme.accent),
-        stats: this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
+        stats: [
+          ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
+          ...(dance && !this.save.dances.includes(dance.id) ? [t("levels.dance", { name: `${dance.emoji} ${tr(dance.name)}` })] : []),
+        ],
         badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
         actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone && f === this.save.floor, onClick: () => {
           pick = f;
@@ -1873,12 +1876,12 @@ export class Game {
     writeSave(this.save);
     this.healPlayer(this.maxHp - this.player.hp); // level won: all your health back
     audio.play("levelup");
-    // A new dance for every new level cleared (until all are unlocked); the Meebit dances it at once.
-    const fresh = isNew && DANCE_LIST.find((d) => !this.save.dances.includes(d.id));
+    // Every level has its own dance to win; the Meebit dances it at once.
+    const won = danceFor(floor), fresh = isNew && won && !this.save.dances.includes(won.id) ? won : null;
     if (fresh) {
       this.save.dances.push(fresh.id);
       writeSave(this.save);
-      setTimeout(() => this.ui.toast(t("dance.unlocked", { name: tr(fresh.name) }), t("dance.unlocked.sub"), 3.5), 3200);
+      setTimeout(() => this.ui.toast(t("dance.unlocked", { name: `${fresh.emoji} ${tr(fresh.name)}` }), t("dance.unlocked.sub"), 3.5), 3200);
     }
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     if (floor > was) {
@@ -2748,7 +2751,7 @@ export class Game {
       DANCE_LIST.forEach((d) => {
         const at = s.dances.indexOf(d.id);
         if (at < 0) {
-          cards.push({ tab: t("inv.dances"), title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
+          cards.push({ tab: t("inv.dances"), title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc", { floor: this.floorTitle(danceLevel(d.id)) }), icon: "#3a3450", actions: [] });
           return;
         }
         cards.push({ tab: t("inv.dances"), title: tr(d.name), thumb: emojiThumb(d.emoji, "#ff6fd8"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,

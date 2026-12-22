@@ -1,4 +1,4 @@
-import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
+import { DANCE_LIST, dancesAt, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 import type { FriendLink } from "./cloud";
 import { cleanTeam } from "./identity";
@@ -232,8 +232,8 @@ export function loadSave(id = current): SaveData {
   for (let h = MAX_HEARTS; h < data.hearts; h++) lastRefund += heartPrice(h);
   data.hearts = Math.min(data.hearts, MAX_HEARTS);
   data.coins += lastRefund;
-  // Dances came later: a game from before gets one for each level already cleared.
-  if (!saved?.dances) data.dances = DANCE_LIST.slice(0, Math.min(DANCE_LIST.length, Math.max(1, data.bestFloor - 1))).map((d) => d.id);
+  // Each level beaten gives its dance, also those beaten before that dance existed.
+  data.dances = dancesAt(data.bestFloor, saved?.dances ?? []);
   return data;
 }
 

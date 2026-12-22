@@ -444,4 +444,54 @@ export const DANCE_LIST: { id: string; emoji: string; name: Text }[] = [
   { id: "dance-belly-dance", emoji: "🧞", name: { fr: "Danse du ventre", en: "Belly dance" } },
   { id: "dance-gangnam-style", emoji: "🐎", name: { fr: "Gangnam style", en: "Gangnam style" } },
   { id: "dance-thriller", emoji: "🧟", name: { fr: "Thriller", en: "Thriller" } },
+  { id: "dance-floss", emoji: "🧍", name: { fr: "Floss", en: "Floss" } },
+  { id: "dance-dab", emoji: "🙆", name: { fr: "Le dab", en: "Dab" } },
+  { id: "dance-break-toprock", emoji: "👣", name: { fr: "Pas de breakdance", en: "Break toprock" } },
+  { id: "dance-disco", emoji: "🪩", name: { fr: "Disco", en: "Disco" } },
+  { id: "dance-robot", emoji: "🤖", name: { fr: "Le robot", en: "The robot" } },
+  { id: "dance-rumba", emoji: "🌹", name: { fr: "Rumba", en: "Rumba" } },
+  { id: "dance-break-2", emoji: "🌀", name: { fr: "Breakdance au sol", en: "Break footwork" } },
+  { id: "dance-chicken", emoji: "🐔", name: { fr: "La danse des canards", en: "Chicken dance" } },
+  { id: "dance-moonwalk", emoji: "🌙", name: { fr: "Moonwalk", en: "Moonwalk" } },
+  { id: "dance-headbang", emoji: "🤘", name: { fr: "Tête de rockeur", en: "Headbang" } },
+  { id: "dance-capoeira", emoji: "🇧🇷", name: { fr: "Capoeira", en: "Capoeira" } },
+  { id: "dance-break-wave", emoji: "〰️", name: { fr: "La vague", en: "The arm wave" } },
+  { id: "dance-twist", emoji: "🌪️", name: { fr: "Le twist", en: "The twist" } },
+  { id: "dance-break-flare", emoji: "🔥", name: { fr: "Le moulin", en: "Break flare" } },
+  { id: "dance-swim", emoji: "🏊", name: { fr: "La nage", en: "The swim" } },
+  { id: "dance-egyptian", emoji: "🐫", name: { fr: "La danse du pharaon", en: "Pharaoh's dance" } },
+  { id: "dance-thriller-2", emoji: "🎃", name: { fr: "Thriller 2", en: "Thriller 2" } },
+  { id: "dance-dj", emoji: "🎧", name: { fr: "Le DJ", en: "The DJ" } },
+  { id: "dance-break-6", emoji: "💥", name: { fr: "Le grand gel", en: "Break freeze" } },
+  { id: "dance-hula", emoji: "🌺", name: { fr: "Hula", en: "Hula" } },
+  { id: "dance-air-guitar", emoji: "🎸", name: { fr: "Guitare de l'air", en: "Air guitar" } },
+  { id: "dance-bottom-g", emoji: "😎", name: { fr: "Le groove", en: "The groove" } },
+  { id: "dance-sprinkler", emoji: "💦", name: { fr: "L'arroseur", en: "The sprinkler" } },
+  { id: "dance-break-3", emoji: "🐛", name: { fr: "Le ver de terre", en: "Break ground moves" } },
+  { id: "dance-lasso", emoji: "🤠", name: { fr: "Le cow-boy", en: "The cowboy" } },
+  { id: "dance-star-jump", emoji: "⭐", name: { fr: "Sauts en étoile", en: "Star jumps" } },
+  { id: "dance-piano", emoji: "🎹", name: { fr: "Le pianiste", en: "The pianist" } },
+  { id: "dance-belly-dance-2", emoji: "✨", name: { fr: "Danse orientale", en: "Eastern dance" } },
+  { id: "dance-break-10", emoji: "🏆", name: { fr: "Le grand break", en: "The big break" } },
+  { id: "dance-excited", emoji: "🥳", name: { fr: "Trop content", en: "So happy" } },
+  { id: "dance-ninja", emoji: "🥷", name: { fr: "Le ninja", en: "The ninja" } },
+  { id: "dance-floating", emoji: "🫧", name: { fr: "En apesanteur", en: "Weightless" } },
+  { id: "dance-combo-2", emoji: "🥋", name: { fr: "Kung-fu", en: "Kung fu" } },
+  { id: "dance-laughing", emoji: "😂", name: { fr: "Mort de rire", en: "Laughing" } },
+  { id: "dance-break-4", emoji: "🧢", name: { fr: "Le b-boy", en: "The b-boy" } },
+  { id: "dance-spin", emoji: "💫", name: { fr: "La toupie", en: "The spin" } },
+  { id: "dance-thriller-3", emoji: "👻", name: { fr: "Thriller 3", en: "Thriller 3" } },
+  { id: "dance-taunt", emoji: "😜", name: { fr: "La provoc", en: "The tease" } },
+  { id: "dance-combo-3", emoji: "🐉", name: { fr: "Le dragon", en: "The dragon" } },
+  { id: "dance-run-ninja", emoji: "💨", name: { fr: "La course ninja", en: "Ninja run" } },
+  { id: "dance-kamehameha", emoji: "☄️", name: { fr: "La boule d'énergie", en: "Energy blast" } },
 ];
+/** The dance won by beating a level for the first time, as long as there are some left (the first dance is there from the start). */
+export const danceFor = (floor: number) => DANCE_LIST[floor] as (typeof DANCE_LIST)[number] | undefined;
+/** The level that unlocks a dance. */
+export const danceLevel = (id: string): number => DANCE_LIST.findIndex((d) => d.id === id);
+/** The dances of someone whose next level to beat is `next`, with any they already had. */
+export function dancesAt(next: number, had: readonly string[] = []): string[] {
+  const won = DANCE_LIST.slice(0, Math.max(1, next)).map((d) => d.id);
+  return [...had, ...won.filter((id) => !had.includes(id))];
+}

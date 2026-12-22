@@ -10,6 +10,7 @@ _2026-12-22_
 - Help for playing with your fingers, in ☰ > Controls
 - Esc closes every window, and jumping no longer answers a message by mistake
 - Monster names only show for the 3 closest
+- A new animation when you die: the Meebit is thrown back and its soul flies off
 
 ## 0.39.0 · 📰 What's new
 

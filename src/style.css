@@ -544,3 +544,9 @@ body.touch .menu-links a { display: inline-block; padding: 10px 12px; }
   #panel .head { margin-bottom: 6px; }
 }
 body.touch.has-boss #toast { top: calc(84px + var(--sat)); }
+
+/* Dying: the edges of the screen go dark red */
+#dying { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; z-index: 1;
+  background: radial-gradient(ellipse at center, transparent 35%, rgb(90 0 20 / 0.55) 75%, rgb(20 0 10 / 0.85)); }
+body.dying #dying { opacity: 1; transition: opacity 1.4s; }
+body.dying #slots, body.dying #mouse-hint, body.dying #prompt, body.dying .tb, body.dying .stick { visibility: hidden; }

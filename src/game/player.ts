@@ -3,6 +3,7 @@ import { armsDownFrame, Frame, Meebit, MOTION_BONES, MOTION_NAMES, MotionBone, M
 import type { WeaponDef } from "./catalog";
 import type { Input } from "./input";
 import { Collider, resolve } from "./physics";
+import { collapse, limp } from "./dying";
 import { attachGear } from "./gear";
 import { buildWeapon } from "./weapons";
 
@@ -10,8 +11,8 @@ const ARMS_DOWN = armsDownFrame();
 const idx = (b: MotionBone) => MOTION_BONES.indexOf(b);
 export const RIGHT_ARM = [idx("upperarm_r"), idx("lowerarm_r"), idx("hand_r")];
 export const LEFT_ARM = [idx("upperarm_l"), idx("lowerarm_l"), idx("hand_l")];
-const LEFT_LEG = [idx("thigh_l"), idx("calf_l"), idx("foot_l"), idx("ball_l")];
-const RIGHT_LEG = [idx("thigh_r"), idx("calf_r"), idx("foot_r"), idx("ball_r")];
+export const LEFT_LEG = [idx("thigh_l"), idx("calf_l"), idx("foot_l"), idx("ball_l")];
+export const RIGHT_LEG = [idx("thigh_r"), idx("calf_r"), idx("foot_r"), idx("ball_r")];
 const X_AXIS = new Vector3(1, 0, 0);
 /** The dances a Meebit does after clearing a level (Mixamo clips, see motions.ts). */
 export const DANCES = MOTION_NAMES.filter((n) => n.startsWith("dance-"));
@@ -31,7 +32,7 @@ export function swingArm(frame: Frame, chain: number[], angle: number, w: number
  * Bend a leg on top of whatever the motion does: the thigh turns `hip` about the side-to-side axis
  * (negative = knee forward), the shin a further `knee` back. Feet stay flat unless `footFollows`.
  */
-function bendLeg(frame: Frame, chain: number[], hip: number, knee: number, footFollows: boolean, w: number): void {
+export function bendLeg(frame: Frame, chain: number[], hip: number, knee: number, footFollows: boolean, w: number): void {
   _q.setFromAxisAngle(X_AXIS, hip);
   _k.setFromAxisAngle(X_AXIS, hip + knee);
   chain.forEach((i, n) => {
@@ -480,15 +481,13 @@ export class Player {
       if (this.castT >= this.castDur) this.castT = -1;
     }
 
-    this.crouchW += ((this.ducking || this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.dead ? 6 : this.rolling ? 25 : 12));
+    this.crouchW += ((this.ducking && !this.dead ? 1 : 0) - this.crouchW) * Math.min(1, dt * (this.rolling ? 25 : 12));
     this.deadT = this.dead ? this.deadT + dt : 0;
     if (!this.airborne) this.groundFor += dt;
     this.airW += ((this.airborne ? 1 : 0) - this.airW) * Math.min(1, dt * 14);
     this.updateDance(dt);
     m.object.position.copy(this.position);
     m.object.rotation.y = this.yaw;
-    // Dying: the knees give way (the crouch above), then the Meebit topples over backwards.
-    const fall = smooth(Math.min(1, Math.max(0, (this.deadT - 0.35) / 0.55)));
     // Double jump: one forward somersault (the Meebit faces +Z, so a forward flip is +X rotation).
     let flip = 0;
     if (this.flipT >= 0) {
@@ -498,8 +497,8 @@ export class Player {
       if (k >= 1 || !this.airborne) this.flipT = -1;
     }
     m.object.rotation.order = "YXZ"; // turn to face first, then tip about the Meebit's own side axis
-    m.object.rotation.x = -fall * Math.PI * 0.5;
-    m.object.position.y += fall * 0.12;
+    m.object.rotation.x = 0;
+    if (this.dead) collapse(m.object, this.yaw, this.deadT, m.height);
     if (flip) tumble(m.object, this.yaw, flip, m.height * 0.5);
     if (this.rolling) rollOver(m.object, this.yaw, this.rollT, m.height);
     m.update(dt);
@@ -554,6 +553,7 @@ export class Player {
       for (const i of [...RIGHT_ARM, ...LEFT_ARM]) f.rot[i].slerp(_t.set(0, 0, 0, 1), 0.85);
       return;
     }
+    if (this.dead) limp(f, this.deadT);
     if (this.crouchW > 0.01) {
       const w = this.crouchW;
       bendLeg(f, LEFT_LEG, -1.25, 1.65, false, w);

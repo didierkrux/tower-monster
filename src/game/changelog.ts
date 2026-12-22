@@ -10,6 +10,7 @@ export const RELEASES: Release[] = [
     { fr: "Une aide pour jouer avec les doigts, dans ☰ > Commandes", en: "Help for playing with your fingers, in ☰ > Controls" },
     { fr: "Échap ferme toutes les fenêtres, et sauter ne valide plus rien par erreur", en: "Esc closes every window, and jumping no longer answers a message by mistake" },
     { fr: "Le nom des monstres ne s'affiche que pour les 3 plus proches", en: "Monster names only show for the 3 closest" },
+    { fr: "Une nouvelle animation quand on meurt : le Meebit est projeté et son âme s'envole", en: "A new animation when you die: the Meebit is thrown back and its soul flies off" },
   ] },
   { version: "0.39.0", date: "2026-12-22", emoji: "📰", title: { fr: "Journal des nouveautés", en: "What's new" }, items: [
     { fr: "Tout ce qui a changé depuis le début, dans ☰ > Nouveautés", en: "Everything that changed since the start, in ☰ > What's new" },

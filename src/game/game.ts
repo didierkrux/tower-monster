@@ -36,6 +36,7 @@ import type { FriendState, FriendsView } from "./cloud";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
+import { DEATH_TIME, Soul } from "./dying";
 import { currentSeason } from "./season";
 import { buildMoon, moonShopDoor } from "./moon";
 import { SpaceTrip } from "./space";
@@ -52,6 +53,8 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
   far: { village: [28, 0.66], tower: [24, 0.9] },
 };
 const FALL_CFG: [number, number] = [15, 0.2];
+/** Looking at the body, and at the soul above it. */
+const DEATH_CFG: [number, number] = [7.5, 0.62];
 /** Camera round the player after landing: off to one side, so the tower doesn't fill the view. */
 const LANDING_CAM_YAW = -0.75;
 const FALL_HEIGHT = 45;
@@ -113,7 +116,9 @@ export class Game {
   private floor = 0;
   private cleared = false;
   readonly mp: Multiplayer;
+  /** seconds since dying */
   private deadFor = 0;
+  private soul: Soul | null = null;
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
   /** camera position round the player (radians, 0 = on the +Z side), steered by the mouse */
@@ -2068,12 +2073,19 @@ export class Game {
     writeSave(this.save);
   }
 
+  private endDying(): void {
+    this.deadFor = 0;
+    this.soul?.dispose();
+    this.soul = null;
+    document.body.classList.remove("dying");
+  }
+
   private async died(): Promise<void> {
     this.mode = "busy";
-    audio.play("death");
     writeSave(this.save);
     const floor = this.floor;
     const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")], undefined, "", { careful: true, choose: true });
+    this.endDying();
     this.player.revive();
     this.player.hp = this.maxHp;
     this.player.mana = this.player.maxMana;
@@ -2653,11 +2665,18 @@ export class Game {
       this.mp.update(dt);
 
       if (p.dead && this.mode === "play") {
-        this.deadFor += dt;
-        if (this.deadFor > 1.8) { // let the fall play out first
-          this.deadFor = 0;
-          void this.died();
+        if (!this.soul) {
+          this.soul = new Soul(this.stage.scene);
+          audio.play("death");
+          this.effects.burst(p.position.clone().setY(1), 0xff5a5a, 22, 4, 0.14);
+          document.body.classList.add("dying");
         }
+        this.deadFor += dt;
+        if (this.deadFor > DEATH_TIME) void this.died(); // once the soul has left
+      }
+      if (this.soul) {
+        if (this.mode !== "play") this.deadFor += dt;
+        this.soul.update(this.deadFor, p.position, this.stage.camera.position);
       }
 
       this.updateHud();
@@ -2770,7 +2789,7 @@ export class Game {
     const cam = this.stage.camera;
     const area = this.area!;
     const inTower = area.kind !== "village" && area.kind !== "moon";
-    const look = p.position.clone().setY(p.position.y + 1);
+    const look = p.position.clone().setY(p.position.y + (p.dead ? 0.9 : 1));
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
     if (this.inFirst) {
       // In the Meebit's head, looking where it faces. Zoom narrows the field of view.
@@ -2791,14 +2810,15 @@ export class Game {
     this.setFov(40);
     // First person steps out of the body to watch it fall, dance or die.
     const view = this.view === "first" ? "behind" : this.view;
-    const [dist, pitch] = p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[view][inTower ? "tower" : "village"];
+    const [dist, pitch] = p.dead ? DEATH_CFG : p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[view][inTower ? "tower" : "village"];
     const k = Math.min(1, dt * 3);
-    this.camDist += (dist * this.zoom - this.camDist) * k;
-    this.camPitch += (MathUtils.clamp(pitch + this.pitchAdjust, 0.08, 1.48) - this.camPitch) * k;
+    if (p.dead) this.camYaw += dt * 0.22; // turn slowly round the body
+    this.camDist += ((p.dead ? dist : dist * this.zoom) - this.camDist) * k;
+    this.camPitch += (MathUtils.clamp(pitch + (p.dead ? 0 : this.pitchAdjust), 0.08, 1.48) - this.camPitch) * k;
     const flat = Math.cos(this.camPitch) * this.camDist;
     const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
     // Close behind the player, look a little ahead of them.
-    const shift = view === "behind" && !p.falling
+    const shift = view === "behind" && !p.falling && !p.dead
       ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5)
       : new Vector3();
     this.lookShift.lerp(shift, Math.min(1, dt * 6));
@@ -2821,7 +2841,7 @@ export class Game {
 
   private placeNameTag(): void {
     const p = this.player;
-    const show = !!this.playerName && this.view !== "first" && this.mode !== "title";
+    const show = !!this.playerName && !p.dead && this.view !== "first" && this.mode !== "title";
     this.nameTag.style.display = show ? "" : "none";
     if (!show) return;
     this.nameTag.textContent = this.playerName;

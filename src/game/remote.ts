@@ -1,3 +1,4 @@
+import { collapse, limp, Soul } from "./dying";
 import { Camera, MathUtils, Object3D, Vector3 } from "three";
 import { Meebit, MotionName } from "../meebits";
 import { WEAPONS } from "./catalog";
@@ -62,6 +63,9 @@ export class RemotePlayer {
   private standIn: StandIn | null = null;
   /** heard through the relays, less often: glide more slowly */
   relayed = false;
+  /** seconds since they died, -1 while alive */
+  private deadT = -1;
+  private soul: Soul | null = null;
   private readonly tag = document.createElement("div");
 
   constructor(public id: string, private readonly parent: Object3D, layer: HTMLElement) {
@@ -97,6 +101,7 @@ export class RemotePlayer {
       this.parts = [];
       this.undress = null;
       m.animator.overlay = (f) => {
+        if (this.deadT >= 0) return limp(f, this.deadT);
         if (this.rollT >= 0) tuck(f, this.rollT);
         if (this.atkT >= 0) {
           const p = this.atkT / 0.45;
@@ -140,7 +145,7 @@ export class RemotePlayer {
     }
     if (m) m.object.visible = visible;
     if (this.standIn) this.standIn.object.visible = visible && !m;
-    if (!visible || !s) return;
+    if (!visible || !s) return this.revive();
     // Glide to the latest position and heading.
     const pull = !this.relayed ? 12 : s.area.startsWith("floor") ? 7 : 3;
     const k = Math.min(1, dt * pull), goal = new Vector3(s.x, s.y, s.z), speed = this.pos.distanceTo(goal) * pull;
@@ -159,6 +164,11 @@ export class RemotePlayer {
     m.object.rotation.set(0, this.yaw, 0);
     if (this.rollT >= 0 && (this.rollT += dt) >= ROLL_TIME) this.rollT = -1;
     if (this.rollT >= 0) rollOver(m.object, this.yaw, this.rollT, m.height);
+    if (s.hp <= 0) {
+      this.deadT = this.deadT < 0 ? 0 : this.deadT + dt;
+      collapse(m.object, this.yaw, this.deadT, m.height);
+      (this.soul ??= new Soul(this.parent)).update(this.deadT, this.pos, camera.position);
+    } else if (this.deadT >= 0) this.revive();
     if (s.m && s.m !== this.motion) {
       this.motion = s.m;
       void m.play(s.m, { fade: 0.2 });
@@ -185,7 +195,14 @@ export class RemotePlayer {
     m.update(dt);
   }
 
+  private revive(): void {
+    this.deadT = -1;
+    this.soul?.dispose();
+    this.soul = null;
+  }
+
   dispose(): void {
+    this.revive();
     this.meebit?.dispose();
     this.meebit = null;
     this.standIn?.object.removeFromParent();

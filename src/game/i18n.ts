@@ -284,7 +284,7 @@ const STRINGS = {
   },
   "reception.ok": { fr: "C'est parti !", en: "Let's go!" },
 
-  "dead.title": { fr: "Oh non, tu es tombé !", en: "Oh no, you fell!" },
+  "dead.title": { fr: "💀 Tu es mort !", en: "💀 You died!" },
   "dead.p1": { fr: "Les monstres ont été plus forts cette fois.", en: "The monsters were stronger this time." },
   "dead.p2": {
     fr: "Tu gardes toutes tes pièces. Recommence le niveau, ou retourne à l'accueil pour t'équiper au village.",

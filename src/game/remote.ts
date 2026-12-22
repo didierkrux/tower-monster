@@ -4,6 +4,7 @@ import { WEAPONS } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { attachGear } from "./gear";
 import { LEFT_ARM, RIGHT_ARM, ROLL_TIME, smooth, rollOver, swingArm, tuck } from "./player";
+import { STANDIN_HEIGHT, StandIn } from "./standin";
 import { buildWeapon } from "./weapons";
 
 /** What each player sends about themselves, about ten times a second. */
@@ -55,9 +56,12 @@ export class RemotePlayer {
   private cast = -1;
   private atkT = -1;
   private castT = -1;
+  private standIn: StandIn | null = null;
+  /** heard through the relays, less often: glide more slowly */
+  relayed = false;
   private readonly tag = document.createElement("div");
 
-  constructor(readonly id: string, private readonly parent: Object3D, layer: HTMLElement) {
+  constructor(public id: string, private readonly parent: Object3D, layer: HTMLElement) {
     this.tag.className = "nametag";
     layer.appendChild(this.tag);
   }
@@ -111,30 +115,42 @@ export class RemotePlayer {
       };
       this.parent.add(m.object);
     } catch {
-      /* no model: stay invisible */
+      // No model: the stand-in stays; try again a little later.
+      setTimeout(() => this.loading === token && (this.loading = 0), 15_000);
     }
   }
 
-  update(dt: number, visible: boolean, camera: Camera): void {
-    const s = this.state, m = this.meebit;
+  /** `full`: with their Meebit; otherwise a simple figure (this device draws enough Meebits already). */
+  update(dt: number, visible: boolean, full: boolean, camera: Camera): void {
+    const s = this.state;
+    let m = this.meebit;
     this.tag.style.display = visible && s ? "" : "none";
     // Only the players on screen are downloaded and kept in memory: a phone can't hold a crowd.
-    if (visible && s) {
+    if (visible && full && s) {
       this.hiddenFor = 0;
       if (m?.token !== s.skin) void this.loadSkin(s.skin);
     } else if ((this.hiddenFor += dt) > 8 && (m || this.loading)) {
       this.loading = 0;
       m?.dispose();
-      this.meebit = null;
+      this.meebit = m = null;
+    }
+    if (m) m.object.visible = visible;
+    if (this.standIn) this.standIn.object.visible = visible && !m;
+    if (!visible || !s) return;
+    // Glide to the latest position and heading.
+    const pull = !this.relayed ? 12 : s.area.startsWith("floor") ? 7 : 3;
+    const k = Math.min(1, dt * pull), goal = new Vector3(s.x, s.y, s.z), speed = this.pos.distanceTo(goal) * pull;
+    this.pos.lerp(goal, k);
+    this.yaw += (MathUtils.euclideanModulo(s.yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI) * k;
+    this.tag.textContent = s.name;
+    placeOnScreen(this.tag, this.pos.clone().setY(this.pos.y + (m?.height ?? STANDIN_HEIGHT) + 0.35), camera);
+    if (!m) {
+      if (!this.standIn) this.parent.add((this.standIn = new StandIn(this.id)).object);
+      this.standIn.object.position.copy(this.pos);
+      this.standIn.object.rotation.y = this.yaw;
+      this.standIn.update(dt, speed);
       return;
     }
-    if (!m || !s) return;
-    m.object.visible = visible;
-    if (!visible) return;
-    // Glide to the latest position and heading.
-    const k = Math.min(1, dt * 12);
-    this.pos.lerp(new Vector3(s.x, s.y, s.z), k);
-    this.yaw += (MathUtils.euclideanModulo(s.yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI) * k;
     m.object.position.copy(this.pos);
     m.object.rotation.set(0, this.yaw, 0);
     if (this.rollT >= 0 && (this.rollT += dt) >= ROLL_TIME) this.rollT = -1;
@@ -163,13 +179,12 @@ export class RemotePlayer {
     if (this.atkT >= 0 && (this.atkT += dt) > 0.45) this.atkT = -1;
     if (this.castT >= 0 && (this.castT += dt) > 0.45) this.castT = -1;
     m.update(dt);
-    this.tag.textContent = s.name;
-    placeOnScreen(this.tag, this.pos.clone().setY(this.pos.y + m.height + 0.35), camera);
   }
 
   dispose(): void {
     this.meebit?.dispose();
     this.meebit = null;
+    this.standIn?.object.removeFromParent();
     this.tag.remove();
   }
 }

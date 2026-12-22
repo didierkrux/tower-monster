@@ -3,7 +3,8 @@ import type { Game } from "./game";
 import { t } from "./i18n";
 import { Monster, Target } from "./monsters";
 import { cleanTeam, newTeamCode, sameTeam } from "./identity";
-import { Mailbox } from "./mailbox";
+import { Mailbox, relayPool } from "./mailbox";
+import { RelayLink } from "./relay";
 import { loadTeam, saveTeam } from "./save";
 import { Net, NetMsg } from "./net";
 import { cleanMonsters, cleanState, num, text } from "./proto";
@@ -18,7 +19,7 @@ import { type PlayerState, RemotePlayer } from "./remote";
 /** How often to tell far friends I am here, and how long they count as online after that. */
 const FAR_EVERY_MS = 25_000, FAR_ONLINE_MS = 70_000;
 
-/** The most other players drawn at once: teammates and friends first, then the nearest. */
+/** The most Meebits drawn at once: teammates and friends first, then the nearest. The others are simple figures. */
 const MAX_SHOWN = matchMedia("(pointer: coarse)").matches ? 6 : 20;
 
 export class Multiplayer {
@@ -27,12 +28,15 @@ export class Multiplayer {
   /** friends (by account) who say through the relays that they're here, for those out of direct reach */
   private readonly far = new Map<string, { name: string; area: string; tag: string; others: boolean; seen: number; since: number }>();
   private readonly mail = new Mailbox((pk) => this.game.isFriend(pk), (pk, m) => this.onMail(pk, m));
+  private readonly relay = new RelayLink(this.net, relayPool);
   /** when this player arrived in the current place */
   since = Date.now();
   /** just got here, or back from a pause: `since` is worked out on the next frame */
   private arriving = true;
   private lastFrame = 0;
   private shown = new Set<string>();
+  /** those shown with their Meebit */
+  private full = new Set<string>();
   private sendIn = 0;
   private sendAllIn = 0;
   private monIn = 0;
@@ -42,9 +46,16 @@ export class Multiplayer {
   constructor(private readonly game: Game) {
     const n = this.net;
     n.on("state", (m) => this.onState(m));
+    // A direct link opened to someone followed through the relays: same figure, so nobody blinks.
+    n.on("linked", (m) => {
+      const id = String(m.from), old = String(m.old), r = this.remotes.get(old);
+      if (!r || this.remotes.has(id)) return;
+      this.remotes.delete(old);
+      this.remotes.set(id, r);
+      r.id = id;
+    });
     n.on("bye", (m) => {
-      this.remotes.get(String(m.from))?.dispose();
-      this.remotes.delete(String(m.from));
+      this.drop(String(m.from));
     });
     n.on("team-info", () => this.game.ui.setTeamList(this.teamList(), this.net.team));
     n.on("mon", (m) => this.onMonsters(m));
@@ -67,6 +78,17 @@ export class Multiplayer {
       const v = (k: string) => num(m[k], -100, 100);
       this.game.spawnShot(new Vector3(v("x"), v("y"), v("z")), new Vector3(v("vx"), v("vy"), v("vz")), num(m.c, 0, 0xffffff));
     });
+  }
+
+  private drop(id: string): void {
+    this.remotes.get(id)?.dispose();
+    this.remotes.delete(id);
+  }
+
+  private remote(id: string): RemotePlayer {
+    let r = this.remotes.get(id);
+    if (!r) this.remotes.set(id, (r = new RemotePlayer(id, this.game.stage.scene, this.game.ui.layer)));
+    return r;
   }
 
   private nameOf(m: NetMsg): string {
@@ -173,6 +195,7 @@ export class Multiplayer {
   /** Open the friends' mailbox with the account's key. */
   openMail(secret: Uint8Array): void {
     this.mail.open(secret);
+    this.relay.open();
     setTimeout(() => this.sayHere(true), 1500); // the relays need a moment to connect
     setTimeout(() => this.sayHere(true), 6000);
     setInterval(() => this.sayHere(), FAR_EVERY_MS);
@@ -221,7 +244,7 @@ export class Multiplayer {
   /** Other players to show here: anyone outside the levels; only teammates inside. */
   private visible(r: RemotePlayer): boolean {
     const s = r.state;
-    if (!s || performance.now() - r.lastSeen > 5000) return false;
+    if (!s || performance.now() - r.lastSeen > (r.relayed ? 10_000 : 5000)) return false;
     const here = this.areaKey();
     if (s.area !== here) return false;
     return !here.startsWith("floor") || this.net.isMate(r.id);
@@ -236,12 +259,16 @@ export class Multiplayer {
 
   /** Does this player run the floor's monsters? Whoever got there first does. */
   isAuthority(): boolean {
+    return this.authority() === this.net.id;
+  }
+
+  private authority(): string {
     let best = { since: this.since, id: this.net.id };
     for (const r of this.floorMates()) {
       const s = r.state!;
       if (s.since < best.since || (s.since === best.since && r.id < best.id)) best = { since: s.since, id: r.id };
     }
-    return best.id === this.net.id;
+    return best.id;
   }
 
   /** The level the team plays: the leader's. */
@@ -281,14 +308,15 @@ export class Multiplayer {
       this.wasAuthority = true;
     }
     const rank = (r: RemotePlayer) => this.net.isMate(r.id) ? -2 : g.isFriend(this.net.accountOf(r.id)) ? -1
-      : r.pos.distanceTo(p.position) * (this.shown.has(r.id) ? 0.8 : 1);
+      : r.pos.distanceTo(p.position) * (this.full.has(r.id) ? 0.8 : 1);
     const list = g.isPlaying() ? [...this.remotes.values()].filter((r) => this.visible(r)) : [];
     if (list.length > MAX_SHOWN) list.sort((a, b) => rank(a) - rank(b));
-    this.shown = new Set(list.slice(0, MAX_SHOWN).map((r) => r.id));
-    for (const r of this.remotes.values()) r.update(dt, this.shown.has(r.id), g.stage.camera);
+    this.full = new Set(list.slice(0, MAX_SHOWN).map((r) => r.id));
+    this.shown = new Set(list.map((r) => r.id));
+    for (const r of this.remotes.values()) r.update(dt, this.shown.has(r.id), this.full.has(r.id), g.stage.camera);
 
     this.sendAllIn -= dt;
-    if ((this.sendIn -= dt) <= 0 && this.net.connected) {
+    if ((this.sendIn -= dt) <= 0) {
       this.sendIn = 0.1;
       const s: PlayerState = {
         area: this.areaKey(), x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2),
@@ -296,6 +324,7 @@ export class Multiplayer {
         name: g.playerName, skin: g.save.skin, w: p.weaponId, g: p.gear, hp: Math.round(p.hp), mhp: g.maxHp,
         since: this.since, tf: g.teamTarget,
       };
+      if (g.isPlaying()) this.relay.tick({ t: "state", ...s }, this.net.id);
       // Ten times a second to the players in this place, once a second to the rest.
       if (this.sendAllIn <= 0) {
         this.sendAllIn = 1;
@@ -333,22 +362,25 @@ export class Multiplayer {
 
   private onState(m: NetMsg): void {
     const id = String(m.from);
-    let r = this.remotes.get(id);
-    if (!r) {
-      r = new RemotePlayer(id, this.game.stage.scene, this.game.ui.layer);
-      this.remotes.set(id, r);
-    }
+    const r = this.remote(id);
+    r.relayed = this.net.isRelayed(id);
     r.apply(cleanState(m));
   }
 
   private onMonsters(m: NetMsg): void {
     const g = this.game;
-    if (m.area !== this.areaKey() || this.arriving || this.isAuthority() || !g.area) return;
+    if (m.area !== this.areaKey() || this.arriving || !g.area || m.from !== this.authority()) return; // only from the one running the floor
     const list = cleanMonsters(m.list);
     const seen = new Set<number>();
     for (const { id, kind, boss, x, z, yaw, hp, alive, wind } of list) {
       seen.add(id);
       let mon = g.monsters.find((mm) => mm.mirror && mm.netId === id);
+      if (mon && (mon.kind !== kind || mon.boss !== boss)) {
+        // Someone else ran the floor for an instant and used the same number for another monster.
+        mon.dispose();
+        g.monsters = g.monsters.filter((mm) => mm !== mon);
+        mon = undefined;
+      }
       if (!mon) {
         if (!alive) continue;
         mon = g.spawnMirror(kind, boss, id, x, z);
@@ -433,12 +465,12 @@ export interface OnlinePlayer {
   cutOff: boolean;
 }
 
-/** Players this device is directly connected to, by account id. */
+/** Players this device exchanges moves with (directly or through the relays), by account id. */
 function onlineById(mp: Multiplayer): Map<string, RemotePlayer> {
   const map = new Map<string, RemotePlayer>();
   for (const r of mp.remotes.values()) {
     const pk = mp.net.accountOf(r.id);
-    if (pk && r.state && performance.now() - r.lastSeen < 6000) map.set(pk, r);
+    if (pk && r.state && performance.now() - r.lastSeen < (r.relayed ? 45_000 : 6000)) map.set(pk, r);
   }
   return map;
 }

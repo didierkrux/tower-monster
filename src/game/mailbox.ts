@@ -11,8 +11,11 @@ import { NetMsg, RELAYS } from "./net";
 const KIND = 20079;
 const TAG = import.meta.env.DEV ? "tower-monster-mail-dev" : "tower-monster-mail";
 
+/** One set of connections to the relays, shared by the friends' mailbox and the public places. */
+export const relayPool = new SimplePool({ enablePing: true, enableReconnect: true });
+
 export class Mailbox {
-  private readonly pool = new SimplePool({ enablePing: true, enableReconnect: true });
+  private readonly pool = relayPool;
   private sk: Uint8Array | null = null;
   private readonly keys = new Map<string, Uint8Array>();
   private sub: { close(): void } | null = null;

@@ -1,6 +1,7 @@
 import { joinRoom } from "trystero";
 import { signerOf, signPeer, teamKey, teamProof, teamTag } from "./identity";
 import { num, text } from "./proto";
+import type { RelayLink } from "./relay";
 
 // Playing together without a server of our own (the game is a static site on Vercel).
 // Browsers find each other through a few public Nostr relays, then talk directly over
@@ -48,7 +49,14 @@ interface PeerInfo {
   /** when they joined their team: the earliest leads */
   tj: number;
   seen: number;
+  /** no direct link: their messages come through the relays (see relay.ts) */
+  relay: boolean;
+  /** for those: the id a direct link to them would have */
+  direct: string;
 }
+
+/** How long a player reached through the relays may be silent: in my team or near me, or just known of. */
+const RELAY_MATE_MS = 12_000, RELAY_GONE_MS = 50_000;
 
 export class Net {
   id = "";
@@ -64,6 +72,7 @@ export class Net {
   private peers = new Map<string, PeerInfo>();
   private sendRaw: ((m: NetMsg, target?: string | string[]) => void) | null = null;
   private membersKey = "";
+  private helloKey = "";
   private key: CryptoKey | null = null;
   private tag = "";
   /** my team's public tag ("" for none) */
@@ -71,6 +80,8 @@ export class Net {
     return this.tag;
   }
   private secret: Uint8Array | null = null;
+  /** the way round for players without a direct link */
+  relay: RelayLink | null = null;
 
   on(t: string, f: (m: NetMsg) => void): void {
     this.handlers.set(t, [...(this.handlers.get(t) ?? []), f]);
@@ -101,6 +112,10 @@ export class Net {
     } catch {
       return;
     }
+    this.receiveMsg(from, m);
+  }
+
+  receiveMsg(from: string, m: NetMsg): void {
     if (typeof m !== "object" || !m || !ALLOWED.has(m.t)) return;
     m.from = from;
     if (m.t === "hello") return void this.onHello(from, m);
@@ -111,7 +126,7 @@ export class Net {
 
   private peer(id: string): PeerInfo {
     let p = this.peers.get(id);
-    if (!p) this.peers.set(id, (p = { name: "?", area: "", tag: "", proof: "", mate: false, pk: "", tj: 0, seen: Date.now() }));
+    if (!p) this.peers.set(id, (p = { name: "?", area: "", tag: "", proof: "", mate: false, pk: "", tj: 0, seen: Date.now(), relay: false, direct: "" }));
     return p;
   }
 
@@ -136,8 +151,17 @@ export class Net {
 
   /** Tell the others (or one of them) which team and account this is, with proof; `ask` them to say the same. */
   private async hello(to?: string, ask = false): Promise<void> {
+    if (to && this.peers.get(to)?.relay) return this.relay?.greet(to);
+    const key = this.key, relay = this.relay;
+    if (relay && !to && this.helloKey !== `${this.tag} ${this.teamJoined} ${!!this.secret}`) {
+      // The same on the other path, where this player has another id.
+      const m: NetMsg = { t: "hello", tag: this.tag, proof: key ? await teamProof(key, relay.me) : "", tj: this.teamJoined,
+        who: this.secret ? signPeer(this.secret, relay.me) : null };
+      if (key !== this.key) return;
+      this.helloKey = `${this.tag} ${this.teamJoined} ${!!this.secret}`;
+      relay.setHello(m);
+    }
     if (!this.sendRaw || !this.id) return;
-    const key = this.key;
     const msg: NetMsg = { t: "hello", tag: this.tag, proof: key ? await teamProof(key, this.id) : "", tj: this.teamJoined,
       ask, who: this.secret ? signPeer(this.secret, this.id) : null };
     if (key === this.key) this.sendRaw(msg, to);
@@ -145,11 +169,21 @@ export class Net {
 
   connect(name: string): void {
     this.name = name;
+    void this.hello();
+    // Forget players we stopped hearing from (closed laptop, lost connection).
+    setInterval(() => {
+      const now = Date.now();
+      for (const [id, p] of this.peers) {
+        if (now - p.seen > (!p.relay ? 8000 : p.mate ? RELAY_MATE_MS : RELAY_GONE_MS)) this.forget(id);
+      }
+      this.refreshMembers();
+    }, 2000);
     let room: ReturnType<typeof joinRoom>;
     try {
       room = joinRoom({ appId: APP_ID, relayConfig: { urls: RELAYS, redundancy: 3 } }, WORLD);
     } catch (e) {
-      console.warn("Multiplayer unavailable:", e);
+      console.warn("No direct links on this device:", e);
+      this.id ||= this.relay?.me ?? "";
       return;
     }
     const action = room.makeAction<string>("m");
@@ -173,23 +207,61 @@ export class Net {
       this.connected = true;
       this.emit({ t: "online" });
     }).catch(() => {});
-    // Forget players we stopped hearing from (closed laptop, lost connection).
-    setInterval(() => {
-      const now = Date.now();
-      for (const [id, p] of this.peers) {
-        if (now - p.seen > 8000) {
-          this.peers.delete(id);
-          this.emit({ t: "bye", from: id });
-        }
-      }
-      this.refreshMembers();
-    }, 2000);
+  }
+
+  private forget(id: string): void {
+    this.peers.delete(id);
+    this.emit({ t: "bye", from: id });
+  }
+
+  // ---- Players reached through the relays ----------------------------------
+
+  /** Heard through the relays: false when there is a direct link to them already. */
+  viaRelay(id: string, direct: string): boolean {
+    if (direct && this.linked(direct)) {
+      if (this.peers.get(id)?.relay) this.forget(id);
+      return false;
+    }
+    if (!this.peers.has(id)) {
+      if ([...this.peers.values()].filter((p) => p.relay).length >= 200) return false;
+      this.relay?.greet(id); // they may not know of me yet
+    }
+    const p = this.peer(id);
+    if (!p.relay) p.relay = true;
+    if (direct) p.direct = direct;
+    return true;
+  }
+
+  /** A direct link that has carried this player's moves. */
+  private linked(id: string): boolean {
+    const p = this.peers.get(id);
+    return !!p && !p.relay && !!p.area;
+  }
+
+  isRelayed(id: string): boolean {
+    return !!this.peers.get(id)?.relay;
+  }
+
+  /** Who needs my moves through the relays, and is a teammate among them on my floor? */
+  relayed(area: string, open: boolean): { near: string[]; together: boolean } {
+    const now = Date.now();
+    const list = [...this.peers].filter(([, p]) => p.relay && now - p.seen < RELAY_GONE_MS && (p.mate || (open && p.area === area)));
+    list.sort(([, a], [, b]) => Number(b.mate) - Number(a.mate));
+    return { near: list.slice(0, 40).map(([id]) => id), together: !open && list.some(([, p]) => p.mate && p.area === area) };
   }
 
   private notePeer(id: string, m: NetMsg): void {
     // Someone we'd lost track of (a phone waking up): meet again at once.
     if (!this.peers.has(id)) void this.hello(id, true);
     const p = this.peer(id);
+    if (!p.relay && !p.area) {
+      // The direct link works: it takes over from the relays.
+      const old = [...this.peers].find(([, o]) => o.relay && o.direct === id)?.[0];
+      if (old) {
+        this.emit({ t: "linked", from: id, old });
+        this.forget(old);
+      }
+    }
     p.name = text(m.name, 16) || "?";
     p.area = text(m.area, 40);
     p.seen = Date.now();
@@ -234,15 +306,16 @@ export class Net {
 
   /** Send to everyone (or the `to` player; team messages only to teammates). */
   send(m: NetMsg): void {
-    if (!this.sendRaw) return;
-    if (typeof m.to === "string") return this.sendRaw(m, m.to);
+    if (typeof m.to === "string") return this.sendTo(m, [m.to]);
     if (TEAM_ONLY.has(m.t)) return this.sendTo(m, this.members.map((x) => x.id).filter((id) => id !== this.id));
-    this.sendRaw(m);
+    this.sendRaw?.(m);
   }
 
   /** Send to these players only (e.g. chat: teammates and friends online). */
   sendTo(m: NetMsg, ids: string[]): void {
-    if (this.sendRaw && ids.length) this.sendRaw(m, ids);
+    const far = ids.filter((id) => this.isRelayed(id)), direct = ids.filter((id) => !far.includes(id));
+    if (far.length) this.relay?.send(m, far);
+    if (direct.length) this.sendRaw?.(m, direct);
   }
 
   /** Players in this place. */

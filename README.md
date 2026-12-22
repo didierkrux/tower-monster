@@ -56,7 +56,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Friends**: walk up to someone and press E to ask them; they can accept at once. Every account also has a friend
   code. ☰ menu > Friends & team: people playing now, requests, who is
   online and where (live), and join their team with one button (no permission needed between friends). The list is also kept on the device, in case a relay loses it.
-  When two devices can't connect directly, presence, chat and invitations go through the relays, encrypted (`mailbox.ts`).
+  A friend this device hears nothing from is still reached through the relays, encrypted (`mailbox.ts`).
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
 - **Teams**: E next to a friend, or the button on their card, joins them. Or everyone types the same **team name** in ☰ > Friends & team (any number of players), or opens the team's link. Each account stays in its team
@@ -115,7 +115,9 @@ nothing to set up. There is **no server to run**:
 
 - **Multiplayer**: browsers find each other through a few public Nostr relays (listed in
   `src/game/net.ts`), then talk directly (WebRTC, encrypted). The relays only see encrypted
-  introductions, never the game. Library: [Trystero](https://github.com/dmotz/trystero).
+  introductions. When two devices can't connect directly (firewall, VPN), the whole game between them goes
+  through the relays instead, a few times a second (`src/game/relay.ts`): moves and monsters are readable there,
+  chat and invitations are encrypted. Library: [Trystero](https://github.com/dmotz/trystero).
 - **Accounts on several devices**: each account's game is kept encrypted on the same relays
   (`src/game/cloud.ts`). The account link holds the only key that can read and change it.
 - **Leaderboard and friends**: also on the relays, signed with each account's key.
@@ -125,8 +127,7 @@ nothing to set up. There is **no server to run**:
 the app added to the home screen has its own storage: "I already have an account" on the start screen
 lets you paste the account link (or type its code). The game needs iOS 15 or later.
 
-Limits: the direct connection works almost everywhere, but some locked-down networks (schools,
-companies) can block it; and if every public relay in the list went down, others can be put in `net.ts`.
+Limits: through the relays, moves are a little less smooth than with a direct connection; and if every public relay in the list went down, others can be put in `net.ts`.
 
 ## Meebits integration
 

@@ -194,6 +194,8 @@ export const TYPE_PRICE: Record<MeebitType, number> = {
 export const skinPrice = (token: number): number => SKINS.find((s) => s.token === token)?.price ?? TYPE_PRICE[meebitType(token)];
 
 const rare = (...tokens: number[]) => tokens.map((token) => ({ token, price: TYPE_PRICE[meebitType(token)] }));
+/** A thrown spear hits a little harder than a stab. */
+export const THROW_POWER = 1.3;
 /** Meebits the player can wear. The first one is free; the first SKINS_ON_SHOW stand in the shop, the rest are in its list. */
 export const SKINS: { token: number; price: number }[] = [
   { token: 2000, price: 0 },
@@ -203,9 +205,15 @@ export const SKINS: { token: number; price: number }[] = [
   ...rare(8506, 45, 105, 178, 564, 155, 1990, 8369),
   { token: 15000, price: 350 },
   { token: 7000, price: 450 },
+  // Girls, also standing in the shop.
+  { token: 814, price: 80 }, { token: 13518, price: 120 }, { token: 4387, price: 180 }, { token: 11136, price: 220 },
+  // The rest is in the list only.
+  { token: 17091, price: 100 }, { token: 10739, price: 140 }, { token: 3196, price: 160 }, { token: 8754, price: 200 },
   ...rare(2785, 108, 7, 1445, 517, 256, 776, 10761),
 ];
-export const SKINS_ON_SHOW = 12;
+export const SKINS_ON_SHOW = 16;
+/** The girls among SKINS (the Meebits with the female skeleton). */
+export const GIRLS = new Set([2000, 3, 9999, 814, 13518, 4387, 11136, 17091, 10739, 3196, 8754]);
 
 export const LEVELS_PER_WORLD = 5;
 

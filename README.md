@@ -25,7 +25,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
     visitors and dissected. Each type has a rank, from Common to Divine; the rarer, the more it costs; type any number to see its type and price.
     The list of types comes from the traits on meebits.app, compiled by
     [find-the-meebits](https://github.com/shoheitanahara/find-the-meebits).
-  - **Training rooms**, in two homes (sign over the door): **archery** (targets at several distances, two
+  - **Training rooms**, in three homes, with a **spear hall** (dummies to stab, targets to throw at) (sign over the door): **archery** (targets at several distances, two
     of them moving; the centre scores most) and the **sword hall** (straw dummies). A bow or sword is lent
     if needed. The glowing circle starts a 30-second challenge, and your record is kept.
 - **The Tower**: closed, you can't see outside. In the hall, the receptionist explains the rules and the
@@ -74,6 +74,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | WASD / ZQSD, arrows | move (Shift: walk) |
 | Space / C | jump (twice: double jump with a flip) / crouch (dodges spells). A jump dodges a blow if you were on the ground for a moment before it |
 | J or left click | attack (with a bow: shoot) |
+| H | throw the spear, far (with a spear in hand) |
 | K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |
 | R / T / B | health potion / mana potion / bomb |
 | I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |

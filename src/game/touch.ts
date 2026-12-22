@@ -6,7 +6,7 @@ import type { Input } from "./input";
  *
  * - left side: a joystick that appears where the thumb lands (a light push walks, further runs)
  * - right side: drag to turn the camera, pinch with two fingers to zoom
- * - buttons: attack, spell, jump, crouch, and E (shown when there is something to use)
+ * - buttons: attack, spell, jump, crouch, throw (with a spear), and E (shown when there is something to use)
  */
 export class TouchControls {
   readonly root = document.createElement("div");
@@ -21,6 +21,7 @@ export class TouchControls {
       <button class="tb jump" data-code="Space">⤒</button>
       <button class="tb crouch" data-code="KeyC" data-hold="1">⤓</button>
       <button class="tb use" data-code="KeyE">E</button>
+      <button class="tb throw" data-code="KeyH">➶</button>
       <button class="tb dance" data-code="KeyG">💃</button>`;
     document.body.appendChild(this.root);
     this.stick(this.root.querySelector(".zone.stick")!);

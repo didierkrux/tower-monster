@@ -42,6 +42,7 @@ export class HandView {
   private readonly last = new Vector3();
   private lastYaw = 0;
   private lastPitch = 0;
+  private awayW = 0;
   private swayX = 0;
   private swayY = 0;
 
@@ -129,6 +130,9 @@ export class HandView {
         z += 0.05 * up - 0.18 * cut;
       }
     }
+    // A thrown spear: the empty hand drops out of view, then comes back up with it.
+    this.awayW += ((p.weaponAway ? 1 : 0) - this.awayW) * Math.min(1, dt * (p.weaponAway ? 40 : 10));
+    y -= this.awayW * 1.2;
     this.right.position.set(x, y, z);
     // Weapons point along +Z and the camera looks along -Z: turn round first, then tilt up.
     this.right.rotation.set(-tilt, yaw + Math.PI, roll, "YXZ");

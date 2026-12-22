@@ -82,7 +82,9 @@ export class Player {
   private attackDur = 0.45;
   private swung = false;
   /** "shoot": both arms forward (bow); otherwise an overhead swing */
-  private attackStyle: "swing" | "shoot" = "swing";
+  private attackStyle: "swing" | "shoot" | "throw" = "swing";
+  /** seconds until a thrown spear is back in the hand */
+  private awayT = 0;
   private castT = -1;
   private readonly castDur = 0.45;
   private cast = false;
@@ -127,7 +129,7 @@ export class Player {
   }
 
   get style(): "swing" | "shoot" {
-    return this.attackStyle;
+    return this.attackStyle === "shoot" ? "shoot" : "swing"; // a throw looks like a swing to others
   }
 
   get gear(): string[] {
@@ -201,11 +203,25 @@ export class Player {
   }
 
   setWeapon(w: WeaponDef): void {
+    if (w !== this.weapon) this.awayT = 0;
     this.weapon = w;
     this.weaponMesh?.removeFromParent();
     this.weaponMesh = buildWeapon(w);
     // In the T-pose the right hand points to -X; grip just past the wrist, blade facing forward.
     this.meebit.rig.attach(this.weaponMesh, "hand_r", new Vector3(-0.08, -0.02, 0.02));
+  }
+
+  get throwing(): boolean {
+    return this.attackT >= 0 && this.attackStyle === "throw";
+  }
+
+  /** The weapon has been thrown: the hand stays empty for a moment. */
+  letGo(seconds: number): void {
+    this.awayT = seconds;
+  }
+
+  get weaponAway(): boolean {
+    return this.awayT > 0;
   }
 
   /** Start falling from `height` above where the player stands. */
@@ -232,8 +248,8 @@ export class Player {
     this.attackT = this.castT = -1;
   }
 
-  attack(duration: number, style: "swing" | "shoot" = "swing"): boolean {
-    if (this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
+  attack(duration: number, style: "swing" | "shoot" | "throw" = "swing"): boolean {
+    if (this.awayT > 0 || this.attackT >= 0 || this.castT >= 0 || this.falling || this.frozen) return false;
     this.attackStyle = style;
     this.attackCount++;
     this.attackT = 0;
@@ -363,6 +379,8 @@ export class Player {
       resolve(this.position, PLAYER_RADIUS, colliders, bound);
     }
 
+    this.awayT = Math.max(0, this.awayT - dt);
+    for (const part of this.weaponMesh?.children ?? []) part.visible = this.awayT <= 0;
     if (this.attackT >= 0) {
       this.attackT += dt;
       if (!this.swung && this.attackT >= this.attackDur * 0.45) {

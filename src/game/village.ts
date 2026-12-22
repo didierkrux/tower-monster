@@ -45,9 +45,14 @@ const HOMES: { x: number; z: number; yaw: number }[] = [
   { x: -18, z: 12.5, yaw: R90 }, { x: 18, z: 12.5, yaw: -R90 },
   { x: -3.6, z: -20, yaw: 0 }, { x: 3.6, z: -20, yaw: 0 },
   { x: -9, z: 20.5, yaw: Math.PI }, { x: 9, z: 20.5, yaw: Math.PI },
+  // The outer streets. Every house turns its door to the middle (colliders need quarter turns).
+  { x: 0, z: 31, yaw: Math.PI }, { x: -14, z: 30.5, yaw: Math.PI }, { x: 14, z: 30.5, yaw: Math.PI },
+  { x: -14, z: -30, yaw: 0 }, { x: -5, z: -31.5, yaw: 0 }, { x: 5, z: -31.5, yaw: 0 }, { x: 14, z: -30, yaw: 0 },
+  { x: -31, z: -9, yaw: R90 }, { x: -32, z: 1, yaw: R90 }, { x: -31, z: 10.5, yaw: R90 }, { x: -27, z: -19, yaw: R90 }, { x: -26.5, z: 20, yaw: R90 },
+  { x: 31, z: -9, yaw: -R90 }, { x: 32, z: 1, yaw: -R90 }, { x: 31, z: 10.5, yaw: -R90 }, { x: 27, z: -19, yaw: -R90 }, { x: 26.5, z: 20, yaw: -R90 },
 ];
-/** Two of the homes are training rooms (by HOMES index). */
-const TRAINING_HOMES: Record<number, TrainingKind> = { 1: "archery", 2: "sword" };
+/** Three of the homes are training rooms (by HOMES index); the others have no sign. */
+const TRAINING_HOMES: Record<number, TrainingKind> = { 1: "archery", 2: "sword", 7: "spear" };
 
 /** Where you come back out of a training room: in front of its door. */
 export function trainingDoor(kind: TrainingKind): { at: Vector3; yaw: number } {
@@ -73,6 +78,9 @@ const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: Mot
   { token: 12, x: -6.6, z: 10.3, yaw: -1.33, motion: "chat2" },
   { token: 13, x: 8, z: -6.5, yaw: -0.6, motion: "idle4" },
   { token: 14, x: 12.5, z: 8.5, yaw: -2.2, motion: "idle2" },
+  { token: 11136, x: -23.5, z: 13.5, yaw: 1.2, motion: "idle4" },
+  { token: 17091, x: 5.2, z: 25.4, yaw: -1.9, motion: "chat1" },
+  { token: 4387, x: 3.6, z: 24.9, yaw: 1.25, motion: "chat2" },
 ];
 
 /** Where you come back out of a shop: just in front of its door, facing away from it. */
@@ -81,7 +89,7 @@ export function shopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
   return { at: new Vector3(h.x + Math.sin(h.yaw) * 5, 0, h.z + Math.cos(h.yaw) * 5), yaw: h.yaw };
 }
 
-export const VILLAGE_RADIUS = 27;
+export const VILLAGE_RADIUS = 38;
 export const TOWER_RADIUS = 4.5;
 /** Where the player lands after falling from the sky: right in front of the tower. */
 export const LANDING = new Vector3(4, 0, 12);
@@ -103,13 +111,13 @@ export function buildVillage(actions: VillageActions): Area {
   plaza.position.y = 0.01;
   plaza.receiveShadow = true;
   group.add(plaza);
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 320; i++) {
     const a = rand() * Math.PI * 2, r = 6 + rand() * (VILLAGE_RADIUS - 6);
     box(group, 0.6 + rand() * 0.6, 0.04, 0.6 + rand() * 0.6, vary(0xc4ae84, 0.15, rand), Math.cos(a) * r, 0.03, Math.sin(a) * r, { shadow: false });
   }
 
   // Fence round the village.
-  const posts = 84;
+  const posts = 118;
   for (let i = 0; i < posts; i++) {
     const a = (i / posts) * Math.PI * 2;
     const r = VILLAGE_RADIUS + 0.6;
@@ -171,18 +179,37 @@ export function buildVillage(actions: VillageActions): Area {
     group.add(b);
     colliders.push(boxCollider(x, z, 2.2, 0.7, yaw));
   }
-  for (const [x, z] of [[-6, 8.5], [6, 8.5], [-9, -4], [9, -4], [-4, -10], [4, -10], [-14, 8], [14, -9]]) {
+  for (const [x, z] of [[-6, 8.5], [6, 8.5], [-9, -4], [9, -4], [-4, -10], [4, -10], [-14, 8], [14, -9], [-25, 5.5], [25, 5.5], [-24, -13], [24, -13], [-6.5, 27], [8.5, 27], [-9.5, -26], [9.5, -26]]) {
     box(group, 0.15, 2.4, 0.15, 0x3a3a3a, x, 1.2, z);
     box(group, 0.4, 0.4, 0.4, 0xffd27a, x, 2.5, z, { emissive: 0xffb347, glow: 1.5 });
     colliders.push({ kind: "circle", x, z, r: 0.25 });
   }
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 150; i++) {
     const a = rand() * Math.PI * 2, r = 7 + rand() * (VILLAGE_RADIUS - 8);
     const c = [0xff6b8a, 0xffe066, 0xffffff, 0x9b7bff][Math.floor(rand() * 4)];
     box(group, 0.14, 0.14, 0.14, c, Math.cos(a) * r, 0.1, Math.sin(a) * r, { shadow: false });
   }
+  // A pond with lily pads, and a vegetable garden.
+  const pond = new Mesh(new CircleGeometry(2.8, 28), new MeshStandardMaterial({ color: 0x3f8fd0, roughness: 0.25, emissive: 0x1a4a7a, emissiveIntensity: 0.35 }));
+  pond.rotation.x = -Math.PI / 2;
+  pond.position.set(20.5, 0.09, -25);
+  group.add(pond);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    box(group, 0.8, 0.3 + rand() * 0.2, 0.7, vary(0x9a9a94, 0.2, rand), 20.5 + Math.cos(a) * 2.9, 0.15, -25 + Math.sin(a) * 2.9);
+  }
+  for (const [x, z] of [[19.6, -25.8], [21.4, -24.4], [20.9, -26.3]]) box(group, 0.5, 0.04, 0.5, 0x4fa04a, x, 0.13, z, { shadow: false });
+  colliders.push({ kind: "circle", x: 20.5, z: -25, r: 3.2 });
+  for (let row = 0; row < 4; row++) {
+    box(group, 5, 0.16, 0.7, 0x6b4a2b, -20.5, 0.08, -26.6 + row * 1.2);
+    for (let i = 0; i < 6; i++) {
+      const x = -22.6 + i * 0.85, z = -26.6 + row * 1.2;
+      box(group, 0.28, 0.24, 0.28, [0xf08a2a, 0xd8434a, 0x7ac04a, 0xf0b040][row], x, 0.26, z);
+      box(group, 0.1, 0.22, 0.1, 0x3f8a3a, x, 0.45, z, { shadow: false });
+    }
+  }
   // A few trees inside, many outside.
-  for (const [x, z] of [[-23, 1], [23, 1], [-14, -22], [14, -22], [-13, 22], [13, 22]]) {
+  for (const [x, z] of [[-23, 1], [23, 1], [-14, -22], [14, -22], [-13, 22], [13, 22], [-20.5, 27.5], [20.5, 27.5], [-33.5, -14.5], [33.5, -14.5], [0, -26], [-25.5, -6], [25.5, -5]]) {
     tree(group, x, z, 0.9, rand);
     colliders.push({ kind: "circle", x, z, r: 0.5 });
   }

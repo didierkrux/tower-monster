@@ -1,4 +1,5 @@
-// Training rooms, in two of the village's empty houses: the archery range and the sword hall.
+// Training rooms, in three of the village's houses: the archery range, the sword hall and the spear
+// hall (straw dummies to stab up close, and targets to throw at).
 // Hits always show points; walking onto the glowing circle starts a 30-second challenge.
 
 import { Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3 } from "three";
@@ -9,8 +10,8 @@ import { Npc } from "./npc";
 import type { Collider } from "./physics";
 import { box, seeded, sign, vary } from "./voxel";
 
-export type TrainingKind = "archery" | "sword";
-export const TRAINING_KINDS: TrainingKind[] = ["archery", "sword"];
+export type TrainingKind = "archery" | "sword" | "spear";
+export const TRAINING_KINDS: TrainingKind[] = ["archery", "sword", "spear"];
 
 export interface TrainingActions {
   leave(): void;
@@ -42,14 +43,15 @@ const DISC_Y = 1.15; // arrows fly at chest height
 const DUMMY_R = 0.45;
 
 export function buildTraining(kind: TrainingKind, actions: TrainingActions): Area & { training: Training } {
-  const [W, D] = kind === "archery" ? [14, 26] : [16, 14];
+  const [W, D] = { archery: [14, 26], sword: [16, 14], spear: [18, 26] }[kind];
+  const range = kind !== "sword"; // has targets to shoot or throw at
   const group = new Group();
   const keep = new Set<Object3D>();
-  const rand = seeded(kind === "archery" ? 41 : 43);
+  const rand = seeded({ archery: 41, sword: 43, spear: 47 }[kind]);
   const colliders: Collider[] = [];
   const npcs: Npc[] = [];
-  const wallColor = kind === "archery" ? 0x7a8a5a : 0x8a7060;
-  const trim = kind === "archery" ? 0xd8b04a : 0xb83a3a;
+  const wallColor = { archery: 0x7a8a5a, sword: 0x8a7060, spear: 0x5f7688 }[kind];
+  const trim = { archery: 0xd8b04a, sword: 0xb83a3a, spear: 0x3aa0c8 }[kind];
 
   // Floor: grass on the range, planks in the hall.
   for (let x = -W / 2; x < W / 2; x += 1) {
@@ -92,7 +94,7 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
     { kind: "box", minX: -W / 2 - 1, maxX: -W / 2, minZ: -D / 2 - 1, maxZ: D / 2 + 1 },
     { kind: "box", minX: W / 2, maxX: W / 2 + 1, minZ: -D / 2 - 1, maxZ: D / 2 + 1 },
   );
-  for (const [x, z] of kind === "archery" ? [[-3, 6], [3, 6], [-3, -4], [3, -4]] : [[-4, -2], [4, -2], [0, 3]]) {
+  for (const [x, z] of range ? [[-3, 6], [3, 6], [-3, -4], [3, -4]] : [[-4, -2], [4, -2], [0, 3]]) {
     box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
     box(group, 0.45, 0.35, 0.45, 0xffe9a8, x, H - 0.75, z, { emissive: 0xffc56a, glow: 1.6, shadow: false });
   }
@@ -103,9 +105,9 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
 
   // The coach, by the door, and the glowing circle that starts a challenge.
   const coachAt = new Vector3(W / 2 - 1.6, 0, D / 2 - 2.4);
-  npcs.push(new Npc(group, kind === "archery" ? 21 : 22, coachAt, -Math.PI / 2 - 0.4, "idle2"));
+  npcs.push(new Npc(group, { archery: 21, sword: 22, spear: 13518 }[kind], coachAt, -Math.PI / 2 - 0.4, "idle2"));
   colliders.push({ kind: "circle", x: coachAt.x, z: coachAt.z, r: 0.5 });
-  const padAt = new Vector3(0, 0, kind === "archery" ? D / 2 - 4 : 3.2);
+  const padAt = new Vector3(0, 0, range ? D / 2 - 4 : 3.2);
   const pad = new Mesh(new CylinderGeometry(1.1, 1.1, 0.06, 32), new MeshStandardMaterial({ color: trim, emissive: trim, emissiveIntensity: 0.8 }));
   pad.position.set(padAt.x, 0.03, padAt.z);
   group.add(pad);
@@ -115,10 +117,29 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
   const dummies: Dummy[] = [];
   let time = 0;
 
-  if (kind === "archery") {
+  const dummy = (at: Vector3) => {
+    const g = new Group();
+    box(g, 0.14, 0.9, 0.14, 0x6b4a2b, 0, 0.45, 0);
+    box(g, 0.75, 0.95, 0.55, 0xd8b85a, 0, 1.3, 0);
+    box(g, 1.3, 0.18, 0.18, 0x6b4a2b, 0, 1.55, 0);
+    box(g, 0.5, 0.5, 0.5, 0xe0c878, 0, 2.05, 0);
+    box(g, 0.08, 0.08, 0.02, 0x2a2a2a, -0.12, 2.1, 0.26);
+    box(g, 0.08, 0.08, 0.02, 0x2a2a2a, 0.12, 2.1, 0.26);
+    g.position.copy(at);
+    g.rotation.y = Math.atan2(padAt.x - at.x, padAt.z - at.z);
+    group.add(g);
+    keep.add(g);
+    dummies.push({ obj: g, at, wobble: 0, dir: new Vector3() });
+    colliders.push({ kind: "circle", x: at.x, z: at.z, r: DUMMY_R });
+  };
+
+  if (range) {
     // A shooting line on the floor, and targets further and further away; two slide side to side.
-    box(group, W - 1, 0.02, 0.15, 0xffffff, 0, 0.01, D / 2 - 5.6, { shadow: false });
-    const spots: [number, number, number, number][] = [
+    if (kind === "archery") box(group, W - 1, 0.02, 0.15, 0xffffff, 0, 0.01, D / 2 - 5.6, { shadow: false });
+    else box(group, 10, 0.02, 0.15, 0xffffff, 3.5, 0.01, D / 2 - 5.6, { shadow: false });
+    const spots: [number, number, number, number][] = kind === "spear" ? [
+      [1.5, 1, 0, 0], [6, -1, 0, 0], [3.5, -4.5, 2.5, 0.8], [0, -8, 0, 0], [4, -10, 3.5, 1.1],
+    ] : [
       [-3.5, -1, 0, 0], [3.5, -3, 0, 0], [0, -6, 3.5, 0.9], [-3, -9.5, 0, 0], [3, -10.5, 4, 1.3],
     ];
     for (const [x, z, slide, speed] of spots) {
@@ -141,25 +162,34 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
       if (!slide) colliders.push({ kind: "box", minX: x - 0.8, maxX: x + 0.8, minZ: z - 0.4, maxZ: z + 0.2 });
     }
     // Haystacks along the walls.
+    if (kind === "spear") {
+      // On the left, close combat: dummies in front of a fence, and spears on the wall.
+      for (const [x, z] of [[-6.6, 8.6], [-6.4, 6], [-4, 4.8]]) dummy(new Vector3(x, 0, z));
+      box(group, 6.2, 0.14, 0.14, 0x8a6538, -5.9, 0.95, 2.9);
+      box(group, 6.2, 0.14, 0.14, 0x8a6538, -5.9, 0.5, 2.9);
+      for (const x of [-8.6, -5.9, -3]) box(group, 0.2, 2.9, 0.2, 0x6b4a2b, x, 1.45, 2.9);
+      colliders.push({ kind: "box", minX: -9, maxX: -2.8, minZ: 2.7, maxZ: 3.1 });
+      const near = sign(t("train.spear.near"), 3.6, "#1a3a4a", "#ffe58a");
+      near.position.set(-5.9, 2.5, 3.05);
+      group.add(near);
+      for (let i = 0; i < 5; i++) {
+        box(group, 0.06, 2.6, 0.06, 0x7a5530, -W / 2 + 0.2, 1.4, 5 + i * 0.6);
+        box(group, 0.05, 0.4, 0.14, 0xc9d0d8, -W / 2 + 0.2, 2.85, 5 + i * 0.6);
+      }
+      // On the right, the throwing range.
+      for (const x of [6.7, 8.6]) box(group, 0.16, 2.9, 0.16, 0x6b4a2b, x, 1.45, 4.6);
+      const far = sign(t("train.spear.far"), 2.4, "#1a3a4a", "#ffe58a");
+      far.position.set(7.65, 2.5, 4.72);
+      group.add(far);
+      colliders.push({ kind: "box", minX: 6.6, maxX: 8.7, minZ: 4.5, maxZ: 4.7 });
+    }
     for (const [x, z] of [[-W / 2 + 1, -2], [W / 2 - 1, -7], [-W / 2 + 1, -11]]) box(group, 1.4, 1, 1.2, 0xd8b85a, x, 0.5, z);
   } else {
     // Straw dummies in a half circle round the challenge circle, and weapon racks on the walls.
     for (let i = 0; i < 5; i++) {
       const a = Math.PI * (0.15 + 0.175 * i);
       const at = new Vector3(Math.cos(a) * 3.4, 0, 3.2 - Math.sin(a) * 3.4);
-      const g = new Group();
-      box(g, 0.14, 0.9, 0.14, 0x6b4a2b, 0, 0.45, 0);
-      box(g, 0.75, 0.95, 0.55, 0xd8b85a, 0, 1.3, 0);
-      box(g, 1.3, 0.18, 0.18, 0x6b4a2b, 0, 1.55, 0);
-      box(g, 0.5, 0.5, 0.5, 0xe0c878, 0, 2.05, 0);
-      box(g, 0.08, 0.08, 0.02, 0x2a2a2a, -0.12, 2.1, 0.26);
-      box(g, 0.08, 0.08, 0.02, 0x2a2a2a, 0.12, 2.1, 0.26);
-      g.position.copy(at);
-      g.rotation.y = Math.atan2(-at.x, padAt.z - at.z);
-      group.add(g);
-      keep.add(g);
-      dummies.push({ obj: g, at, wobble: 0, dir: new Vector3() });
-      colliders.push({ kind: "circle", x: at.x, z: at.z, r: DUMMY_R });
+      dummy(at);
     }
     for (const x of [-5, -2, 2, 5]) {
       box(group, 2, 0.12, 0.3, 0x6b4a2b, x, 1.8, -D / 2 + 0.3);
@@ -215,7 +245,7 @@ export function buildTraining(kind: TrainingKind, actions: TrainingActions): Are
         if (dist > 0.5 && to.normalize().dot(fwd) < Math.cos(arc)) continue;
         d.wobble = 1;
         d.dir.copy(to).setY(0).normalize();
-        actions.score(damage, d.at.clone().setY(1.6));
+        actions.score(kind === "spear" ? 8 : damage, d.at.clone().setY(1.6));
         hit = true;
       }
       return hit;

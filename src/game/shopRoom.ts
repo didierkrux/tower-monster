@@ -2,7 +2,7 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { GEAR, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
+import { GEAR, GIRLS, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
 import { meebitType, TIER_COLOR } from "./meebitTypes";
 import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
@@ -79,11 +79,11 @@ function bigSlots(): Slot[] {
   return out;
 }
 
-/** A bigger shop's stands: two columns on each side, three rows, the middle left clear. */
-function gridSlots(): Slot[] {
+/** A bigger shop's stands: two columns on each side, the middle left clear. */
+function gridSlots(rows = [2.2, -0.6, -3.4]): Slot[] {
   const out: Slot[] = [];
   for (const x of [-(W / 2 - 1.6), -(W / 2 - 5.4), W / 2 - 5.4, W / 2 - 1.6]) {
-    for (const z of [2.2, -0.6, -3.4]) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
+    for (const z of rows) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
   }
   return out;
 }
@@ -106,9 +106,9 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [30, 21] : kind === "magic" || kind === "skins" ? [22, 15] : [14, 11];
+  [W, D] = kind === "armory" ? [30, 21] : kind === "skins" ? [22, 18] : kind === "magic" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
-  const slots = kind === "armory" ? bigSlots() : kind === "magic" || kind === "skins" ? gridSlots() : SLOTS;
+  const slots = kind === "armory" ? bigSlots() : kind === "skins" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "magic" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   const theme = THEMES[kind];
@@ -292,7 +292,7 @@ function itemName(kind: ShopKind, i: number): string {
     case "armory": return tr(WEAPONS[i].name);
     case "magic": return tr(SPELLS[i].name);
     case "heal": return tr(ITEMS[i].name);
-    case "skins": return `${t(`type.${meebitType(SKINS[i].token)}`)} #${SKINS[i].token}`;
+    case "skins": return `${t(GIRLS.has(SKINS[i].token) ? "type.girl" : `type.${meebitType(SKINS[i].token)}`)} #${SKINS[i].token}`;
     case "gear": return tr(GEAR[i].name);
   }
 }

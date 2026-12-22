@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
   skinPrice, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, GIRLS, THROW_POWER,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -31,7 +31,8 @@ import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
 import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
 import { onlineById } from "./multiplayer";
-import { box } from "./voxel";
+import { box, keepMaterial } from "./voxel";
+import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
 
@@ -63,6 +64,9 @@ function loadView(): View {
     return "behind";
   }
 }
+
+/** For a projectile whose shape is what it carries. */
+const NOTHING = keepMaterial(new MeshBasicMaterial({ visible: false }));
 
 interface Projectile {
   mesh: Mesh;
@@ -992,6 +996,7 @@ export class Game {
     void this.ui.fade(() => {
       this.clearCombat(); // before build(): a floor spawns its monsters while building
       this.setArea(build());
+      this.camYaw = this.player.yaw + Math.PI; // look the way the player comes in
     }).then(() => {
       this.mode = "play";
       after?.();
@@ -1145,10 +1150,11 @@ export class Game {
   private weaponInHand(): WeaponDef {
     const own = WEAPONS.find((x) => x.id === this.save.weapon)!;
     if (this.area?.kind !== "training") return own;
-    const wantBow = this.trainingKind === "archery";
-    if (!!own.ranged === wantBow) return own;
-    const owned = WEAPONS.filter((w) => !!w.ranged === wantBow && this.save.weapons[w.id]);
-    return owned[owned.length - 1] ?? WEAPONS.find((x) => x.id === (wantBow ? "bow" : "wood-sword"))!;
+    const kind = this.trainingKind;
+    const suits = (w: WeaponDef) => (kind === "archery" ? !!w.ranged : kind === "spear" ? w.style === "spear" : !w.ranged);
+    if (suits(own)) return own;
+    const owned = WEAPONS.filter((w) => suits(w) && this.save.weapons[w.id]);
+    return owned[owned.length - 1] ?? WEAPONS.find((x) => x.id === { archery: "bow", spear: "spear", sword: "wood-sword" }[kind])!;
   }
 
   private tryAttack(): void {
@@ -1157,8 +1163,24 @@ export class Game {
     if (this.player.attack(w.cooldown, w.ranged ? "shoot" : "swing") && target) this.player.face(target.position);
   }
 
+  /** H: throw the spear far. A new one is in the hand a moment later. */
+  private throwSpear(): void {
+    const w = this.weaponInHand();
+    if (w.style !== "spear") return;
+    const target = this.nearestMonster(16);
+    if (this.player.attack(w.cooldown, "throw") && target) this.player.face(target.position);
+  }
+
   private swingHits(): void {
     const w = this.weaponInHand();
+    if (this.player.throwing) {
+      const dir = this.player.forward(), from = this.player.position.clone().addScaledVector(dir, 0.7);
+      from.y += 1.15;
+      audio.play("swing");
+      this.shoot(from, dir.multiplyScalar(22), weaponDamage(w, this.save.weapons[w.id] ?? 1) * THROW_POWER, true, undefined, w.color, true, false, buildWeapon(w));
+      this.player.letGo(0.8);
+      return;
+    }
     const level = this.save.weapons[w.id] ?? 1;
     const fwd = this.player.forward();
     const me = this.player.position;
@@ -1535,7 +1557,7 @@ export class Game {
     }
   }
 
-  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false, visual = false): void {
+  private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false, visual = false, thrown?: Object3D): void {
     if (!fromPlayer && !visual) this.mp.sendShot(from, vel, color);
     const c = spell?.color ?? color;
     const size = fromPlayer ? 0.35 : 0.3;
@@ -1545,6 +1567,14 @@ export class Game {
     if (arrow) {
       mesh.lookAt(from.clone().add(vel));
       mesh.userData.arrow = true;
+      if (thrown) {
+        // The weapon itself flies, in place of the arrow.
+        mesh.scale.setScalar(1);
+        mesh.material = NOTHING;
+        mesh.castShadow = false;
+        thrown.position.z = -0.6;
+        mesh.add(thrown);
+      }
     }
     this.projectiles.push({
       mesh, vel, damage, fromPlayer, color: c,
@@ -1759,6 +1789,7 @@ export class Game {
       next && level < WEAPON_MAX_LEVEL ? t("stat.damageUp", { n, m: weaponDamage(w, level + 1) }) : t("stat.damage", { n }),
       t("stat.rate", { n: (1 / w.cooldown).toFixed(1) }), t("stat.dps", { n: Math.round(n / w.cooldown) }),
       t("stat.range", { n: w.range }), t(w.ranged ? "width.arrow" : `width.${width}`), t("stat.push", { n: w.knockback }),
+      ...(w.style === "spear" ? [t("stat.throw", { n: Math.round(n * THROW_POWER) })] : []),
     ];
   }
 
@@ -1893,7 +1924,7 @@ export class Game {
             const price = skinPrice(token), type = meebitType(token);
             const owned = s.skins.includes(token) || wallet.includes(token);
             return {
-              title: `${t(`type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
+              title: `${t(GIRLS.has(token) ? "type.girl" : `type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
               tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
               stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
@@ -2172,6 +2203,7 @@ export class Game {
           if (shift) this.danceNumber(i); // Shift + 1..9: that dance
           else if (this.save.spellSlots[i]) this.save.spell = this.save.spellSlots[i];
         }
+        if (input.wasPressed("KeyH")) this.throwSpear();
         if (input.wasPressed("KeyL")) this.nextSpell();
         if (input.wasPressed("KeyG")) this.danceNext();
         if (input.wasPressed("KeyB")) this.throwBomb();
@@ -2275,6 +2307,7 @@ export class Game {
     const p = this.player, s = this.save, area = this.area!;
     this.ui.setBars(p.hp, this.maxHp, p.mana, p.maxMana);
     this.ui.setCoins(s.coins);
+    document.body.classList.toggle("has-spear", this.weaponInHand().style === "spear");
     const alive = this.monsters.filter((m) => m.alive).length;
     if (area.kind === "floor") {
       this.ui.setLocation(`${area.name} · ${tr(worldDef(worldOf(this.floor)).name)}`,
@@ -2296,7 +2329,7 @@ export class Game {
     const w = this.weaponInHand();
     // A short bar: the weapon, the spell in hand, and only the items you have.
     const sp = SPELLS.find((x) => x.id === s.spell);
-    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id]}`, color: hex(w.color) }];
+    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id] ?? ""}`.trim(), color: hex(w.color) }];
     if (sp) {
       const n = s.spellSlots.length;
       slots.push({ key: "K", label: n > 1 ? `${tr(sp.name)} ⇄` : tr(sp.name), color: hex(sp.color), selected: true,

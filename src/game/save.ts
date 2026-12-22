@@ -40,7 +40,7 @@ export interface SaveData {
   bestFloor: number;
   seenWelcome: boolean;
   /** best scores in the training rooms */
-  training?: { archery?: number; sword?: number };
+  training?: { archery?: number; sword?: number; spear?: number };
   /** the Meebits of the player's own wallet, wearable for free (null: disconnected) */
   wallet?: WalletMeebits | null;
   /** dances unlocked (motion names), in the order they were unlocked */

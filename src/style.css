@@ -452,3 +452,7 @@ body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius:
 }
 #toast { width: max-content; max-width: min(860px, 88vw); }
 @media (max-height: 520px) { #toast { max-width: 62vw; } }
+
+/* Throwing the spear: only with one in hand. */
+#touch .throw { right: calc(max(24px, var(--sar)) + 18px); bottom: calc(208px + var(--sab)); width: 54px; height: 54px; background: rgb(30 120 170 / 0.65); display: none; }
+body.has-spear #touch .throw { display: block; }

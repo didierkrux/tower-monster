@@ -342,6 +342,8 @@ const STRINGS = {
   "tier.divine": { fr: "Divin", en: "Divine" },
   "type.common": { fr: "{n} sur 20 000", en: "{n} of 20,000" },
   "type.rarity": { fr: "⭐ Seulement {n} sur 20 000", en: "⭐ Only {n} of 20,000" },
+  "shop.try": { fr: "👁 Essayer", en: "👁 Try it on" },
+  "shop.back": { fr: "Retour", en: "Back" },
   "shop.see": { fr: "Voir", en: "Look" },
   "shop.any": { fr: "N'importe quel Meebit", en: "Any Meebit" },
   "shop.any.desc": { fr: "Tape un numéro de 1 à 20000 pour voir son type et son prix.", en: "Type a number from 1 to 20000 to see its type and price." },

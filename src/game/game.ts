@@ -55,6 +55,8 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
 const FALL_CFG: [number, number] = [15, 0.2];
 /** Looking at the body, and at the soul above it. */
 const DEATH_CFG: [number, number] = [7.5, 0.62];
+/** Trying something on: close, at eye level. */
+const TRY_CFG: [number, number] = [5, 0.16];
 /** Camera round the player after landing: off to one side, so the tower doesn't fill the view. */
 const LANDING_CAM_YAW = -0.75;
 const FALL_HEIGHT = 45;
@@ -530,14 +532,24 @@ export class Game {
   private wear(token: number): void {
     this.save.skin = this.skinShown = token;
     writeSave(this.save);
+    void this.showSkin(token);
+  }
+
+  /** Turn into this Meebit; false when it can't be shown. */
+  private showSkin(token: number): Promise<boolean> {
     this.ui.loading(t("loading.skin", { n: token }));
     const turn = ++this.wearing;
-    void this.loadMeebit(token).then((m) => {
-      if (turn !== this.wearing) return m.dispose(); // another one was picked meanwhile
+    return this.loadMeebit(token).then((m) => {
+      if (turn !== this.wearing) {
+        m.dispose(); // another one was picked meanwhile
+        return false;
+      }
       this.stage.scene.add(m.object);
       this.player.setMeebit(m);
+      return true;
     }).catch(() => {
       if (turn === this.wearing) this.ui.toast(t("skin.failed"), "", 3);
+      return false;
     }).finally(() => {
       if (turn === this.wearing) this.ui.loading(null);
     });
@@ -2150,6 +2162,36 @@ export class Game {
   }
 
   /** A garment to buy, put on or take off. */
+  private tryAction(onClick: () => void): Card["actions"][number] {
+    return { label: t("shop.try"), look: true, onClick };
+  }
+
+  /** wearing something from a shop to see how it looks: the Meebit turns in front of the camera */
+  private trying = false;
+
+  /** Look at something on yourself before buying it. From a shop's list, the list opens again after. */
+  private async tryOn(kind: ShopKind, title: string, price: number, show: () => boolean | Promise<boolean>, back: () => void, buy: () => void): Promise<void> {
+    if (this.trying) return;
+    const listed = this.ui.isPanelOpen;
+    if (listed) this.ui.closePanel();
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    this.trying = this.player.frozen = true;
+    const p = this.player, yaw = p.yaw, cam = this.camYaw;
+    p.yaw = cam; // face the camera, which already has a clear view
+    const shown = await show();
+    const bought = shown && (await this.ui.tryBar(title, this.priceLabel(t("shop.buy"), price), this.save.coins >= price));
+    if (bought) buy();
+    else back();
+    this.trying = p.frozen = false;
+    p.yaw = yaw;
+    this.camYaw = cam;
+    this.mode = "play";
+    this.input.reset();
+    if (listed) this.openShop(kind);
+  }
+
   private clothesCard(c: ClothesDef, images = true): Card {
     const s = this.save, owned = s.clothes.includes(c.id), worn = s.outfit.includes(c.id);
     const change = () => {
@@ -2164,7 +2206,14 @@ export class Game {
           if (!this.spend(c.price)) return;
           s.clothes.push(c.id);
           change();
-        } }],
+        } }, this.tryAction(() => this.tryOn("clothes", tr(c.name), c.price, () => {
+          this.player.setGear([...s.gear, ...changeClothes(s.outfit, c.id)]);
+          return true;
+        }, () => this.player.setGear(this.dressed()), () => {
+          if (!this.spend(c.price)) return;
+          s.clothes.push(c.id);
+          change();
+        }))],
     };
   }
 
@@ -2308,7 +2357,12 @@ export class Game {
                   if (!this.spend(price)) return;
                   s.skins.push(token);
                   wear(token);
-                } }],
+                } }, ...(owned ? [] : [this.tryAction(() => this.tryOn("skins", `${t(skinLabel(token))} #${token}`, price,
+                  () => this.showSkin(token), () => void this.showSkin(s.skin), () => {
+                    if (!this.spend(price)) return void this.showSkin(s.skin);
+                    s.skins.push(token);
+                    wear(token);
+                  }))])],
             };
           };
           const cards = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))].map(skinCard);
@@ -2424,13 +2478,14 @@ export class Game {
       card: (i) => this.shopInfo(kind, false).cards()[i] ?? null,
       use: (i) => {
         const card = this.shopInfo(kind, false).cards()[i];
-        const act = card?.actions.find((a) => !a.disabled);
+        const act = card?.actions.find((a) => a.look) ?? card?.actions.find((a) => !a.disabled);
         const at = this.player.position.clone().setY(2.3);
         if (!act) {
           this.effects.text(at, t("shop.cannot"), "mana");
           return;
         }
         act.onClick();
+        if (act.look) return;
         this.effects.burst(at.setY(1.2), 0xffd23f, 16, 3, 0.1, true);
         this.effects.text(at.setY(2.4), "✓", "gold");
       },
@@ -2811,7 +2866,7 @@ export class Game {
   /** Looking through the Meebit's eyes right now. */
   private get inFirst(): boolean {
     const p = this.player;
-    return this.view === "first" && !!p && !p.falling && !p.dead && !p.motion?.startsWith("dance-");
+    return this.view === "first" && !!p && !this.trying && !p.falling && !p.dead && !p.motion?.startsWith("dance-");
   }
 
   private updateCamera(dt: number): void {
@@ -2821,6 +2876,7 @@ export class Game {
     const inTower = area.kind !== "village" && area.kind !== "moon";
     const look = p.position.clone().setY(p.position.y + (p.dead ? 0.9 : 1));
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
+    if (this.trying) p.yaw += dt * 0.8;
     if (this.inFirst) {
       // In the Meebit's head, looking where it faces. Zoom narrows the field of view.
       const fwd = p.forward();
@@ -2840,15 +2896,15 @@ export class Game {
     this.setFov(40);
     // First person steps out of the body to watch it fall, dance or die.
     const view = this.view === "first" ? "behind" : this.view;
-    const [dist, pitch] = p.dead ? DEATH_CFG : p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[view][inTower ? "tower" : "village"];
+    const [dist, pitch] = p.dead ? DEATH_CFG : this.trying ? TRY_CFG : p.falling && p.position.y > 6 ? FALL_CFG : VIEW_CFG[view][inTower ? "tower" : "village"];
     const k = Math.min(1, dt * 3);
     if (p.dead) this.camYaw += dt * 0.22; // turn slowly round the body
-    this.camDist += ((p.dead ? dist : dist * this.zoom) - this.camDist) * k;
-    this.camPitch += (MathUtils.clamp(pitch + (p.dead ? 0 : this.pitchAdjust), 0.08, 1.48) - this.camPitch) * k;
+    this.camDist += ((p.dead || this.trying ? dist : dist * this.zoom) - this.camDist) * k;
+    this.camPitch += (MathUtils.clamp(pitch + (p.dead || this.trying ? 0 : this.pitchAdjust), 0.08, 1.48) - this.camPitch) * k;
     const flat = Math.cos(this.camPitch) * this.camDist;
     const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
     // Close behind the player, look a little ahead of them.
-    const shift = view === "behind" && !p.falling && !p.dead
+    const shift = view === "behind" && !p.falling && !p.dead && !this.trying
       ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5)
       : new Vector3();
     this.lookShift.lerp(shift, Math.min(1, dt * 6));

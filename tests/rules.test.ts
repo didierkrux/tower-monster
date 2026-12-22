@@ -79,6 +79,10 @@ test("the moon comes right after the tenth world", async () => {
   const { MOON_FLOOR, onMoon, paletteOf, worldDef, worldOf } = await import("../src/game/catalog");
   expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR)]).toEqual([10, 11]);
   expect([onMoon(50), onMoon(51)]).toEqual([false, true]);
-  expect(worldDef(10).name.en).toBe("The Void");
+  expect(worldDef(10).name.en).toBe("Robot City");
+  // Eleven looks: ten worlds and the moon, none twice.
+  const all = Array.from({ length: 11 }, (_, i) => i + 1);
+  expect(new Set(all.map((w) => worldDef(w).name.en)).size).toBe(11);
+  expect(new Set(all.map(paletteOf)).size).toBe(11);
   for (const w of [11, 12, 40]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Moon World", 5]);
 });

@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.42.0", date: "2026-12-22", emoji: "🍭", title: { fr: "Cinq nouveaux mondes", en: "Five new worlds" }, items: [
+    { fr: "Les mondes 6 à 10 ont chacun leur décor : jungle géante, désert doré, abysses, pays des bonbons et cité des robots", en: "Worlds 6 to 10 each have their own look: giant jungle, golden desert, deep sea, candy land and robot city" },
+    { fr: "Essaie les vêtements et les skins sur toi avant de les acheter", en: "Try clothes and skins on before you buy them" },
+    { fr: "Les portails tourbillonnent, comme dans la vidéo", en: "Portals swirl, like in the video" },
+  ] },
   { version: "0.41.0", date: "2026-12-22", emoji: "🗂️", title: { fr: "On s'y retrouve mieux", en: "Easier to find your way" }, items: [
     { fr: "Le sac est rangé en onglets : armes, sorts, objets, tenue et danses", en: "The bag has tabs: weapons, spells, items, outfit and dances" },
     { fr: "Les niveaux sont rangés par monde, avec un grand bouton Continuer", en: "Levels are sorted by world, with a big Continue button" },

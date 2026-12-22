@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.42.0 · 🍭 Five new worlds
+
+_2026-12-22_
+
+- Worlds 6 to 10 each have their own look: giant jungle, golden desert, deep sea, candy land and robot city
+- Try clothes and skins on before you buy them
+- Portals swirl, like in the video
+
 ## 0.41.0 · 🗂️ Easier to find your way
 
 _2026-12-22_

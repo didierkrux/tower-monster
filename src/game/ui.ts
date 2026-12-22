@@ -25,6 +25,8 @@ const CHAT_KEEP = 100;
 const tierTag = (r: Card["tier"]): string => (r ? `<div class="tier" style="--t:${r.color}">${esc(r.label)}</div>` : "");
 
 export interface CardAction {
+  /** only shows it on you: nothing is bought */
+  look?: boolean;
   label: string;
   disabled?: boolean;
   primary?: boolean;
@@ -651,6 +653,35 @@ export class Ui {
     window.addEventListener("keydown", onKey, true);
     draw();
     el.classList.remove("hidden");
+  }
+
+  /** Under the Meebit trying something on: buy it (true) or go back (false). */
+  tryBar(title: string, buy: string, affordable: boolean): Promise<boolean> {
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.panelOpen = true;
+    const el = $("#trying");
+    el.innerHTML = `<b>${esc(title)}</b><div><button class="back">${esc(t("shop.back"))}</button><button class="primary" ${affordable ? "" : "disabled"}>${esc(buy)}</button></div>`;
+    el.classList.remove("hidden");
+    document.body.classList.add("trying");
+    return new Promise((done) => {
+      const end = (bought: boolean) => {
+        window.removeEventListener("keydown", onKey, true);
+        el.classList.add("hidden");
+        document.body.classList.remove("trying");
+        this.panelOpen = false;
+        done(bought);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.code === "Space" || e.code === "Enter") e.preventDefault(); // never buys by mistake
+        if (e.code === "Escape") {
+          e.preventDefault();
+          end(false);
+        }
+      };
+      window.addEventListener("keydown", onKey, true);
+      el.querySelector<HTMLButtonElement>(".back")!.onclick = () => end(false);
+      el.querySelector<HTMLButtonElement>(".primary")!.onclick = () => end(true);
+    });
   }
 
   // ---- Screens ---------------------------------------------------------

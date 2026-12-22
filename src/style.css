@@ -577,3 +577,15 @@ body.touch .tabs button { min-height: 42px; }
   background: rgb(36 160 84 / 0.92); border: 3px solid #d8ffe0; box-shadow: 0 0 18px #3dff7a; animation: guide 0.8s ease-in-out infinite alternate; }
 @keyframes guide { from { transform: translateY(-7px); } to { transform: translateY(5px); } }
 .lb-wait { font-size: 13px; opacity: 0.7; }
+
+/* Trying something on */
+#trying { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 16px;
+  padding: 12px 16px; border-radius: 16px; background: rgb(28 22 48 / 0.92); border: 1px solid rgb(255 255 255 / 0.16); color: #fff; font-size: 17px; }
+#trying.hidden { display: none; }
+#trying div { display: flex; gap: 8px; }
+#trying button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 11px; background: #3b3358; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; }
+#trying button.primary { background: linear-gradient(#8f63ff, #6a3fe0); }
+#trying button:disabled { opacity: 0.45; cursor: default; }
+body.trying #touch, body.trying #slots, body.trying #prompt { visibility: hidden; }
+.card .actions { flex-wrap: wrap; }
+.card .actions button { flex: 1 1 auto; white-space: nowrap; padding-left: 8px; padding-right: 8px; }

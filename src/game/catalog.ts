@@ -318,6 +318,9 @@ export const LEVELS_PER_WORLD = 5;
 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
+/** How a world is furnished (see scenery.ts); without one, plain stone pillars. */
+export type Scenery = "jungle" | "desert" | "deep" | "candy" | "neon";
+
 export interface WorldDef {
   name: Text;
   floor: number;
@@ -325,6 +328,7 @@ export interface WorldDef {
   sky: number;
   accent: number;
   monsters: MonsterKind[];
+  scenery?: Scenery;
 }
 
 export const WORLDS: WorldDef[] = [
@@ -333,6 +337,11 @@ export const WORLDS: WorldDef[] = [
   { name: { fr: "Le Volcan", en: "The Volcano" }, floor: 0x5a3a32, wall: 0x3a2420, sky: 0x40130c, accent: 0xff6a2a, monsters: ["goblin", "bat", "golem", "shaman"] },
   { name: { fr: "Le Glacier", en: "The Glacier" }, floor: 0xcfe6f2, wall: 0x9fc0d4, sky: 0xe6f5ff, accent: 0x5ad1ff, monsters: ["slime", "golem", "shaman", "bat"] },
   { name: { fr: "Le Néant", en: "The Void" }, floor: 0x22202e, wall: 0x14121c, sky: 0x07060c, accent: 0xff4fd8, monsters: ["goblin", "bat", "golem", "shaman"] },
+  { name: { fr: "La Jungle géante", en: "The Giant Jungle" }, floor: 0x4a7a3a, wall: 0x4e6238, sky: 0x1a2a12, accent: 0xb8ff5a, monsters: ["slime", "bat", "goblin", "shaman"], scenery: "jungle" },
+  { name: { fr: "Le Désert doré", en: "The Golden Desert" }, floor: 0xd9b36a, wall: 0xb98a4e, sky: 0x3a2814, accent: 0xffc83a, monsters: ["goblin", "golem", "bat"], scenery: "desert" },
+  { name: { fr: "Les Abysses", en: "The Deep Sea" }, floor: 0x2c6a86, wall: 0x1d4a6c, sky: 0x08202e, accent: 0x3affd8, monsters: ["slime", "shaman", "bat", "golem"], scenery: "deep" },
+  { name: { fr: "Le Pays des bonbons", en: "Candy Land" }, floor: 0xffc2de, wall: 0xe88abc, sky: 0x4a1f3a, accent: 0xfff0a0, monsters: ["slime", "goblin", "golem", "shaman"], scenery: "candy" },
+  { name: { fr: "La Cité des robots", en: "Robot City" }, floor: 0x2a3146, wall: 0x262d42, sky: 0x080c16, accent: 0x2af0ff, monsters: ["golem", "bat", "shaman", "goblin"], scenery: "neon" },
 ];
 
 /** After the tenth world: the moon, with the Tower's levels from there on. */
@@ -347,20 +356,22 @@ export function worldOf(floor: number): number {
 export function levelInWorld(floor: number): number {
   return ((floor - 1) % LEVELS_PER_WORLD) + 1;
 }
-/** Past the last world, the last one repeats and keeps getting harder, until the moon. */
+/** Ten worlds in the Tower, then the moon. */
 export function worldDef(world: number): WorldDef {
   return world >= MOON_WORLD ? LUNAR : WORLDS[Math.min(world, WORLDS.length) - 1];
 }
-/** Which of the monsters' colours a world uses (the sixth set is the moon's). */
+/** Which of the monsters' colours a world uses (the sixth set is the moon's, then come worlds 6 to 10). */
 export function paletteOf(world: number): number {
-  return world >= MOON_WORLD ? 5 : (world - 1) % 5;
+  return world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
 }
+/** The first worlds are each a big step up in difficulty. */
+const STEEP_WORLDS = 5;
 /**
- * How much tougher monsters are on a floor (their health). Each of the five worlds is a big step up;
+ * How much tougher monsters are on a floor (their health). Each of the first five worlds is a big step up;
  * past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
  */
 export function difficulty(floor: number): number {
-  const w = worldOf(floor), n = WORLDS.length;
+  const w = worldOf(floor), n = STEEP_WORLDS;
   return (Math.pow(1.7, Math.min(w, n) - 1) + 1.5 * Math.max(0, w - n)) * (1 + 0.15 * (levelInWorld(floor) - 1));
 }
 /**
@@ -368,7 +379,7 @@ export function difficulty(floor: number): number {
  * the armour (200, 60% less damage), even a guardian never beats you in one blow.
  */
 export function damageScale(floor: number): number {
-  const w = worldOf(floor), n = WORLDS.length;
+  const w = worldOf(floor), n = STEEP_WORLDS;
   return Math.min(8.5, (Math.pow(1.4, Math.min(w, n) - 1) + 0.5 * Math.max(0, w - n)) * (1 + 0.1 * (levelInWorld(floor) - 1)));
 }
 

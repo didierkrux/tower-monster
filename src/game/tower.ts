@@ -1,5 +1,5 @@
 import {
-  CircleGeometry, Color, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, TorusGeometry,
+  CircleGeometry, Color, DoubleSide, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, ShaderMaterial, TorusGeometry,
   Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
@@ -8,6 +8,7 @@ import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
+import { air, column, edges } from "./scenery";
 import { christmasTree, currentSeason, FairyLights, wearSantaHat } from "./season";
 import { box, seeded, sign, vary } from "./voxel";
 
@@ -88,6 +89,28 @@ function inside(wallColor: number): number {
   return new Color(wallColor).multiplyScalar(0.18).getHex();
 }
 
+/** Light spinning into the middle of a portal. It turns by itself, whoever shows it. */
+function swirl(color: number, radius: number): Mesh {
+  const m = new ShaderMaterial({
+    transparent: true, side: DoubleSide, depthWrite: false, uniforms: { t: { value: 0 }, color: { value: new Color(color) } },
+    vertexShader: "varying vec2 p; void main() { p = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `varying vec2 p; uniform float t; uniform vec3 color;
+      void main() {
+        float r = length(p), a = atan(p.y, p.x), w = log(r + 0.06);
+        float arms = 0.5 + 0.5 * sin(a * 3.0 + w * 5.0 + t * 2.6);
+        float fine = 0.5 + 0.5 * sin(a * 7.0 + w * 11.0 + t * 4.1 + arms * 1.5);
+        float v = arms * 0.7 + fine * 0.3;
+        vec3 c = mix(color * 0.12, color, smoothstep(0.2, 0.7, v));
+        c = mix(c, vec3(1.0), smoothstep(0.75, 1.0, v) * 0.6 + smoothstep(0.32, 0.0, r) * 0.85);
+        gl_FragColor = vec4(c, 0.92);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new Mesh(new CircleGeometry(radius, 40), m);
+  mesh.onBeforeRender = () => (m.uniforms.t.value = (performance.now() / 1000) % 6283.18);
+  return mesh;
+}
+
 /** A glowing ring standing on a step. `size` scales it (1 = just taller than a Meebit). */
 export function portal(color: number, size = 1): Group {
   const g = new Group();
@@ -95,7 +118,7 @@ export function portal(color: number, size = 1): Group {
   const ring = new Mesh(new TorusGeometry(r, 0.16 * Math.sqrt(size), 8, 40), new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2 }));
   ring.position.y = y;
   g.add(ring);
-  const inner = new Mesh(new CircleGeometry(r - 0.1, 40), new MeshBasicMaterial({ color, transparent: true, opacity: 0.45, side: DoubleSide, depthWrite: false }));
+  const inner = swirl(color, r - 0.1);
   inner.position.y = y;
   g.add(inner);
   box(g, 2.6 * size, 0.2, 1.0 * Math.sqrt(size), 0x3a3a48, 0, 0.1, 0);
@@ -291,7 +314,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   const walls = room(group, R, world.floor, world.wall, world.accent, seed, keep);
   const colliders: Collider[] = [];
   const rand = seeded(seed * 31 + 1);
-  // Pillars.
+  // Pillars, or what stands in their place in this world.
   const count = 3 + Math.floor(rand() * 3);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + rand();
@@ -299,11 +322,18 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 6 && Math.abs(x) < 3) continue; // keep the entrance clear
     if (Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) < 3.2) continue; // and the way to the hall
+    colliders.push({ kind: "circle", x, z, r: 1.0 });
+    if (world.scenery) {
+      column(world.scenery, group, x, z, rand);
+      continue;
+    }
     const c = new Color(world.wall).offsetHSL(0, 0, 0.08).getHex();
     box(group, 1.4, 4.5, 1.4, c, x, 2.25, z);
     box(group, 1.8, 0.4, 1.8, world.wall, x, 0.2, z);
     box(group, 0.3, 0.3, 0.3, world.accent, x, 4.6, z, { emissive: world.accent, glow: 2 });
-    colliders.push({ kind: "circle", x, z, r: 1.0 });
+  }
+  if (world.scenery) {
+    edges(world.scenery, group, R, rand, (x, z) => !(z > 8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
   }
 
   // Green goes up, blue goes back to the hall, violet (in the hall) goes to the floors.
@@ -323,6 +353,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   group.add(hallSign);
   keep.add(up).add(hall);
   mergeStatic(group, keep);
+  const floating = world.scenery ? air(world.scenery, group, R, rand) : null;
   const label = sign(`${title()} · ${tr(world.name)}`, 5);
   label.position.set(0, 4.8, -R - 0.05);
   group.add(label);
@@ -355,9 +386,11 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
       up.visible = actions.isCleared();
       up.children[0].rotation.z = time;
       hall.children[0].rotation.z = -time;
+      floating?.update(time);
       walls(camera, dt);
     },
     dispose() {
+      floating?.dispose();
       disposeMerged(group);
       group.removeFromParent();
     },

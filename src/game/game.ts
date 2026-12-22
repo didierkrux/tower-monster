@@ -4,7 +4,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -2345,8 +2345,9 @@ export class Game {
     this.lostOn = floor;
     const foe = this.foe && { name: this.foe.name, advice: this.foe.boss ? guardianMoves(floor).map((m) => t(`boss.${m}`)).join(" ") : tr(this.foe.stats.desc) };
     this.foe = null;
+    const buy = this.picked(this.shopInfo("armory", false).cards()).find((c) => c.pick && c.cost! <= this.save.coins);
     const choice = await this.ui.dialog(t("dead.title"), [foe ? t("dead.by", { name: foe.name }) : t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.shops")], undefined,
-      foe ? `<p class="advice">💡 ${foe.advice}</p>` : "", { careful: true, choose: true });
+      (foe ? `<p class="advice">💡 ${foe.advice}</p>` : "") + (buy ? `<p class="advice">🛒 ${t("dead.buy", { name: buy.title })}</p>` : ""), { careful: true, choose: true });
     this.endDying();
     this.player.revive();
     this.player.hp = this.maxHp;
@@ -2371,21 +2372,38 @@ export class Game {
     return { label: t(`tier.${tier}`), color: TIER_COLOR[tier] };
   }
 
-  /** Everything about a weapon in short: damage (and after the next upgrade), speed, reach, width, push. */
-  private weaponStats(w: WeaponDef, level: number, next = false): string[] {
+  /** A weapon at a glance: how hard and how fast it hits, on bars. `next`: also after the next upgrade. */
+  private weaponBars(w: WeaponDef, level: number, next = false): Card["bars"] {
+    const top = Math.max(...WEAPONS.map((x) => weaponDamage(x, WEAPON_MAX_LEVEL))), quick = Math.max(...WEAPONS.map((x) => 1 / x.cooldown));
+    // Square roots, so the first weapons don't all look like nothing next to the last ones.
+    const share = (l: number) => Math.sqrt(weaponDamage(w, l) / top);
+    const up = next && level < WEAPON_MAX_LEVEL;
+    return [
+      { label: t("bar.damage"), value: share(level), next: up ? share(level + 1) : undefined, text: up ? `${this.weaponHit(w, level)} ➜ ${this.weaponHit(w, level + 1)}` : `${this.weaponHit(w, level)}` },
+      { label: t("bar.speed"), value: 1 / w.cooldown / quick, text: t("bar.rate", { n: (1 / w.cooldown).toFixed(1) }) },
+    ];
+  }
+
+  /** The rest about a weapon: damage per second, reach, width, push. */
+  private weaponStats(w: WeaponDef, level: number): string[] {
     const n = this.weaponHit(w, level);
     const width = w.arc <= 0.7 ? "narrow" : w.arc <= 1.2 ? "front" : w.arc <= 1.6 ? "wide" : "around";
     return [
-      next && level < WEAPON_MAX_LEVEL ? t("stat.damageUp", { n, m: this.weaponHit(w, level + 1) }) : t("stat.damage", { n }),
-      t("stat.rate", { n: (1 / w.cooldown).toFixed(1) }), t("stat.dps", { n: Math.round(n / w.cooldown) }),
+      t("stat.dps", { n: Math.round(n / w.cooldown) }),
       t("stat.range", { n: w.range }), t(w.ranged ? "width.arrow" : `width.${width}`), t("stat.push", { n: w.knockback }),
       ...(w.style === "spear" ? [t("stat.throw", { n: Math.round(n * THROW_POWER) })] : []),
       ...(this.home === "earth" ? [] : [t(this.home === "moon" ? "stat.moon" : "stat.mars", { n: this.power })]),
     ];
   }
 
+  /** Damage per second of a weapon at a level. */
+  private dps(w: WeaponDef, level: number): number {
+    return weaponDamage(w, level) / w.cooldown;
+  }
+
   private priceLabel(verb: string, price: number): string {
-    return price ? t("shop.price", { verb, n: price }) : verb;
+    const short = price - this.save.coins;
+    return !price ? verb : short > 0 ? t("shop.short", { n: price, m: short }) : t("shop.price", { verb, n: price });
   }
 
   /** What a shop sells, as cards: shown in the shopkeeper's list and on the displays inside. */
@@ -2433,7 +2451,7 @@ export class Game {
       writeSave(s);
     };
     return {
-      title: tr(c.name), desc: tr(c.desc), icon: c.color, thumb: images ? itemThumb(c.id) : undefined, badge: worn ? t("shop.worn") : owned ? t("shop.owned") : undefined,
+      cost: owned ? undefined : c.price, title: tr(c.name), desc: tr(c.desc), icon: c.color, thumb: images ? itemThumb(c.id) : undefined, badge: worn ? t("shop.worn") : owned ? t("shop.owned") : undefined,
       actions: [owned ? { label: t(worn ? "shop.takeOff" : "shop.wear"), primary: !worn, onClick: change }
         : { label: this.priceLabel(t("shop.buy"), c.price), primary: true, disabled: s.coins < c.price, onClick: () => {
           if (!this.spend(c.price)) return;
@@ -2475,7 +2493,7 @@ export class Game {
             } });
             actions.push(level >= WEAPON_MAX_LEVEL
               ? { label: t("shop.max"), disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
+              : { label: this.priceLabel(t("shop.upgrade", { l: "★".repeat(level + 1) }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
                 s.weapons[w.id] = level + 1;
                 writeSave(s);
@@ -2483,8 +2501,10 @@ export class Game {
           }
           return {
             title: tr(w.name), desc: tr(w.desc), icon: hex(w.color), thumb: images ? itemThumb(w.id) : undefined,
-            badge: owned ? t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
-            tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level ?? 1, owned),
+            badge: owned ? stars(level, WEAPON_MAX_LEVEL) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
+            tier: this.tierTag(weaponTier(w)), bars: this.weaponBars(w, level ?? 1, owned), more: this.weaponStats(w, level ?? 1),
+            cost: level === WEAPON_MAX_LEVEL ? undefined : cost,
+            gain: this.dps(w, owned ? Math.min(level + 1, WEAPON_MAX_LEVEL) : 1), beats: Math.max(...WEAPONS.map((x) => (s.weapons[x.id] === undefined ? 0 : this.dps(x, s.weapons[x.id])))),
             actions,
           };
         }) };
@@ -2509,7 +2529,7 @@ export class Game {
             } });
             actions.push(level >= SPELL_MAX_LEVEL
               ? { label: t("shop.max"), disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(t("shop.upgrade", { l: level + 1 }), cost), disabled: s.coins < cost, onClick: () => {
+              : { label: this.priceLabel(t("shop.upgrade", { l: `${level + 1}★` }), cost), disabled: s.coins < cost, onClick: () => {
                 if (!this.spend(cost)) return;
                 s.spells[sp.id] = level + 1;
                 writeSave(s);
@@ -2524,7 +2544,8 @@ export class Game {
           const slot = s.spellSlots.indexOf(sp.id);
           return {
             title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), thumb: images ? itemThumb(sp.id) : undefined, stats, actions,
-            badge: owned ? `${t("shop.levelOf", { l: level, max: SPELL_MAX_LEVEL })} · ${this.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
+            cost: level === SPELL_MAX_LEVEL ? undefined : cost, gain: owned ? undefined : sp.price,
+            badge: owned ? `${stars(level, SPELL_MAX_LEVEL)} · ${this.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
           };
         }) };
       case "heal":
@@ -2535,6 +2556,7 @@ export class Game {
           return {
             title: tr(it.name), desc: tr(it.desc), thumb: images ? itemThumb(it.id) : undefined,
             icon: it.id === "hp-potion" ? "#ff5a5a" : it.id === "mana-potion" ? "#5a8aff" : "#ff4f8a",
+            cost: full ? undefined : price,
             badge: it.id === "heart" ? t("shop.maxHp", { n: this.maxHp }) : t("shop.have", { n: have }),
             actions: [full ? { label: t("shop.hpFull"), disabled: true, onClick: () => {} } : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
               if (!this.spend(price)) return;
@@ -2553,6 +2575,8 @@ export class Game {
           const owned = g.kind !== "bomb" && s.gear.includes(g.id);
           return {
             title: tr(g.name), desc: tr(g.desc), thumb: images ? itemThumb(g.id) : undefined, icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
+            cost: owned ? undefined : g.price,
+            gain: g.armor && !owned ? g.armor - Math.max(0, ...GEAR.filter((x) => x.part === g.part && s.gear.includes(x.id)).map((x) => x.armor ?? 0)) : undefined,
             stats: g.damage ? [t("stat.damage", { n: g.damage * this.power }), t("stat.blast", { n: g.blast! })] : undefined,
             badge: g.id === "nuke" ? t("shop.have", { n: s.nukes }) : g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
             actions: [owned
@@ -2582,7 +2606,7 @@ export class Game {
             return {
               title: `${t(skinLabel(token))} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
-              tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
+              cost: owned ? undefined : price, tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
               stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
               actions: [owned
                 ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
@@ -2708,7 +2732,7 @@ export class Game {
         if (base) this.goBase(d.at, d.yaw);
         else this.goVillage(d.at, d.yaw);
       },
-      card: (i) => this.shopInfo(kind, false).cards()[i] ?? null,
+      card: (i) => this.picked(this.shopInfo(kind, false).cards())[i] ?? null,
       use: (i) => {
         const card = this.shopInfo(kind, false).cards()[i];
         const act = card?.actions.find((a) => a.look) ?? card?.actions.find((a) => !a.disabled);
@@ -2791,8 +2815,8 @@ export class Game {
         const level = s.weapons[w.id];
         const on = s.weapon === w.id;
         cards.push({
-          tab: t("inv.weapons"), title: tr(w.name), icon: hex(w.color), thumb: () => itemThumb(w.id), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
-          desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level),
+          tab: t("inv.weapons"), title: tr(w.name), icon: hex(w.color), thumb: () => itemThumb(w.id), badge: stars(level, WEAPON_MAX_LEVEL) + (on ? " · " + t("shop.equipped") : ""),
+          desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), bars: this.weaponBars(w, level), more: this.weaponStats(w, level),
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;
             this.player.setWeapon(w);
@@ -2847,14 +2871,34 @@ export class Game {
     }, () => s.coins);
   }
 
+  /** Marks the best thing to buy with the coins there are or, if there is none, the next one to save up for. */
+  private picked(cards: Card[]): Card[] {
+    const better = cards.filter((c) => c.cost !== undefined && c.gain !== undefined && c.gain > (c.beats ?? 0) * 1.02);
+    const now = better.filter((c) => c.cost! <= this.save.coins).sort((a, b) => b.gain! - a.gain!)[0];
+    const later = now ? undefined : better.sort((a, b) => a.cost! - b.cost!)[0];
+    return cards.map((c) => (c === now ? { ...c, pick: t("shop.best") } : c === later ? { ...c, pick: t("shop.goal") } : c));
+  }
+
+  /** A shop's cards in the order that helps: the best buy, what can be paid for, what's owned, then the rest by
+   *  price. The order is set once, so that nothing moves under the finger after buying. */
+  private shelves(cards: () => Card[]): () => Card[] {
+    const rank = (c: Card) => (c.pick ? 0 : c.cost === undefined ? (c.badge ? 2 : 4) : c.cost <= this.save.coins ? 1 : 3);
+    const first = this.picked(cards());
+    const order = first.map((_, i) => i).sort((a, b) => rank(first[a]) - rank(first[b]) || (rank(first[a]) === 3 ? first[a].cost! - first[b].cost! : 0) || a - b);
+    return () => {
+      const now = this.picked(cards());
+      return now.length === order.length ? order.map((i) => now[i]) : now;
+    };
+  }
+
   /** The full list, with everything the shop sells. */
   openShop(kind: ShopKind): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
     this.player.frozen = true;
-    const info = this.shopInfo(kind);
-    this.ui.panel(info.title, info.sub, info.cards, () => {
+    const info = this.shopInfo(kind), sorted = this.shelves(info.cards);
+    this.ui.panel(info.title, info.sub, sorted, () => {
       this.player.frozen = false;
       this.mode = "play";
       this.input.reset();
@@ -3055,7 +3099,7 @@ export class Game {
     const w = this.weaponInHand();
     // A short bar: the weapon, the spell in hand, and only the items you have.
     const sp = SPELLS.find((x) => x.id === s.spell);
-    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id] ?? ""}`.trim(), color: hex(w.color), thumb: itemThumb(w.id) }];
+    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${"★".repeat(s.weapons[w.id] ?? 0)}`.trim(), color: hex(w.color), thumb: itemThumb(w.id) }];
     if (sp) {
       const n = s.spellSlots.length;
       slots.push({ key: "K", label: n > 1 ? `${tr(sp.name)} ⇄` : tr(sp.name), color: hex(sp.color), thumb: itemThumb(sp.id), selected: true,

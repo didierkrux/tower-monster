@@ -621,3 +621,19 @@ body.touch #reward button { padding: 0 11px; font-size: 13.5px; }
 #reward button { white-space: nowrap; }
 body.touch #reward { max-width: 52vw; }
 body.touch #guide i { width: 42px; height: 42px; font-size: 22px; }
+
+/* Shops: the best buy, and figures on bars. */
+.card.picked { border-color: #ffd23f; box-shadow: 0 0 0 1px #ffd23f; position: relative; }
+.pick { align-self: flex-start; font-size: 12.5px; font-weight: 900; color: #2a1d00; background: #ffd23f; border-radius: 7px; padding: 2px 9px; }
+#prompt .pick { width: fit-content; margin: 5px auto 0; }
+.bars { display: flex; flex-direction: column; gap: 4px; }
+.stat-bar { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; }
+.stat-bar i { position: relative; height: 9px; border-radius: 5px; background: rgb(255 255 255 / 0.13); overflow: hidden; }
+.stat-bar b, .stat-bar u { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: #ff8a4a; }
+.stat-bar u { background: #ffd9a0; opacity: 0.55; }
+.stat-bar + .stat-bar b { background: #4ac0ff; }
+.stat-bar em { font-style: normal; min-width: 44px; text-align: right; }
+#prompt .bars { width: 240px; max-width: 100%; margin: 6px auto 0; }
+.card button.more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; font-weight: 700; color: inherit; opacity: 0.75; cursor: pointer; }
+body.touch .card button.more { min-height: 34px; padding-right: 20px; }
+@media (max-height: 480px) { .card.picked { flex-wrap: wrap; } .card.picked .body { flex: 1 1 0; } .card.picked > .pick { flex-basis: auto; width: 100%; box-sizing: border-box; } }

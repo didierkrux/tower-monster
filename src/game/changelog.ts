@@ -5,6 +5,12 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.50.0", date: "2026-12-22", emoji: "🛒", title: { fr: "Des boutiques qui te conseillent", en: "Shops that give advice" }, items: [
+    { fr: "« Le mieux pour toi » montre le meilleur achat avec tes pièces, ou ton prochain but s'il en manque", en: "\"Best for you\" shows the best buy with your coins, or your next goal if you're short" },
+    { fr: "Ce que tu peux acheter est en premier, et on voit combien de pièces il manque pour le reste", en: "What you can afford comes first, and you see how many coins are missing for the rest" },
+    { fr: "Force et vitesse des armes sur deux barres, le reste derrière « Détails »", en: "Weapon power and speed on two bars, the rest behind \"Details\"" },
+    { fr: "Les armes et les sorts s'améliorent en étoiles ★★☆ : les niveaux, c'est pour la Tour", en: "Weapons and spells are upgraded in stars ★★☆: levels are for the Tower" },
+  ] },
   { version: "0.49.0", date: "2026-12-22", emoji: "🧭", title: { fr: "Tu sais toujours où aller", en: "You always know where to go" }, items: [
     { fr: "Une flèche verte guide les nouveaux joueurs vers la Tour, puis vers l'armurerie après la première victoire", en: "A green arrow leads new players to the Tower, then to the armory after the first win" },
     { fr: "Des petits conseils au bon moment, au lieu d'un long texte au début", en: "Short tips at the right moment, instead of a long text at the start" },

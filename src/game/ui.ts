@@ -24,6 +24,12 @@ const CHAT_KEEP = 100;
 
 const tierTag = (r: Card["tier"]): string => (r ? `<div class="tier" style="--t:${r.color}">${esc(r.label)}</div>` : "");
 
+function barsHtml(bars?: Card["bars"]): string {
+  if (!bars?.length) return "";
+  const w = (n: number) => `${Math.round(100 * Math.min(1, Math.max(0.04, n)))}%`;
+  return `<div class="bars">${bars.map((b) => `<div class="stat-bar"><span>${esc(b.label)}</span><i>${b.next ? `<u style="width:${w(b.next)}"></u>` : ""}<b style="width:${w(b.value)}"></b></i><em>${esc(b.text)}</em></div>`).join("")}</div>`;
+}
+
 export interface CardAction {
   /** only shows it on you: nothing is bought */
   look?: boolean;
@@ -37,6 +43,17 @@ export interface Card {
   title: string;
   desc?: string;
   stats?: string[];
+  /** the figures that matter, 0..1 on a bar; `next`: after the upgrade */
+  bars?: { label: string; value: number; next?: number; text: string }[];
+  /** the other figures, behind a "Details" button */
+  more?: string[];
+  /** what the next buy or upgrade costs, if there is one */
+  cost?: number;
+  /** how good that would be, compared with `beats`: what the player has now */
+  gain?: number;
+  beats?: number;
+  /** a ribbon on the card: the one to buy now, or to save up for */
+  pick?: string;
   /** how rare it is, on a coloured tag */
   tier?: { label: string; color: string };
   badge?: string;
@@ -403,12 +420,12 @@ export class Ui {
   }
 
   /** What can be done here. `key`: show the E key (doors, people); portals just need walking in. */
-  prompt(text: string | null, key = true, detail?: Pick<Card, "desc" | "stats" | "tier"> | null): void {
+  prompt(text: string | null, key = true, detail?: Pick<Card, "desc" | "stats" | "tier" | "bars" | "pick"> | null): void {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
     document.body.classList.toggle("can-use", !!text && key);
     el.classList.toggle("soft", !key);
-    const more = text && detail ? `${tierTag(detail.tier)}${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
+    const more = text && detail ? `${detail.pick ? `<div class="pick">${esc(detail.pick)}</div>` : ""}${tierTag(detail.tier)}${barsHtml(detail.bars)}${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
     el.classList.toggle("detailed", !!more);
     if (text) el.innerHTML = (key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`) + more;
   }
@@ -604,6 +621,9 @@ export class Ui {
   redrawPanel: () => boolean = () => true;
 
   /** A shop. `render` is called again after every click, so cards show the new state. */
+  /** cards whose details are open */
+  private detailed = new Set<string>();
+
   panel(title: string, subtitle: string, render: () => Card[], onClose: () => void, coins: () => number): void {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -620,11 +640,14 @@ export class Ui {
           <div class="coins"><span class="coin"></span>${coins()}</div>
           <button class="close" title="${esc(t("close"))}">✕</button></div>
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map((x, i) => `<button data-t="${i}" class="${x === tab ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
-        <div class="cards">${cards.map((c, i) => `<div class="card${c.wide ? " wide" : ""}" data-i="${i}">
+        <div class="cards">${cards.map((c, i) => `<div class="card${c.wide ? " wide" : ""}${c.pick ? " picked" : ""}" data-i="${i}">
+          ${c.pick ? `<div class="pick">${esc(c.pick)}</div>` : ""}
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" ${typeof c.thumb === "string" ? `src="${c.thumb}"` : ""} /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
           ${tierTag(c.tier)}${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
+          ${barsHtml(c.bars)}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
+          ${c.more?.length ? `<button class="more" aria-expanded="${this.detailed.has(c.title)}">${esc(t("shop.details"))} ${this.detailed.has(c.title) ? "▴" : "▾"}</button>${this.detailed.has(c.title) ? `<div class="stats">${c.more.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : ""}
           ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}
           <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>
           </div></div>`).join("")}</div></div>`;
@@ -650,7 +673,11 @@ export class Ui {
           if (typeof got === "string") img.src = got;
           else got.then((src) => (img.src = src)).catch(() => img.remove());
         }
-        cardEl.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+        cardEl.querySelector<HTMLButtonElement>("button.more")?.addEventListener("click", () => {
+          if (!this.detailed.delete(c.title)) this.detailed.add(c.title);
+          draw();
+        });
+        cardEl.querySelectorAll<HTMLButtonElement>(".actions button").forEach((b) => {
           b.onclick = () => {
             const value = cardEl.querySelector("input")?.value;
             c.actions[Number(b.dataset.j)].onClick(value);

@@ -447,6 +447,9 @@ export function spellPower(level: number): number {
 export function spellDamage(s: SpellDef, level: number): number {
   return Math.round(s.damage * spellPower(level));
 }
+/** How far an item is upgraded, in stars: levels are for the Tower. */
+export const stars = (level: number, max: number): string => "★".repeat(level) + "☆".repeat(Math.max(0, max - level));
+
 export function upgradeCost(price: number, level: number): number {
   return Math.round(Math.max(30, price * 0.5) * level);
 }

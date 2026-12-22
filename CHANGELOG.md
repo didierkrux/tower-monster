@@ -2,6 +2,15 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.50.0 · 🛒 Shops that give advice
+
+_2026-12-22_
+
+- "Best for you" shows the best buy with your coins, or your next goal if you're short
+- What you can afford comes first, and you see how many coins are missing for the rest
+- Weapon power and speed on two bars, the rest behind "Details"
+- Weapons and spells are upgraded in stars ★★☆: levels are for the Tower
+
 ## 0.49.0 · 🧭 You always know where to go
 
 _2026-12-22_

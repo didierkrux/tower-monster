@@ -4,17 +4,18 @@
 import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, Vector3 } from "three";
 import type { MeebitRig, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
-import { t } from "./i18n";
+import { Key, t } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import type { Collider } from "./physics";
 import { disposeAll, planet, spaceSky } from "./space";
 import { portal } from "./tower";
-import { buildTower, fadeTower, TOWER_RADIUS } from "./village";
+import { buildTower, fadeTower, ShopKind, TOWER_RADIUS } from "./village";
 import { box, seeded, sign, vary } from "./voxel";
 
 export interface MoonActions {
   enterTower(): void;
+  openShop(kind: ShopKind): void;
   backToEarth(): void;
 }
 
@@ -24,16 +25,32 @@ export const MOON_LANDING = new Vector3(3, 0, 15);
 const DUST = 0x8a86a6, PINK = 0xff3f9f, ORANGE = 0xff7d1a;
 const EARTH_PORTAL = { x: -13, z: 9 };
 
+/** The same shops as in the village, in the moon base's own buildings. Their doors face the tower. */
+export const MOON_SHOPS: { kind: ShopKind; x: number; z: number; color: number }[] = [
+  { kind: "armory", x: -18, z: -2, color: ORANGE },
+  { kind: "magic", x: -13, z: -16, color: 0x9b6bff },
+  { kind: "heal", x: 13, z: -15, color: 0xff4a5a },
+  { kind: "skins", x: 19, z: -4, color: 0x3aa8ff },
+  { kind: "gear", x: 18.5, z: 18, color: 0x3fd890 },
+];
+const shopYaw = (s: { x: number; z: number }): number => Math.atan2(-s.x, -s.z);
+
+/** Where one stands coming out of a shop, and the way one faces. */
+export function moonShopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
+  const s = MOON_SHOPS.find((x) => x.kind === kind)!, yaw = shopYaw(s);
+  return { at: new Vector3(s.x + Math.sin(yaw) * 5, 0, s.z + Math.cos(yaw) * 5), yaw };
+}
+
 /** Crew and moon people (green visitors among them), by Meebit token. */
 const CREW: { token: number; x: number; z: number; yaw: number; motion: MotionName; suit: boolean }[] = [
   { token: 2000, x: 12.2, z: 9.4, yaw: -0.5, motion: "chat1", suit: true },
   { token: 4387, x: 11.4, z: 11.2, yaw: 2.6, motion: "chat2", suit: true },
   { token: 17091, x: -7.4, z: 13.2, yaw: 1.1, motion: "greet2", suit: true },
-  { token: 10761, x: 7.2, z: -10.5, yaw: 0.7, motion: "idle4", suit: false },
+  { token: 10761, x: 3.4, z: -12.5, yaw: 0.5, motion: "idle4", suit: false },
 ];
 
 /** A white suit with a round glass helmet and a pack on the back. */
-function dressAsAstronaut(rig: MeebitRig): void {
+export function dressAsAstronaut(rig: MeebitRig): void {
   const helmet = new Group();
   const glass = new Mesh(new SphereGeometry(0.42, 18, 14), new MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
   glass.position.y = 0.16;
@@ -79,6 +96,38 @@ function rover(g: Group, x: number, z: number, yaw: number): void {
   g.add(r);
 }
 
+/** A module of the moon base: white walls, a coloured stripe, a glass dome with a light in it, and an airlock. */
+function module(parent: Group, s: (typeof MOON_SHOPS)[number]): void {
+  const g = new Group(), WHITE = 0xe9ebf2, GREY = 0x8a90a4;
+  g.position.set(s.x, 0, s.z);
+  g.rotation.y = shopYaw(s);
+  box(g, 6.4, 0.5, 5.4, GREY, 0, 0.25, 0);
+  box(g, 6, 2.9, 5, WHITE, 0, 1.95, 0);
+  box(g, 6.12, 0.3, 5.12, s.color, 0, 3.05, 0, { emissive: s.color, glow: 0.5 });
+  box(g, 6.3, 0.3, 5.3, GREY, 0, 3.5, 0);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.5, 3.4, 0.5, GREY, sx * 2.95, 1.7, sz * 2.45);
+  const dome = new Mesh(new SphereGeometry(1.75, 20, 10, 0, 6.2832, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false }));
+  dome.position.y = 3.65;
+  g.add(dome);
+  box(g, 0.7, 0.9, 0.7, s.color, 0, 4.1, 0, { emissive: s.color, glow: 1.4, shadow: false });
+  // The airlock, open and lit.
+  box(g, 2.5, 2.75, 0.7, GREY, 0, 1.37, 2.65);
+  box(g, 1.7, 2.2, 0.1, 0x2a1e4a, 0, 1.12, 3.0, { emissive: s.color, glow: 0.55 });
+  for (const sx of [-1, 1]) {
+    box(g, 0.16, 2.4, 0.14, s.color, sx * 0.98, 1.2, 3.02, { emissive: s.color, glow: 1.6, shadow: false });
+    box(g, 1.1, 0.8, 0.1, 0x7ad8ff, sx * 2.05, 1.9, 2.53, { emissive: 0x3aa8e8, glow: 0.8 });
+  }
+  box(g, 2.2, 0.06, 1.1, s.color, 0, 0.05, 3.6, { emissive: s.color, glow: 0.8, shadow: false });
+  // An antenna, and a solar panel on the side.
+  box(g, 0.1, 1.8, 0.1, GREY, -2.4, 4.5, -1.8);
+  box(g, 0.24, 0.24, 0.24, s.color, -2.4, 5.45, -1.8, { emissive: s.color, glow: 1.6, shadow: false });
+  box(g, 1.7, 0.1, 1.3, 0x2f3f96, 2.1, 3.95, -1.6).rotation.x = 0.5;
+  const name = sign(t(`sign.${s.kind}` as Key), 3.4, "#1a1030", "#ffd6ec");
+  name.position.set(0, 4.0, 2.72);
+  g.add(name);
+  parent.add(g);
+}
+
 export function buildMoon(actions: MoonActions): Area {
   const group = new Group();
   const colliders: Collider[] = [];
@@ -115,7 +164,7 @@ export function buildMoon(actions: MoonActions): Area {
     }
     if (solid) colliders.push({ kind: "circle", x, z, r: r + 0.5 });
   };
-  for (const [x, z, r] of [[-20, -6, 3.4], [16, -17, 3], [21, 3, 2.4], [-9, -21, 2.6], [-22, 18, 2.8], [9, 25, 2.2]]) crater(x, z, r, true);
+  for (const [x, z, r] of [[-25, -10, 2.6], [23, -18, 2.6], [26, 4, 2.4], [-3, -24, 2.6], [-22, 18, 2.8], [6, 26, 2.2]]) crater(x, z, r, true);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 6.283 + rand() * 0.4, r = MOON_RADIUS + 8 + rand() * 24;
     crater(Math.cos(a) * r, Math.sin(a) * r, 3 + rand() * 4, false);
@@ -131,7 +180,7 @@ export function buildMoon(actions: MoonActions): Area {
     for (let k = 0, h = 1.4 + rand() * 2.6; k < 3; k++) box(group, w * (1 - k * 0.3), h, w * (1 - k * 0.3), vary(0x524c74, 0.12, rand), Math.cos(a) * r, h * (0.5 + k * 0.8), Math.sin(a) * r, { shadow: false });
   }
   // Glowing crystals, pink and orange like the vortex.
-  for (const [x, z, s] of [[-6.8, 6.6, 0.8], [6.8, 6.6, 0.8], [-15.5, -14, 1.5], [22, -8, 1.3], [-25, 6, 1.4], [15, 20, 1.2], [-14, 23, 1.1], [1, -17, 1.4], [25, 13, 1.1], [-4, 26, 1]]) {
+  for (const [x, z, s] of [[-6.8, 6.6, 0.8], [6.8, 6.6, 0.8], [-20, -17, 1.5], [26, -9, 1.3], [-25, 6, 1.4], [11.5, 26, 1.2], [-14, 23, 1.1], [1, -17, 1.4], [27, 12, 1.1], [-4, 26, 1]]) {
     for (let i = 0; i < 5; i++) {
       const c = i % 2 ? ORANGE : PINK, h = s * (0.9 + rand() * 1.5);
       const b = box(group, 0.34 * s, h, 0.34 * s, c, x + (rand() - 0.5) * s, h * 0.42, z + (rand() - 0.5) * s, { emissive: c, glow: 0.55, shadow: false });
@@ -150,6 +199,15 @@ export function buildMoon(actions: MoonActions): Area {
     box(group, w, h, c === 0x1d1a26 ? 0.13 : 0.1, c, -2.7 + dx, 2.6 + dy, 17, { shadow: false });
   }
   colliders.push({ kind: "circle", x: -3.6, z: 17, r: 0.25 });
+
+  for (const s of MOON_SHOPS) {
+    module(group, s);
+    // Box colliders can't stand at an angle: circles fill the building's shape instead.
+    const c = Math.cos(shopYaw(s)), n = Math.sin(shopYaw(s));
+    for (const [u, v, r] of [[0, 0, 2.7], [-1.75, -1.2, 1.6], [1.75, -1.2, 1.6], [-1.75, 1.2, 1.6], [1.75, 1.2, 1.6]]) {
+      colliders.push({ kind: "circle", x: s.x + u * c + v * n, z: s.z - u * n + v * c, r });
+    }
+  }
 
   mergeStatic(group);
 
@@ -189,6 +247,7 @@ export function buildMoon(actions: MoonActions): Area {
     gravity: 0.35,
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
+      ...MOON_SHOPS.map((s) => at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind))),
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
     ],
     spawn: MOON_LANDING.clone(),

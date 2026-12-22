@@ -10,6 +10,7 @@ import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
 import type { Card } from "./ui";
+import { dressAsAstronaut } from "./moon";
 import type { ShopKind } from "./village";
 import { box, seeded, sign, vary } from "./voxel";
 import { buildWeapon } from "./weapons";
@@ -107,13 +108,14 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
   return 1.05;
 }
 
-export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
+export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions, moon = false): Area {
   [W, D] = kind === "armory" ? [30, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : kind === "skins" || kind === "magic" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "gear" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
-  const theme = THEMES[kind];
+  // On the moon: the base's dark violet walls, and a shopkeeper in a space suit.
+  const theme = moon ? { ...THEMES[kind], wall: 0x5a5488, floor: 0x3a3658 } : THEMES[kind];
   const rand = seeded(kind.length * 17 + 3);
   const colliders: Collider[] = [];
   const npcs: Npc[] = [];
@@ -172,7 +174,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
   box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
   colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: counterZ - 0.6, maxZ: counterZ + 0.6 });
-  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1"));
+  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1", moon ? dressAsAstronaut : undefined));
   const banner = sign(title.toUpperCase(), 3.4);
   banner.position.set(0, 3.3, -D / 2 + 0.02);
   group.add(banner);

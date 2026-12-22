@@ -36,7 +36,7 @@ import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
 import { currentSeason } from "./season";
-import { buildMoon } from "./moon";
+import { buildMoon, moonShopDoor } from "./moon";
 import { SpaceTrip } from "./space";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
 
@@ -1188,6 +1188,7 @@ export class Game {
   private makeMoon(): Area {
     this.home = "moon";
     return buildMoon({
+      openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
       backToEarth: () => this.fly("earth"),
     });
@@ -1196,9 +1197,14 @@ export class Game {
   /** Out of the tower. */
   private goOut(): void {
     if (this.home === "village") return this.goVillage();
+    this.goMoon(new Vector3(0, 0, 8.4), 0);
+  }
+
+  private goMoon(at: Vector3, yaw: number): void {
     this.go(() => {
       const m = this.makeMoon();
-      m.spawn.set(0, 0, 8.4);
+      m.spawn.copy(at);
+      (m as { spawnYaw: number }).spawnYaw = yaw;
       return m;
     });
   }
@@ -2279,8 +2285,9 @@ export class Game {
     return buildShopRoom(kind, info.title, {
       talk: () => void this.talkToKeeper(kind),
       leave: () => {
-        const d = shopDoor(kind);
-        this.goVillage(d.at, d.yaw);
+        const moon = this.home === "moon", d = moon ? moonShopDoor(kind) : shopDoor(kind);
+        if (moon) this.goMoon(d.at, d.yaw);
+        else this.goVillage(d.at, d.yaw);
       },
       card: (i) => this.shopInfo(kind, false).cards()[i] ?? null,
       use: (i) => {
@@ -2295,7 +2302,7 @@ export class Game {
         this.effects.burst(at.setY(1.2), 0xffd23f, 16, 3, 0.1, true);
         this.effects.text(at.setY(2.4), "✓", "gold");
       },
-    });
+    }, this.home === "moon");
   }
 
   /** The shopkeeper explains what they sell and how it works, then can show the full list. */

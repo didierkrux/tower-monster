@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.44.1 · 🏆 A leaderboard without doubles
+
+_2026-12-22_
+
+- An account that never played no longer shows when it has the same name as a player further on
+
 ## 0.44.0 · 🚀 By rocket to Mars
 
 _2026-12-22_

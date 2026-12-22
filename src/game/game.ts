@@ -31,7 +31,7 @@ import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, savedScores, saveScores, type Score, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, savedScores, saveScores, type Score, mergeLinks, putScore, scoreId, withoutDoubles, setFriend, signingKey, sortFriends } from "./cloud";
 import { cleanTeam, sameTeam } from "./identity";
 import type { FriendState, FriendsView } from "./cloud";
 import { box, keepMaterial } from "./voxel";
@@ -2647,7 +2647,8 @@ export class Game {
     const acc = currentAccount(), me = acc?.token ? await scoreId(acc.token) : "";
     const medal = ["🥇", "🥈", "🥉"];
     const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const table = (list: Score[], fresh: boolean) => {
+    const table = (all: Score[], fresh: boolean) => {
+      const list = withoutDoubles(all, me);
       const mine = Math.max(this.save.bestFloor, this.save.floor), at = list.find((x) => x.id === me);
       if (at) at.floor = Math.max(at.floor, mine);
       else if (me && list.length) list.push({ id: me, name: this.playerName, floor: mine });

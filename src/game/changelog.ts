@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.44.1", date: "2026-12-22", emoji: "🏆", title: { fr: "Un classement sans doublons", en: "A leaderboard without doubles" }, items: [
+    { fr: "Un compte jamais joué ne s'affiche plus s'il porte le même nom qu'un joueur plus avancé", en: "An account that never played no longer shows when it has the same name as a player further on" },
+  ] },
   { version: "0.44.0", date: "2026-12-22", emoji: "🚀", title: { fr: "En fusée vers Mars", en: "By rocket to Mars" }, items: [
     { fr: "Bats le dernier gardien de la Lune (monde 20, niveau 5) : ton Meebit monte tout seul dans une fusée et décolle pour Mars", en: "Beat the moon's last guardian (world 20, level 5): your Meebit walks into a rocket by itself and takes off for Mars" },
     { fr: "Le monde martien : tout est rouge, avec des robots NASA qui explorent, une serre et parfois quelques gouttes de pluie", en: "The Mars World: everything is red, with exploring NASA robots, a greenhouse and sometimes a few drops of rain" },

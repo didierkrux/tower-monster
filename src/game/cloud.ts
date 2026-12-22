@@ -139,6 +139,21 @@ export async function getScores(limit = 20): Promise<Score[]> {
   }
 }
 
+/**
+ * Without the empty doubles: an account that never cleared a level, under the same name as someone further on
+ * (often the same person, who started again on another device). Your own line (`me`) always stays.
+ */
+export function withoutDoubles(list: Score[], me: string): Score[] {
+  const key = (s: Score) => s.name.trim().toLowerCase();
+  const played = new Set(list.filter((s) => s.floor > 1).map(key)), seen = new Set(list.filter((s) => s.id === me).map(key));
+  return list.filter((s) => {
+    if (s.floor > 1 || s.id === me) return true;
+    if (played.has(key(s)) || seen.has(key(s))) return false;
+    seen.add(key(s));
+    return true;
+  });
+}
+
 const SCORES_KEY = "tower-monster-scores";
 /** The leaderboard as last seen on this device, to show while the relays answer. */
 export function savedScores(): Score[] {

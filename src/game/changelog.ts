@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.45.0", date: "2026-12-22", emoji: "🎨", title: { fr: "Un décor différent à chaque niveau", en: "A different theme on every level" }, items: [
+    { fr: "Chaque niveau a son nom et son décor : 50 sur la Terre, 50 sur la Lune et 50 sur Mars", en: "Every level has its own name and look: 50 on Earth, 50 on the Moon and 50 on Mars" },
+    { fr: "Fini les numéros de monde : on lit maintenant « Terre · Niveau 12 », « Lune · Niveau 3 » ou « Mars · Niveau 1 »", en: "No more world numbers: levels now read \"Earth · Level 12\", \"Moon · Level 3\" or \"Mars · Level 1\"" },
+    { fr: "Ta progression ne change pas", en: "Your progress stays the same" },
+  ] },
   { version: "0.44.2", date: "2026-12-22", emoji: "📍", title: { fr: "Reprends là où tu en es", en: "Pick up where you are" }, items: [
     { fr: "Le jeu redémarre sur la planète que tu as atteinte : la Terre, la Lune, ou Mars où tu te poses en fusée", en: "The game starts again on the planet you have reached: Earth, the moon, or Mars, where you land in your rocket" },
   ] },

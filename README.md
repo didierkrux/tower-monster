@@ -19,12 +19,13 @@ ever seen, one floor of monsters at a time.
 - **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
 - **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
-  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian holds the way to a new
-  world (Plains, Caves, Volcano, Glacier, Void, Giant Jungle, Golden Desert, Deep Sea, Candy Land, Robot City; `scenery.ts`). If you fall, you lose nothing.
-- **The Moon**: after the tenth world, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of everything you own that hit 3 times harder (`lunar.ts`), a base
-  with the same shops, and a lunar Tower with the levels from world 11 on.
-- **Mars**: beating the moon's last guardian (world 20, level 5) starts a film (`rocket.ts`): the Meebit walks into a rocket by
-  itself, takes off, and lands in front of the Tower of Mars (`mars.ts`), with the levels from world 21 on. Red ground, robots
+  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting. If you fall, you lose nothing.
+- **Levels** are shown as a planet and a number (`levels.ts`): Earth 1 to 50, the Moon 1 to 50, then Mars, which never ends. Each of
+  the first 150 has its own theme: a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
+- **The Moon**: after Earth's 50 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
+  everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
+- **Mars**: beating the moon's last guardian (level 50) starts a film (`rocket.ts`): the Meebit walks into a rocket by
+  itself, takes off, and lands in front of the Tower of Mars (`mars.ts`). Red ground, robots
   marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.
@@ -186,8 +187,8 @@ tests/            automatic tests, run before every build
 public/motions    Bailey's motions from meebits-kit
 ```
 
-Balance (prices, damage, monsters per world) is all in `src/game/catalog.ts`. The Tower is endless: after
-world 5 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
+Balance (prices, damage, kinds of monsters) is all in `src/game/catalog.ts`. The Tower is endless: after
+level 25 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
 always survives one hit. Monsters, buildings and
 weapons are original blocky models built in code; the only external art is the Meebits themselves.
 

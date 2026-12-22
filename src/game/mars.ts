@@ -1,4 +1,4 @@
-// Mars: the place after the moon's ten worlds. Everything is red. The rocket that brought the player stays in
+// Mars: the place after the moon's 50 levels. Everything is red. The rocket that brought the player stays in
 // front of the Tower, robots marked NASA explore, and now and then a few drops of water fall.
 
 import {

@@ -1,3 +1,4 @@
+import { THEMES, type Planet, type Theme } from "./themes";
 import { meebitType, type MeebitType, type Tier } from "./meebitTypes";
 import type { Text } from "./i18n";
 
@@ -318,42 +319,27 @@ export const LEVELS_PER_WORLD = 5;
 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
-/** How a world is furnished (see scenery.ts); without one, plain stone pillars. */
-export type Scenery = "jungle" | "desert" | "deep" | "candy" | "neon";
+/**
+ * The Tower is counted from level 1 to infinity (that number is what is saved and shared), and shown as a planet
+ * and a level on it: Earth 1 to 50, the Moon 1 to 50, then Mars. Monsters get tougher by groups of five levels,
+ * a guardian on the last one; the groups are never shown. Each level's look is in themes.ts.
+ */
+const LEVELS_PER_PLANET = 50;
+export const MOON_FLOOR = LEVELS_PER_PLANET + 1;
+export const MARS_FLOOR = 2 * LEVELS_PER_PLANET + 1;
+const MOON_WORLD = 11, MARS_WORLD = 21;
 
-export interface WorldDef {
-  name: Text;
-  floor: number;
-  wall: number;
-  sky: number;
-  accent: number;
-  monsters: MonsterKind[];
-  scenery?: Scenery;
+const EARTH_MONSTERS: MonsterKind[][] = [
+  ["slime", "goblin"], ["slime", "bat", "goblin"], ["goblin", "bat", "golem", "shaman"], ["slime", "golem", "shaman", "bat"],
+  ["goblin", "bat", "golem", "shaman"], ["slime", "bat", "goblin", "shaman"], ["goblin", "golem", "bat"], ["slime", "shaman", "bat", "golem"],
+  ["slime", "goblin", "golem", "shaman"], ["golem", "bat", "shaman", "goblin"],
+];
+/** The kinds of monsters living on a level. */
+export function monsterKinds(floor: number): MonsterKind[] {
+  return EARTH_MONSTERS[worldOf(floor) - 1] ?? ["slime", "goblin", "bat", "golem", "shaman"];
 }
 
-export const WORLDS: WorldDef[] = [
-  { name: { fr: "Les Plaines", en: "The Plains" }, floor: 0x7fae5a, wall: 0x8a8f7a, sky: 0xbfe3ff, accent: 0xffe066, monsters: ["slime", "goblin"] },
-  { name: { fr: "Les Cavernes", en: "The Caves" }, floor: 0x5d4f73, wall: 0x3e3550, sky: 0x2a2238, accent: 0xb48cff, monsters: ["slime", "bat", "goblin"] },
-  { name: { fr: "Le Volcan", en: "The Volcano" }, floor: 0x5a3a32, wall: 0x3a2420, sky: 0x40130c, accent: 0xff6a2a, monsters: ["goblin", "bat", "golem", "shaman"] },
-  { name: { fr: "Le Glacier", en: "The Glacier" }, floor: 0xcfe6f2, wall: 0x9fc0d4, sky: 0xe6f5ff, accent: 0x5ad1ff, monsters: ["slime", "golem", "shaman", "bat"] },
-  { name: { fr: "Le Néant", en: "The Void" }, floor: 0x22202e, wall: 0x14121c, sky: 0x07060c, accent: 0xff4fd8, monsters: ["goblin", "bat", "golem", "shaman"] },
-  { name: { fr: "La Jungle géante", en: "The Giant Jungle" }, floor: 0x4a7a3a, wall: 0x4e6238, sky: 0x1a2a12, accent: 0xb8ff5a, monsters: ["slime", "bat", "goblin", "shaman"], scenery: "jungle" },
-  { name: { fr: "Le Désert doré", en: "The Golden Desert" }, floor: 0xd9b36a, wall: 0xb98a4e, sky: 0x3a2814, accent: 0xffc83a, monsters: ["goblin", "golem", "bat"], scenery: "desert" },
-  { name: { fr: "Les Abysses", en: "The Deep Sea" }, floor: 0x2c6a86, wall: 0x1d4a6c, sky: 0x08202e, accent: 0x3affd8, monsters: ["slime", "shaman", "bat", "golem"], scenery: "deep" },
-  { name: { fr: "Le Pays des bonbons", en: "Candy Land" }, floor: 0xffc2de, wall: 0xe88abc, sky: 0x4a1f3a, accent: 0xfff0a0, monsters: ["slime", "goblin", "golem", "shaman"], scenery: "candy" },
-  { name: { fr: "La Cité des robots", en: "Robot City" }, floor: 0x2a3146, wall: 0x262d42, sky: 0x080c16, accent: 0x2af0ff, monsters: ["golem", "bat", "shaman", "goblin"], scenery: "neon" },
-];
-
-/** After the tenth world: the moon, with the Tower's levels from there on. */
-export const MOON_WORLD = 11;
-export const MOON_FLOOR = (MOON_WORLD - 1) * LEVELS_PER_WORLD + 1;
-const LUNAR: WorldDef = { name: { fr: "Le Monde lunaire", en: "The Moon World" }, floor: 0xa9a7b8, wall: 0x4a4470, sky: 0x120a1e, accent: 0xff5fb0, monsters: ["slime", "goblin", "bat", "golem", "shaman"] };
-/** After the moon's ten worlds: Mars. */
-export const MARS_WORLD = 21;
-export const MARS_FLOOR = (MARS_WORLD - 1) * LEVELS_PER_WORLD + 1;
-const MARTIAN: WorldDef = { name: { fr: "Le Monde martien", en: "The Mars World" }, floor: 0xb8532f, wall: 0x7c3826, sky: 0x3c150e, accent: 0xff7a3a, monsters: ["goblin", "slime", "bat", "shaman", "golem"] };
-
-export type Planet = "earth" | "moon" | "mars";
+export type { Planet };
 /** The planet whose Tower holds a level. */
 export function planetOf(floor: number): Planet {
   return floor >= MARS_FLOOR ? "mars" : floor >= MOON_FLOOR ? "moon" : "earth";
@@ -368,15 +354,26 @@ export function floorsOn(planet: Planet): [number, number] {
   return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - 1] : [1, MOON_FLOOR - 1];
 }
 
+/** A level's number on its planet, from 1. */
+export function levelOn(floor: number): number {
+  return floor - floorsOn(planetOf(floor))[0] + 1;
+}
+/** Every level has its own look. */
+export function themeOf(floor: number): Theme {
+  const list = THEMES[planetOf(floor)];
+  return list[(levelOn(floor) - 1) % list.length];
+}
+/** Is a guardian waiting there? */
+export function hasGuardian(floor: number): boolean {
+  return levelInWorld(floor) === LEVELS_PER_WORLD;
+}
+
+/** The group of five levels a level belongs to: how tough its monsters are. */
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVELS_PER_WORLD) + 1;
 }
 export function levelInWorld(floor: number): number {
   return ((floor - 1) % LEVELS_PER_WORLD) + 1;
-}
-/** Ten worlds in the Tower, ten on the moon, then Mars. */
-export function worldDef(world: number): WorldDef {
-  return world >= MARS_WORLD ? MARTIAN : world >= MOON_WORLD ? LUNAR : WORLDS[Math.min(world, WORLDS.length) - 1];
 }
 /** Which of the monsters' colours a world uses (the sixth set is the moon's, then come worlds 6 to 10, then Mars). */
 export function paletteOf(world: number): number {

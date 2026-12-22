@@ -1,3 +1,4 @@
+import { PROPS } from "../src/game/scenery";
 import { describe, expect, test } from "vitest";
 import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, trainingCoins, wornArmor, nextUnlocked, SPELLS, WEAPONS } from "../src/game/catalog";
 import { leap, type Collider } from "../src/game/physics";
@@ -56,9 +57,9 @@ test("Blink never crosses a wall", () => {
 
 test("the numbers shown for a level match the monsters that really come", async () => {
   const { guardianOf, monsterCount, monstersFor } = await import("../src/game/monsters");
-  const { worldDef, worldOf } = await import("../src/game/catalog");
+  const { monsterKinds } = await import("../src/game/catalog");
   for (let f = 1; f <= 40; f++) {
-    const kinds = worldDef(worldOf(f)).monsters, list = monstersFor(f, kinds, f % 5 === 0);
+    const kinds = monsterKinds(f), list = monstersFor(f, kinds, f % 5 === 0);
     expect(list).toHaveLength(monsterCount(f));
     if (f % 5 === 0) expect(list[0]).toEqual({ kind: guardianOf(kinds), boss: true });
     for (const m of list) expect(kinds).toContain(m.kind);
@@ -75,17 +76,25 @@ test("weapons: every rank is used, and within a family a stronger weapon ranks h
   }
 });
 
-test("the moon comes after the tenth world, and Mars after the twentieth", async () => {
-  const { floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, worldDef, worldOf } = await import("../src/game/catalog");
+test("fifty levels on Earth, fifty on the Moon, then Mars", async () => {
+  const { floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, levelOn, themeOf, worldOf } = await import("../src/game/catalog");
   expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR), worldOf(MARS_FLOOR - 1), worldOf(MARS_FLOOR)]).toEqual([10, 11, 20, 21]);
   expect([1, 50, 51, 100, 101, 500].map(planetOf)).toEqual(["earth", "earth", "moon", "moon", "mars", "mars"]);
   expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars")]).toEqual([[1, 50], [51, 100], [101, Infinity]]);
-  // Twelve looks: ten worlds, the moon and Mars, none twice.
-  const all = [...Array.from({ length: 11 }, (_, i) => i + 1), 21];
-  expect(new Set(all.map((w) => worldDef(w).name.en)).size).toBe(12);
-  expect(new Set(all.map(paletteOf)).size).toBe(12);
-  for (const w of [11, 20]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Moon World", 5]);
-  for (const w of [21, 40]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Mars World", 11]);
+  expect([1, 50, 51, 100, 101, 180].map(levelOn)).toEqual([1, 50, 1, 50, 1, 80]);
+  expect(new Set([1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 101].map((f) => paletteOf(worldOf(f)))).size).toBe(12);
+  // Every level has a theme of its own, really furnished in its own way, never like the level before.
+  const themes = Array.from({ length: 150 }, (_, i) => themeOf(i + 1));
+  expect(new Set(themes.map((x) => x.name.en)).size).toBe(150);
+  expect(new Set(themes.map((x) => x.name.fr)).size).toBe(150);
+  for (const from of [0, 50, 100]) expect(new Set(themes.slice(from, from + 50).map((x) => `${x.stands} ${x.edges} ${x.air}`)).size).toBe(50);
+  themes.forEach((x, i) => {
+    expect([x.floor, x.wall, x.accent, x.tint].every((c) => c >= 0 && c <= 0xffffff)).toBe(true);
+    expect(PROPS).toContain(x.stands);
+    expect(PROPS).toContain(x.edges);
+    if (i) expect(x.stands).not.toBe(themes[i - 1].stands);
+  });
+  expect(themeOf(151)).toBe(themeOf(101));
   // Things hit harder in step with the monsters' health: arriving on Mars is about as hard as arriving on the moon.
   const { difficulty } = await import("../src/game/catalog");
   const hits = (f: number) => difficulty(f) / POWER[planetOf(f)];

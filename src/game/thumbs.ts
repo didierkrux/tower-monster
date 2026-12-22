@@ -2,7 +2,7 @@ import {
   AgXToneMapping, Box3, DirectionalLight, HemisphereLight, Mesh, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from "three";
 import { Meebit } from "../meebits";
-import { CLOTHES, GEAR, ITEMS, MonsterKind, SPELLS, WEAPONS, paletteOf, worldDef, worldOf } from "./catalog";
+import { CLOTHES, GEAR, ITEMS, MonsterKind, SPELLS, WEAPONS, paletteOf, themeOf, worldOf } from "./catalog";
 import { look } from "./look";
 import { Monster } from "./monsters";
 import { showpiece } from "./shopRoom";
@@ -102,12 +102,12 @@ export function emojiThumb(emoji: string, color: string): string {
 }
 
 const monsters = new Map<string, string>();
-/** A monster's picture, in the colours of a floor's world. */
+/** A monster's picture, in the colours it has on a level. */
 export function monsterThumb(kind: MonsterKind, floor: number): string {
   const world = worldOf(floor), key = `${kind}${world > 5 ? `x${paletteOf(world)}` : world}`;
   let url = monsters.get(key);
   if (!url) {
-    const m = new Monster(kind, floor, false, document.createElement("div"), worldDef(world).accent);
+    const m = new Monster(kind, floor, false, document.createElement("div"), themeOf(floor).accent);
     const g = m.portrait();
     g.rotation.y = 0.45;
     url = shoot(g, Math.max(1.5, m.stats.height * 1.15));

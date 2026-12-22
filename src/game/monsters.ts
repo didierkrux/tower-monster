@@ -474,7 +474,7 @@ export function monsterCount(floor: number): number {
   return level === LEVELS_PER_WORLD ? 3 : Math.min(9, 2 + level + Math.floor(worldOf(floor) / 2));
 }
 
-/** Monsters for a floor: more each level, and a guardian on every world's last level. */
+/** Monsters for a floor: more each level, and a guardian every five levels. */
 export function monstersFor(floor: number, kinds: MonsterKind[], lastLevel: boolean): { kind: MonsterKind; boss: boolean }[] {
   if (lastLevel) {
     return [{ kind: guardianOf(kinds), boss: true }, ...[0, 1].map(() => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }))];

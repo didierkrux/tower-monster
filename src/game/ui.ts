@@ -15,7 +15,7 @@ export function accountCode(token: string): string {
 import { getLang, Lang, setLang, t } from "./i18n";
 import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, parentCodeOf, parentCodes } from "./save";
 import { EXTRA_MIN, parseAge } from "./playtime";
-import { levelInWorld, worldOf } from "./catalog";
+import { levelShort, levelTitle } from "./levels";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -135,7 +135,7 @@ export class Ui {
     document.body.classList.toggle("in-team", list.length >= 2);
     const alone = list.length < 2;
     el.innerHTML = `<div class="code">👥 ${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
-      <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div><i>${m.level ? t("tl.short", { w: worldOf(m.level), l: levelInWorld(m.level) }) : ""}</i></div>`).join("");
+      <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div><i>${m.level ? levelShort(m.level) : ""}</i></div>`).join("");
   }
 
   // ---- Team chat ------------------------------------------------------------
@@ -701,7 +701,7 @@ export class Ui {
       ${accounts.length ? `<div class="acc-list">${accounts.map((a) => {
         const f = peekFloor(a.id);
         return `<div class="acc-row"><button class="acc primary" data-id="${a.id}"><span class="who">👤 ${esc(a.name)}</span>
-          <small>${esc(t("acc.level", { w: worldOf(f), l: levelInWorld(f) }))}</small></button>
+          <small>${esc(levelTitle(f))}</small></button>
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
       <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />

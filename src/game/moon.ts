@@ -1,4 +1,4 @@
-// The moon: the place after the tenth world. Black sky, stars and the Earth above, craters, crystals, a
+// The moon: the place after Earth's 50 levels. Black sky, stars and the Earth above, craters, crystals, a
 // rocket and its crew, and the Tower again, with its own levels. Jumps are long and slow here.
 
 import { CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, Vector3 } from "three";

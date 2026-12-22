@@ -3,7 +3,7 @@ import {
   Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { WorldDef } from "./catalog";
+import type { Theme } from "./themes";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
@@ -307,14 +307,14 @@ const PORTAL_FLOORS = 0x9b6bff;
 const HALL_PORTAL = { x: -8, z: 6.5 };
 
 /** One level of the tower, themed by its world. Monsters are added by the game. */
-export function buildFloor(world: WorldDef, title: () => string, actions: FloorActions, seed: number): Area & { portal: Group } {
+export function buildFloor(theme: Theme, title: () => string, actions: FloorActions, seed: number): Area & { portal: Group } {
   const group = new Group();
   const R = FLOOR_RADIUS;
   const keep = new Set<Object3D>();
-  const walls = room(group, R, world.floor, world.wall, world.accent, seed, keep);
+  const walls = room(group, R, theme.floor, theme.wall, theme.accent, seed, keep);
   const colliders: Collider[] = [];
   const rand = seeded(seed * 31 + 1);
-  // Pillars, or what stands in their place in this world.
+  // What stands in the room.
   const count = 3 + Math.floor(rand() * 3);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + rand();
@@ -323,18 +323,10 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     if (z > 6 && Math.abs(x) < 3) continue; // keep the entrance clear
     if (Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) < 3.2) continue; // and the way to the hall
     colliders.push({ kind: "circle", x, z, r: 1.0 });
-    if (world.scenery) {
-      column(world.scenery, group, x, z, rand);
-      continue;
-    }
-    const c = new Color(world.wall).offsetHSL(0, 0, 0.08).getHex();
-    box(group, 1.4, 4.5, 1.4, c, x, 2.25, z);
-    box(group, 1.8, 0.4, 1.8, world.wall, x, 0.2, z);
-    box(group, 0.3, 0.3, 0.3, world.accent, x, 4.6, z, { emissive: world.accent, glow: 2 });
+    column(theme.stands, group, x, z, rand, theme.tint, theme.accent);
   }
-  if (world.scenery) {
-    edges(world.scenery, group, R, rand, (x, z) => !(z > 8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
-  }
+  edges(theme.edges, group, R, rand, theme.edges === theme.stands ? theme.tint : theme.accent, theme.accent,
+    (x, z) => !(z > 8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
 
   // Green goes up, blue goes back to the hall, violet (in the hall) goes to the floors.
   const up = portal(PORTAL_UP);
@@ -353,8 +345,8 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
   group.add(hallSign);
   keep.add(up).add(hall);
   mergeStatic(group, keep);
-  const floating = world.scenery ? air(world.scenery, group, R, rand) : null;
-  const label = sign(`${title()} · ${tr(world.name)}`, 5);
+  const floating = air(theme.air, group, R, rand, theme.accent);
+  const label = sign(`${title()} · ${tr(theme.name)}`, 6.5);
   label.position.set(0, 4.8, -R - 0.05);
   group.add(label);
 
@@ -378,7 +370,7 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
     bound: R,
     spawn: new Vector3(0, 0, R - 3.5),
     spawnYaw: Math.PI,
-    sky: inside(world.wall),
+    sky: inside(theme.wall),
     fog: [26, 50],
     portal: up,
     update(dt, _player, camera) {
@@ -386,11 +378,11 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
       up.visible = actions.isCleared();
       up.children[0].rotation.z = time;
       hall.children[0].rotation.z = -time;
-      floating?.update(time);
+      floating.update(time);
       walls(camera, dt);
     },
     dispose() {
-      floating?.dispose();
+      floating.dispose();
       disposeMerged(group);
       group.removeFromParent();
     },

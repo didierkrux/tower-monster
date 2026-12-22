@@ -1,9 +1,10 @@
+import { levelShort, levelTitle } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
-  skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -1474,14 +1475,11 @@ export class Game {
   }
 
   private nextFloorLabel(floor: number): string {
-    const w = worldOf(floor);
-    return levelInWorld(floor) === 1 && floor > 1
-      ? t("prompt.newWorld", { world: tr(worldDef(w).name) })
-      : t("prompt.climb", { l: levelInWorld(floor), world: tr(worldDef(w).name) });
+    return t("prompt.climb", { l: levelOn(floor), theme: tr(themeOf(floor).name) });
   }
 
   private floorTitle(floor: number): string {
-    return t("floor.title", { w: worldOf(floor), l: levelInWorld(floor) });
+    return levelTitle(floor);
   }
 
   private makeFloor(floor: number): Area {
@@ -1489,12 +1487,12 @@ export class Game {
     this.home = planetOf(floor);
     this.cleared = false;
     this.fought = false;
-    const world = worldDef(worldOf(floor));
-    const area = buildFloor(world, () => this.floorTitle(floor), {
+    const theme = themeOf(floor);
+    const area = buildFloor(theme, () => this.floorTitle(floor), {
       // Up from here: the next level after this one (even when replaying an old level), the same for the whole team.
       climb: () => {
         const next = this.nextFloor();
-        if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last world is beaten
+        if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last level is beaten
         this.go(() => this.makeFloor(next), () => this.announceFloor());
       },
       leave: () => this.goOut(),
@@ -1502,9 +1500,8 @@ export class Game {
       nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
       isCleared: () => this.cleared,
     }, floor);
-    const level = levelInWorld(floor);
-    for (const spec of monstersFor(floor, world.monsters, level === LEVELS_PER_WORLD)) {
-      const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, world.accent);
+    for (const spec of monstersFor(floor, monsterKinds(floor), hasGuardian(floor))) {
+      const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, theme.accent);
       const a = Math.random() * Math.PI * 2;
       const r = spec.boss ? 2 : 3 + Math.random() * (FLOOR_RADIUS - 6);
       m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - (spec.boss ? 3 : 2));
@@ -1518,11 +1515,9 @@ export class Game {
   }
 
   private announceFloor(): void {
-    const level = levelInWorld(this.floor);
-    const world = worldDef(worldOf(this.floor));
-    if (level === 1) this.ui.toast(t("toast.world", { w: worldOf(this.floor), world: tr(world.name) }), `${t("toast.world.sub")} ${this.floorSummary()}`, 4);
-    else if (level === LEVELS_PER_WORLD) this.ui.toast(t("toast.boss", { l: level }), this.floorSummary(), 4);
-    else this.ui.toast(t("toast.level", { l: level }), `${tr(world.name)} · ${this.floorSummary()}`, 3);
+    const l = levelOn(this.floor), theme = tr(themeOf(this.floor).name);
+    if (hasGuardian(this.floor)) this.ui.toast(t("toast.boss", { l }), `${theme} · ${this.floorSummary()}`, 4);
+    else this.ui.toast(t("toast.level", { l, theme }), this.floorSummary(), 3);
   }
 
   /** The health of the monsters met on this floor. */
@@ -1532,9 +1527,9 @@ export class Game {
 
   /** The monsters that can be met on a floor, its guardian first. */
   private monstersOn(floor: number): MonsterInfo[] {
-    const kinds = worldDef(worldOf(floor)).monsters;
+    const kinds = monsterKinds(floor);
     const list = kinds.map((k) => monsterInfo(k, floor));
-    if (levelInWorld(floor) === LEVELS_PER_WORLD) list.unshift(monsterInfo(guardianOf(kinds), floor, true));
+    if (hasGuardian(floor)) list.unshift(monsterInfo(guardianOf(kinds), floor, true));
     return list;
   }
 
@@ -1547,10 +1542,9 @@ export class Game {
     const f = this.area?.kind === "floor" ? this.floor : this.save.floor;
     this.ui.panel(t("mon.title"), t("mon.sub", { floor: this.floorTitle(f) }), () => (["slime", "goblin", "bat", "golem", "shaman"] as const).map((k): Card => {
       const m = monsterInfo(k, f);
-      const worlds = WORLDS.flatMap((w, i) => (w.monsters.includes(k) ? [i + 1] : []));
       return {
         title: m.name, desc: m.desc, image: monsterThumb(k, f), actions: [],
-        stats: [t("stat.hp", { n: m.hp }), t("stat.damage", { n: m.damage }), t("mon.speed", { n: m.speed }), t(m.ranged ? "mon.ranged" : "mon.melee"), t("mon.coins", { n: m.coins }), t("mon.worlds", { n: worlds.join(", ") })],
+        stats: [t("stat.hp", { n: m.hp }), t("stat.damage", { n: m.damage }), t("mon.speed", { n: m.speed }), t(m.ranged ? "mon.ranged" : "mon.melee"), t("mon.coins", { n: m.coins })],
       };
     }), () => {
       this.player.frozen = false;
@@ -1717,8 +1711,7 @@ export class Game {
 
   /** A monster run by a teammate, shown here. */
   spawnMirror(kind: Monster["kind"], boss: boolean, id: number, x: number, z: number): Monster {
-    const world = worldDef(worldOf(this.floor));
-    const m = new Monster(kind, this.floor, boss, this.ui.layer, world.accent);
+    const m = new Monster(kind, this.floor, boss, this.ui.layer, themeOf(this.floor).accent);
     m.mirror = true;
     this.fought = true;
     m.netId = id;
@@ -1806,25 +1799,29 @@ export class Game {
     // One suggestion at a time: in a team, it's the team's level.
     const alone = !team.length;
     const level = (f: number): Card => {
-      const w = worldDef(worldOf(f)), boss = levelInWorld(f) === LEVELS_PER_WORLD;
+      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f);
       return {
-        thumb: () => monsterThumb(boss ? guardianOf(w.monsters) : w.monsters[(levelInWorld(f) - 1) % w.monsters.length], f),
-        title: this.floorTitle(f), desc: `${tr(w.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(w.accent),
+        thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
+        title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(theme.accent),
         stats: this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
-        badge: f === this.save.floor ? t("levels.next") : levelInWorld(f) === LEVELS_PER_WORLD ? t("levels.boss") : undefined,
+        badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
         actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone && f === this.save.floor, onClick: () => {
           pick = f;
           this.ui.closePanel();
         } }],
       };
     };
-    // First page: what to do now. Then one page for each world, the latest first.
+    // First page: what to do now. Then ten levels a page, the latest first.
+    const tens = (f: number) => {
+      const a = Math.floor((levelOn(f) - 1) / 10) * 10 + 1;
+      return t("levels.world", { a, b: a + 9 });
+    };
     const now = t("levels.now"), next = this.save.floor, onNow = next <= top && next >= first;
     this.ui.firstTab(t("levels.title"));
     this.ui.panel(t("levels.title"), t("levels.sub"), () => [
       ...[...team, ...away].map((c): Card => ({ ...c, tab: now })),
       ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
-      ...Array.from({ length: count }, (_, i): Card => ({ ...level(top - i), tab: t("levels.world", { w: worldOf(top - i) }) })),
+      ...Array.from({ length: count }, (_, i): Card => ({ ...level(top - i), tab: tens(top - i) })),
     ], () => {
       this.player.frozen = false;
       this.mode = "play";
@@ -1839,11 +1836,11 @@ export class Game {
     const mates = this.mp.teamLevels(), own = this.unlockedFloors();
     if (!mates.length) return [];
     const low = teamLevel(own, mates), at = (f: number) => mates.filter((m) => m.at === f).map((m) => m.name).join(", ");
-    const color = (f: number) => hex(worldDef(worldOf(f)).accent);
+    const color = (f: number) => hex(themeOf(f).accent);
     const cards: Card[] = [{
       title: `👥 ${t("tl.title")}`, badge: this.floorTitle(low.floor), icon: color(low.floor),
       desc: at(low.floor) ? t("tl.there", { name: at(low.floor) }) : low.name ? t("tl.low", { name: low.name }) : t("tl.mine"),
-      stats: [{ name: t("tl.you"), best: own }, ...mates.filter((m) => m.best)].map((m) => `${m.name} ${t("tl.short", { w: worldOf(m.best), l: levelInWorld(m.best) })}`),
+      stats: [{ name: t("tl.you"), best: own }, ...mates.filter((m) => m.best)].map((m) => `${m.name} ${levelShort(m.best)}`),
       actions: [{ label: t("tl.go"), primary: true, onClick: () => go(low.floor) }],
     }];
     for (const f of new Set(mates.map((m) => m.at))) {
@@ -1885,11 +1882,13 @@ export class Game {
     }
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     if (floor > was) {
-      this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.helped", { n: bonus, floor: this.floorTitle(was) }), 4);
-    } else if (levelInWorld(floor) === LEVELS_PER_WORLD) {
-      this.ui.toast(t("toast.worldDone"), t("toast.worldDone.sub", { n: bonus, world: tr(worldDef(worldOf(floor + 1)).name) }), 4);
+      this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.helped", { n: bonus, floor: this.floorTitle(was) }), 4);
+    } else if (planetOf(floor + 1) !== planetOf(floor)) {
+      this.ui.toast(t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }), t("toast.cleared.sub", { n: bonus }), 4);
+    } else if (hasGuardian(floor)) {
+      this.ui.toast(t("toast.guardianDone"), t("toast.cleared.sub", { n: bonus }), 4);
     } else {
-      this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
+      this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
     }
     // The moon's last guardian: after the dance, off to Mars, without looking for the portal.
     if (floor === MARS_FLOOR - 1 && (isNew || this.nextFloor() === MARS_FLOOR)) this.leaveForMars(5500);
@@ -2936,7 +2935,7 @@ export class Game {
     document.body.classList.toggle("has-spear", this.weaponInHand().style === "spear");
     const alive = this.monsters.filter((m) => m.alive).length;
     if (area.kind === "floor") {
-      this.ui.setLocation(`${area.name} · ${tr(worldDef(worldOf(this.floor)).name)}`,
+      this.ui.setLocation(`${area.name} · ${tr(themeOf(this.floor).name)}`,
         this.cleared ? t("floor.done") : t("floor.left", { n: alive }));
     } else if (area.kind === "shop") {
       this.ui.setLocation(area.name, t("shop.inside"));

@@ -1,9 +1,11 @@
-import { Box3, Mesh, MeshStandardMaterial, Object3D } from "three";
+import { Box3, Group, Mesh, MeshStandardMaterial, Object3D, Quaternion } from "three";
 import { expect, test } from "vitest";
 import { changeClothes, CLOTHES, GEAR, WEAPONS, wornClothes } from "../src/game/catalog";
 import { buildClothes } from "../src/game/clothes";
 import { buildGear } from "../src/game/gear";
+import { column, PROPS } from "../src/game/scenery";
 import { setLook } from "../src/game/look";
+import { seeded } from "../src/game/voxel";
 import { buildWeapon } from "../src/game/weapons";
 
 /** Pairs of faces of different colours lying in the same plane, facing the same way: they flicker. */
@@ -11,7 +13,7 @@ function flickers(o: Object3D): string[] {
   o.updateMatrixWorld(true);
   const parts: { b: Box3; c: string }[] = [];
   o.traverse((m) => {
-    if (!(m instanceof Mesh) || Math.abs(m.rotation.x) + Math.abs(m.rotation.y) + Math.abs(m.rotation.z) > 1e-6) return;
+    if (!(m instanceof Mesh) || Math.abs(m.getWorldQuaternion(new Quaternion()).w) < 0.999999) return;
     parts.push({ b: new Box3().setFromObject(m), c: (m.material as MeshStandardMaterial).color.getHexString() });
   });
   const out: string[] = [], axes = ["x", "y", "z"] as const;
@@ -60,4 +62,16 @@ test("one garment on each part of the body; picking it again takes it off", () =
   expect(outfit.sort()).toEqual(["beanie", "shorts"]);
   expect(changeClothes(outfit, "beanie")).toEqual(["shorts"]);
   expect(wornClothes(["vest", "cap", "nonsense"]).map((c) => c.id)).toEqual(["cap"]);
+});
+
+test.each(PROPS.map((p) => [p]))("%s, standing in a level, doesn't flicker and leaves room to walk", (kind) => {
+  for (let seed = 1; seed < 6; seed++) {
+    const g = new Group();
+    column(kind, g, 0, 0, seeded(seed), 0x4488cc, 0xffaa33);
+    expect(flickers(g).filter((f) => !f.endsWith("min y=0.000"))).toEqual([]); // nobody sees what rests on the floor
+    const size = new Box3().setFromObject(g);
+    expect(size.max.y).toBeGreaterThan(2);
+    expect(size.max.y).toBeLessThan(5.8);
+    expect(size.min.y).toBeGreaterThan(-0.05);
+  }
 });

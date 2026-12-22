@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.45.0 · 🎨 A different theme on every level
+
+_2026-12-22_
+
+- Every level has its own name and look: 50 on Earth, 50 on the Moon and 50 on Mars
+- No more world numbers: levels now read "Earth · Level 12", "Moon · Level 3" or "Mars · Level 1"
+- Your progress stays the same
+
 ## 0.44.2 · 📍 Pick up where you are
 
 _2026-12-22_

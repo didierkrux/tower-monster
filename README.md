@@ -19,8 +19,11 @@ ever seen, one floor of monsters at a time.
 - **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
 - **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
-  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting. If you fall, you lose nothing.
-- **Levels** are shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars, which never ends. Each
+  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting,
+  with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
+  game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
+- **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
+- **Levels** are picked on a map of the three planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars, which never ends. Each
   has its own theme (50 on Mars): a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
 - **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
@@ -32,12 +35,13 @@ ever seen, one floor of monsters at a time.
 
 ### Shops
 
-Goods are on display: walk up to read about one, press E to buy it, or talk to the shopkeeper for the whole list.
+Goods are on display: walk up to read about one, press E to buy it, or talk to the shopkeeper for the whole list. The list starts
+with the best buy for your coins (or the next one to save up for), and says how many coins are missing for the rest.
 
 | Shop | What it sells |
 |---|---|
-| Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Three levels each |
-| Spells | 15 spells, four of them mixes of two others. Five levels each |
+| Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Upgraded up to three stars |
+| Spells | 15 spells, four of them mixes of two others. Upgraded up to five stars |
 | Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
 | Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |
 | Clothes | cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They fit any Meebit (`clothes.ts`); armour under them still protects |
@@ -64,7 +68,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 - **Accounts**: pick a nickname; several can share a device. The game is kept on the device and online, encrypted. The
   **account link** (☰ > your name) opens the same game anywhere, and copies are merged so nothing bought is lost.
-- **My Meebits**: connect an Ethereum wallet (Reown AppKit: extensions, phone wallets or a QR code) to wear the Meebits it
+- **My Meebits**: the skins you own; connect an Ethereum wallet (Reown AppKit: extensions, phone wallets or a QR code) to wear the Meebits it
   holds, and those delegated to it on delegate.xyz (v2 and v1). Read only: never a signature or a transaction. The public
   project ID is in `wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new domains must be allowed in the Reown dashboard.
 - **Dances**: 53, two different ones to win on each level, up to Mars level 6.
@@ -91,7 +95,7 @@ Physical keys, the same on AZERTY and QWERTY:
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
 | V | view: Behind (default), Classic, First person (your hand and weapon in front of you), Top, Far |
-| M or ☰ | menu: account, friends, team, leaderboard, monsters, My Meebits, controls, what's new, log out, and settings (view, music, sounds, language, full screen, play time) |
+| M or ☰ | menu: go to… (any place or planet you have reached), account, friends, team, leaderboard, monsters, My Meebits, controls, what's new, log out, and settings (view, music, sounds, language, full screen, play time) |
 
 **Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons
 on the right; all at the same time. Full screen is in ☰ > Settings (on iPhone: add the game to the home screen).
@@ -187,9 +191,9 @@ tests/            automatic tests, run before every build
 public/motions    Bailey's motions from meebits-kit
 ```
 
-Balance (prices, damage, kinds of monsters) is all in `src/game/catalog.ts`. The Tower is endless: after
-level 5 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
-always survives one hit. Monsters, buildings and
+Balance (prices, damage, kinds of monsters) is all in `src/game/catalog.ts`. The Tower is endless:
+`TOUGHNESS` sets how strong monsters are on the first ten levels and grows steadily after them, `damageScale` does the same for
+their blows and stops growing, and `helpAfter` is the helping hand after several defeats. Monsters, buildings and
 weapons are original blocky models built in code; the only external art is the Meebits themselves.
 
 ## Rights

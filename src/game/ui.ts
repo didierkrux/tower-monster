@@ -47,6 +47,8 @@ export interface Card {
   bars?: { label: string; value: number; next?: number; text: string }[];
   /** the other figures, behind a "Details" button */
   more?: string[];
+  /** its own content instead of a card's: takes the whole width */
+  custom?: { html: string; bind(el: HTMLElement): void };
   /** what the next buy or upgrade costs, if there is one */
   cost?: number;
   /** how good that would be, compared with `beats`: what the player has now */
@@ -612,10 +614,6 @@ export class Ui {
 
   /** the page last looked at, for each panel */
   private readonly panelTab = new Map<string, string>();
-  /** Open a panel on its first page next time. */
-  firstTab(title: string): void {
-    this.panelTab.delete(title);
-  }
 
   /** Draw the open panel again with fresh content. False if it had to wait. */
   redrawPanel: () => boolean = () => true;
@@ -640,7 +638,7 @@ export class Ui {
           <div class="coins"><span class="coin"></span>${coins()}</div>
           <button class="close" title="${esc(t("close"))}">✕</button></div>
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map((x, i) => `<button data-t="${i}" class="${x === tab ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
-        <div class="cards">${cards.map((c, i) => `<div class="card${c.wide ? " wide" : ""}${c.pick ? " picked" : ""}" data-i="${i}">
+        <div class="cards">${cards.map((c, i) => c.custom ? `<div class="card custom" data-i="${i}">${c.custom.html}</div>` : `<div class="card${c.wide ? " wide" : ""}${c.pick ? " picked" : ""}" data-i="${i}">
           ${c.pick ? `<div class="pick">${esc(c.pick)}</div>` : ""}
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" ${typeof c.thumb === "string" ? `src="${c.thumb}"` : ""} /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
@@ -664,6 +662,7 @@ export class Ui {
       if (tabs.length > 1) el.querySelector(".tabs .on")!.scrollIntoView({ block: "nearest", inline: "nearest" });
       el.querySelectorAll<HTMLDivElement>(".card").forEach((cardEl) => {
         const c = cards[Number(cardEl.dataset.i)];
+        if (c.custom) return c.custom.bind(cardEl);
         const img = cardEl.querySelector("img");
         if (img && c.image) {
           if (typeof c.image === "string") img.src = c.image;

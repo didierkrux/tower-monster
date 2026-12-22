@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.51.0 · 🗺️ A planet map, and "Go to…"
+
+_2026-12-22_
+
+- ☰ > Go to… takes you in one tap to the village, a shop, the Tower or another planet
+- Picking a level is now a map: Earth, the Moon and Mars, with your progress
+- The controls are in a clear table, with the keys or the phone's buttons
+- My Meebits shows your skins first, then the wallet
+- Your account and the leaderboard open at once
+
 ## 0.50.0 · 🛒 Shops that give advice
 
 _2026-12-22_

@@ -637,3 +637,58 @@ body.touch #guide i { width: 42px; height: 42px; font-size: 22px; }
 .card button.more { align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12.5px; font-weight: 700; color: inherit; opacity: 0.75; cursor: pointer; }
 body.touch .card button.more { min-height: 34px; padding-right: 20px; }
 @media (max-height: 480px) { .card.picked { flex-wrap: wrap; } .card.picked .body { flex: 1 1 0; } .card.picked > .pick { flex-basis: auto; width: 100%; box-sizing: border-box; } }
+
+/* Menu: eight tiles. */
+#menu .tiles { grid-template-columns: repeat(4, 1fr); }
+#menu .tiles button { font-size: 13px; }
+/* The controls: a key, and what it does. */
+.controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 22px; }
+.controls h3 { margin: 4px 0 8px; font-size: 15px; color: var(--gold); }
+.controls section > div { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 13.5px; line-height: 1.25; }
+.controls section > div > span { flex: none; min-width: 58px; }
+.controls kbd { display: inline-block; min-width: 26px; box-sizing: border-box; padding: 3px 7px; font: 800 12.5px/1.3 inherit; font-family: inherit; text-align: center; border-radius: 7px; background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.25); border-bottom-width: 3px; }
+#dialog .box:has(.controls) { width: min(900px, 96vw); max-width: calc(100vw - 16px); }
+@media (max-width: 640px) { .controls { grid-template-columns: 1fr; } }
+/* The planet map. */
+.card.custom { grid-column: 1 / -1; padding: 0; background: none; border: 0; }
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.map section { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; padding: 10px; border-radius: 14px; background: rgb(255 255 255 / 0.06); border: 1px solid var(--line); align-content: start; }
+.map .globe { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset -9px -7px 14px rgb(0 0 0 / 0.45); }
+.map .earth .globe { background: radial-gradient(circle at 30% 35%, #5fc46a 0 22%, transparent 23%), radial-gradient(circle at 68% 62%, #5fc46a 0 20%, transparent 21%), #3a8ae0; }
+.map .moon .globe { background: radial-gradient(circle at 34% 34%, #a9a6ba 0 14%, transparent 15%), radial-gradient(circle at 62% 60%, #a9a6ba 0 11%, transparent 12%), #dcdae6; }
+.map .mars .globe { background: radial-gradient(circle at 36% 62%, #9e3a1c 0 18%, transparent 19%), radial-gradient(circle at 64% 32%, #f0a080 0 10%, transparent 11%), #d2592e; }
+.map .shut .globe { filter: grayscale(0.7) brightness(0.65); }
+.map .who { display: grid; min-width: 0; }
+.map .who b { font-size: 16px; }
+.map .who small { font-size: 12px; opacity: 0.8; }
+.map .dots { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.map .dots button { min-height: 36px; padding: 0; font-size: 14px; font-weight: 800; border-radius: 10px; background: rgb(255 255 255 / 0.1); border: 2px solid transparent; }
+.map .dots .won { background: #24804a; }
+.map .dots .next { background: #7c4dff; }
+.map .dots .boss { border-radius: 50% 50% 10px 10px; box-shadow: inset 0 3px 0 #ff5a5a; }
+.map .dots .on { border-color: #fff; }
+.map .dots button:disabled { opacity: 0.35; }
+.acc-state { font-size: 13px; opacity: 0.8; }
+.qr-box { min-height: 150px; }
+@media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
+@media (max-height: 480px) {
+  .map { gap: 7px; } .map section { padding: 7px; gap: 5px 8px; } .map .globe { width: 34px; height: 34px; } .map .who b { font-size: 14px; } .map .who small { font-size: 10.5px; }
+  #menu .tiles { gap: 7px; } #menu .tiles button { padding: 9px 4px; } #menu .tiles i { font-size: 26px; }
+  .controls section > div { font-size: 12px; min-height: 28px; gap: 6px; } .controls section > div > span { min-width: 34px; } .controls { gap: 4px 12px; }
+}
+.controls kbd { color: #fff; }
+.card.custom { display: block; }
+.places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.places button { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; padding: 8px 6px; font-size: 14px; font-weight: 700; background: color-mix(in srgb, var(--c) 24%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+.places i { font-style: normal; font-size: 32px; line-height: 1; }
+@media (max-width: 640px) { .places { grid-template-columns: repeat(3, 1fr); } }
+@media (max-height: 480px) {
+  .places { gap: 7px; } .places button { min-height: 64px; padding: 5px 4px; font-size: 12.5px; gap: 3px; } .places i { font-size: 23px; }
+  /* The map and the chosen level's button fit on a phone without scrolling. */
+  #panel .box:has(.map) .sub { display: none; }
+  .map .dots button { min-height: 32px; }
+  #panel .box:has(.map) .card.wide { padding: 8px 10px; }
+  #panel .box:has(.map) .card.wide .thumb { width: 72px; height: 72px; } #panel .box:has(.map) .card.wide .thumb img { width: 66px; height: 66px; }
+  #panel .box:has(.map) .card.wide .title { font-size: 15.5px; } #panel .box:has(.map) .card.wide .stats { order: 1; }
+  #panel .box:has(.map) .card.wide .actions { margin-top: 0; } #panel .box:has(.map) .card.wide .actions button { min-height: 38px; }
+}

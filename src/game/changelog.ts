@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.51.0", date: "2026-12-22", emoji: "🗺️", title: { fr: "Une carte des planètes, et « Aller à… »", en: "A planet map, and \"Go to…\"" }, items: [
+    { fr: "☰ > Aller à… t'emmène d'un geste au village, dans une boutique, à la Tour ou sur une autre planète", en: "☰ > Go to… takes you in one tap to the village, a shop, the Tower or another planet" },
+    { fr: "Le choix du niveau est une carte : la Terre, la Lune et Mars, avec ta progression", en: "Picking a level is now a map: Earth, the Moon and Mars, with your progress" },
+    { fr: "Les commandes sont dans un tableau clair, avec les touches ou les boutons du téléphone", en: "The controls are in a clear table, with the keys or the phone's buttons" },
+    { fr: "Mes Meebits montre d'abord tes skins, puis le wallet", en: "My Meebits shows your skins first, then the wallet" },
+    { fr: "Le compte et le classement s'ouvrent tout de suite", en: "Your account and the leaderboard open at once" },
+  ] },
   { version: "0.50.0", date: "2026-12-22", emoji: "🛒", title: { fr: "Des boutiques qui te conseillent", en: "Shops that give advice" }, items: [
     { fr: "« Le mieux pour toi » montre le meilleur achat avec tes pièces, ou ton prochain but s'il en manque", en: "\"Best for you\" shows the best buy with your coins, or your next goal if you're short" },
     { fr: "Ce que tu peux acheter est en premier, et on voit combien de pièces il manque pour le reste", en: "What you can afford comes first, and you see how many coins are missing for the rest" },

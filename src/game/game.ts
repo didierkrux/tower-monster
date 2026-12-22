@@ -2,6 +2,7 @@ import { levelShort, levelTitle, PLANET_ICON } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
+import { controlsHtml } from "./controls";
 import {
   skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
@@ -203,6 +204,7 @@ export class Game {
     this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
     document.getElementById("btn-news")!.onclick = () => void this.showNews();
+    document.getElementById("btn-travel")!.onclick = () => this.openTravel();
     document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
     document.getElementById("btn-time")!.onclick = () => void this.openPlayTime();
     document.getElementById("btn-logout")!.onclick = () => void this.logOut();
@@ -515,19 +517,26 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     writeSave(this.save);
-    const acc = currentAccount();
-    const online = await uploadNow();
-    const link = acc ? accountLink(acc) : "";
-    const qr = online && link ? await QRCode.toDataURL(link, { margin: 1, width: 220 }).catch(() => "") : "";
-    const code = acc?.token ? accountCode(acc.token) : "";
-    const html = online
-      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p>${qr ? `<img class="qr" src="${qr}" alt="QR" />` : ""}
-         <p class="code-label">${t("acc.codeLabel")}</p><p class="code">${code}</p>`
+    const acc = currentAccount(), link = acc?.token ? accountLink(acc) : "";
+    // The window opens at once; the QR code and the news from the relays come into it when ready.
+    const html = link
+      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p><div class="qr-box"><img class="qr" id="acc-qr" alt="QR" hidden /></div>
+         <p class="code-label">${t("acc.codeLabel")}</p><p class="code">${accountCode(acc!.token!)}</p><p id="acc-state" class="acc-state">${t("acc.saving")}</p>`
       : "";
+    void uploadNow().then((ok) => {
+      const el = document.getElementById("acc-state");
+      if (el) el.textContent = t(ok ? "acc.saved" : "acc.linkOffline");
+    });
+    if (link) {
+      void QRCode.toDataURL(link, { margin: 1, width: 220 }).then((src) => {
+        const img = document.getElementById("acc-qr") as HTMLImageElement | null;
+        if (img) [img.src, img.hidden] = [src, false];
+      }).catch(() => {});
+    }
     const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
-      [online ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
-      online ? [t("team.copy"), t("acc.rename"), t("team.close")] : [t("acc.rename"), t("team.close")], undefined, html);
-    const choice = online ? c : c + 1;
+      [link ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
+      link ? [t("team.copy"), t("acc.rename"), t("team.close")] : [t("acc.rename"), t("team.close")], undefined, html);
+    const choice = link ? c : c + 1;
     if (choice === 0) {
       await navigator.clipboard?.writeText(link).catch(() => {});
       this.ui.toast(t("team.copied"), "", 2);
@@ -592,42 +601,48 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    if (!this.save.wallet && !(await this.connectWallet())) {
-      this.mode = "play";
-      this.input.reset();
-      return;
-    }
     const s = this.save;
     const again = (job: () => unknown) => () => {
       this.ui.closePanel();
-      void Promise.resolve(job()).then(() => this.openWallet());
+      this.mode = "busy";
+      void Promise.resolve(job()).then(() => {
+        this.mode = "play";
+        return this.openWallet();
+      });
     };
+    // The skins bought in the game first, then the wallet's Meebits, then the wallet itself.
     const cards = (): Card[] => {
-      const w = s.wallet;
-      if (!w) return [];
-      const all = [...w.own, ...w.delegated];
+      const w = s.wallet, theirs = w ? [...w.own, ...w.delegated] : [];
+      const all = [...new Set([s.skin, ...s.skins, ...theirs])];
       const list = all.slice(0, 60).map((token, i): Card => ({
-        title: `Meebit #${token}`, icon: "#f0b040", image: i < 12 ? meebitThumb(token) : undefined,
-        badge: s.skin === token ? t("shop.worn") : w.delegated.includes(token) ? t("wal.delegated") : undefined,
+        title: `${t(skinLabel(token))} #${token}`, icon: "#f0b040", image: i < 12 ? meebitThumb(token) : undefined,
+        badge: s.skin === token ? t("shop.worn") : w?.delegated.includes(token) ? t("wal.delegated") : undefined,
         actions: [{ label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => this.wear(token) }],
       }));
-      if (!all.length) list.push({ title: t("wal.empty"), desc: t("wal.empty.desc"), actions: [] });
-      if (all.length > 12) {
-        list.unshift({ title: t("wal.pick"), desc: t("wal.pick.desc", { n: all.length }), input: { placeholder: t("shop.number"), min: 1, max: 20000 },
+      if (theirs.length > 12) {
+        list.unshift({ title: t("wal.pick"), desc: t("wal.pick.desc", { n: theirs.length }), input: { placeholder: t("shop.number"), min: 1, max: 20000 },
           actions: [{ label: t("shop.wear"), primary: true, onClick: (v) => {
             const n = Number(v);
             if (all.includes(n)) this.wear(n);
             else this.ui.toast(t("wal.notYours", { n: v || "?" }), "", 2.5);
           } }] });
       }
-      list.push({ title: t("wal.wallet"), desc: t("wal.safe"), actions: [
+      list.push({ title: t("wal.more"), desc: t("wal.more.desc"), thumb: emojiThumb("🛒", "#4a9aff"), icon: "#4a9aff", actions: [{ label: t("go.go"), onClick: () => {
+        this.ui.closePanel();
+        this.enterShop("skins");
+      } }] });
+      if (!w) {
+        list.push({ title: t("wal.wallet"), desc: t("wal.intro"), thumb: emojiThumb("👛", "#f0b040"), icon: "#f0b040", actions: [{ label: t("wal.connect"), onClick: again(() => this.connectWallet()) }] });
+        return list;
+      }
+      if (!theirs.length) list.push({ title: t("wal.empty"), desc: t("wal.empty.desc"), actions: [] });
+      list.push({ title: t("wal.wallet"), desc: `${t("wal.sub", { address: `${w.address.slice(0, 6)}…${w.address.slice(-4)}`, own: w.own.length, del: w.delegated.length })} ${t("wal.safe")}`, actions: [
         { label: t("wal.refresh"), onClick: again(async () => {
           this.ui.loading(t("wal.loading"));
           await this.refreshWallet(w.address).catch(() => this.ui.toast(t("wal.error"), "", 3));
           this.ui.loading(null);
         }) },
         { label: t("wal.disconnect"), onClick: () => {
-          this.ui.closePanel();
           s.wallet = null;
           writeSave(s);
           this.checkSkin();
@@ -635,8 +650,9 @@ export class Game {
       ] });
       return list;
     };
-    const w = s.wallet!;
-    this.ui.panel(t("wal.title"), t("wal.sub", { address: `${w.address.slice(0, 6)}…${w.address.slice(-4)}`, own: w.own.length, del: w.delegated.length }), cards, () => {
+    this.player.frozen = true;
+    this.ui.panel(t("wal.skins"), t("wal.mine"), cards, () => {
+      this.player.frozen = false;
       this.mode = "play";
       this.input.reset();
     }, () => s.coins);
@@ -777,7 +793,7 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t(document.body.classList.contains("touch") ? "help.touch" : "help")}</div><p class="credits-small">${t("title.credits")} · v${__APP_VERSION__}</p>`);
+    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `${controlsHtml(document.body.classList.contains("touch"))}<p class="credits-small">${t("title.credits")} · v${__APP_VERSION__}</p>`);
     this.mode = "play";
     this.input.reset();
   }
@@ -1838,6 +1854,7 @@ export class Game {
     const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && here < from).map(([to]) => ({
       title: to === "moon" ? `🌙 ${t("moon.go")}` : `🚀 ${t("mars.go")}`, desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
       badge: planetOf(this.save.floor) === to ? t("levels.next") : undefined,
+      wide: !open.includes(to), thumb: emojiThumb(PLANET_ICON[to], to === "moon" ? "#ff5fb0" : "#d2592e"),
       actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
         fly = to;
         this.ui.closePanel();
@@ -1845,7 +1862,7 @@ export class Game {
     }));
     if (this.home !== "earth") {
       away.push({
-        title: `🌍 ${t("prompt.earth")}`, desc: t("earth.card"), icon: "#4aa8ff",
+        title: `🌍 ${t("prompt.earth")}`, desc: t("earth.card"), icon: "#4aa8ff", thumb: emojiThumb("🌍", "#4aa8ff"),
         actions: [{ label: t("earth.go"), onClick: () => {
           fly = "earth";
           this.ui.closePanel();
@@ -1870,31 +1887,77 @@ export class Game {
           ...(dances.length ? [t("levels.dance", { name: dances.map((d) => `${d.emoji} ${tr(d.name)}`).join(", ") })] : []),
         ],
         badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
-        actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone && f === this.save.floor, onClick: () => {
+        actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone, onClick: () => {
           pick = f;
           this.ui.closePanel();
         } }],
       };
     };
-    // First page: what to do now. Then a page for each planet, its latest level first.
-    const page = (f: number) => `${PLANET_ICON[planetOf(f)]} ${t(`planet.${planetOf(f)}`)}`;
-    const now = t("levels.now"), next = this.save.floor, onNow = open.includes(planetOf(next));
-    const all = open.flatMap((p) => {
-      const [first, last] = floorsOn(p), top = Math.min(n, last);
-      return Array.from({ length: (top - first) / LEVEL_STEP + 1 }, (_, i) => top - i * LEVEL_STEP);
+    // The map: the three planets with their levels; touching one shows it underneath.
+    let chosen = open.includes(planetOf(this.save.floor)) ? this.save.floor : Math.min(n, floorsOn(open[0])[1]);
+    const map = (): Card => ({
+      title: "", actions: [], custom: {
+        html: `<div class="map">${(["earth", "moon", "mars"] as const).map((p) => {
+          const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
+          // Mars never ends: its dots go up to the ten being played.
+          const count = last === Infinity ? Math.max(1, Math.ceil((beaten + 1) / 10)) * 10 : (last - first) / LEVEL_STEP + 1;
+          const state = seen ? (last === Infinity ? t("map.beaten", { n: beaten }) : t("map.done", { n: beaten, max: count })) : n >= first ? t("map.ready") : p === "earth" ? "" : `🔒 ${t(`map.locked.${p}`)}`;
+          return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div><div class="dots">${Array.from({ length: count }, (_, i) => {
+            const f = first + i * LEVEL_STEP, can = seen && f <= n;
+            return `<button data-f="${f}" class="${f < n ? "won" : f === n ? "next" : ""}${f === chosen ? " on" : ""}${hasGuardian(f) ? " boss" : ""}" ${can ? "" : "disabled"} title="${this.floorTitle(f)}">${i + 1}</button>`;
+          }).join("")}</div></section>`;
+        }).join("")}</div>`,
+        bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => {
+          chosen = Number(b.dataset.f);
+          this.ui.redrawPanel();
+        })),
+      },
     });
-    this.ui.firstTab(t("levels.title"));
     this.ui.panel(t("levels.title"), t("levels.sub"), () => [
-      ...team.map((c): Card => ({ ...c, tab: now })),
-      ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
-      ...away.map((c): Card => ({ ...c, tab: now })),
-      ...all.map((f): Card => ({ ...level(f), tab: page(f) })),
+      // A planet just opened: the trip there comes before the levels already beaten.
+      ...team, map(), ...away.filter((c) => c.wide), { ...level(chosen), wide: true }, ...away.filter((c) => !c.wide),
     ], () => {
       this.player.frozen = false;
       this.mode = "play";
       this.input.reset();
       if (fly) void this.fly(fly);
       else if (pick) this.go(() => this.makeFloor(pick), () => this.announceFloor());
+    }, () => this.save.coins);
+  }
+
+  /** Straight to anywhere on this planet, or to another one already reached. */
+  private openTravel(): void {
+    if (this.mode !== "play" || this.player.dead) return;
+    this.mode = "busy";
+    this.input.reset();
+    this.player.frozen = true;
+    let then: (() => void) | null = null;
+    const card = (title: string, emoji: string, color: string, act: () => void) => ({ title, emoji, color, act });
+    const h = this.home, inside = this.area!.kind, base = h === "moon" ? t("go.moonBase") : h === "mars" ? t("go.marsBase") : t("village.name");
+    const n = this.unlockedFloors(), reached = (["earth", "moon", "mars"] as const).filter((p) => p !== h && n >= floorsOn(p)[0]);
+    const shops: [ShopKind, string, string][] = [["armory", "⚔️", "#ff8a4a"], ["magic", "✨", "#9a5cff"], ["heal", "❤️", "#ff5a7a"], ["gear", "🛡️", "#4ac07a"], ["clothes", "👕", "#ff9ad0"], ["skins", "🙂", "#4a9aff"]];
+    const out = inside === "village" || inside === "moon" || inside === "mars";
+    const places = [
+      card(t("go.level"), "🗼", "#ffb03a", () => this.chooseFloor()),
+      ...(inside === "lobby" ? [] : [card(t("go.hall"), "🛎️", "#c08a5a", () => this.go(() => this.makeLobby()))]),
+      ...(out ? [] : [card(base, PLANET_ICON[h], "#4aa8ff", () => this.goOut())]),
+      ...shops.filter(([k]) => inside !== "shop" || k !== this.shopKind).map(([k, e, c]) => card(this.shopInfo(k, false).title, e, c, () => this.enterShop(k))),
+      ...(h === "earth" ? ([["archery", "🏹"], ["sword", "🤺"], ["spear", "🎯"]] as const).map(([k, e]) => card(t(`train.${k}`), e, "#d2a04a", () => this.go(() => this.makeTraining(k)))) : []),
+      ...reached.map((p) => card(t(`planet.${p}`), PLANET_ICON[p], p === "mars" ? "#d2592e" : p === "moon" ? "#ff5fb0" : "#4aa8ff", () => void this.fly(p))),
+    ];
+    this.ui.panel(t("menu.travel"), t("go.sub"), () => [{ title: "", actions: [], custom: {
+      html: `<div class="places">${places.map((x, i) => `<button data-p="${i}" style="--c:${x.color}"><i>${x.emoji}</i>${x.title}</button>`).join("")}</div>`,
+      bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) => (b.onclick = () => {
+        then = places[Number(b.dataset.p)].act;
+        this.ui.closePanel();
+      })),
+    } }], () => {
+      this.player.frozen = false;
+      this.mode = "play";
+      this.input.reset();
+      if (!then) return;
+      this.challenge = null; // a training challenge ends when leaving
+      setTimeout(then, 0); // once this panel is done closing: it may open another one
     }, () => this.save.coins);
   }
 
@@ -2777,7 +2840,7 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     // The list from last time at once, then the latest when the relays have answered.
-    const acc = currentAccount(), me = acc?.token ? await scoreId(acc.token) : "";
+    const me = this.myId;
     const medal = ["🥇", "🥈", "🥉"];
     const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const table = (all: Score[], fresh: boolean) => {

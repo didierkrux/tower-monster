@@ -1,6 +1,7 @@
 import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 import type { FriendLink } from "./cloud";
+import { cleanTeam } from "./identity";
 import { Guard, limitOf, mergeSessions, runningSession, Session } from "./playtime";
 import type { WalletMeebits } from "./wallet";
 
@@ -169,7 +170,7 @@ export interface SavedTeam {
 
 export function loadTeam(id = current): SavedTeam | null {
   const s = id ? read<Partial<SavedTeam>>(`${saveKey(id)}:team`) : null;
-  return s && typeof s.code === "string" && /^[A-Z0-9]{4,8}$/.test(s.code) ? { code: s.code, joined: Number(s.joined) || Date.now() } : null;
+  return s && cleanTeam(s.code) ? { code: cleanTeam(s.code), joined: Number(s.joined) || Date.now() } : null;
 }
 
 export function saveTeam(team: SavedTeam | null, id = current): void {

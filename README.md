@@ -53,18 +53,19 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Play time**: an optional age per account (start screen, or ☰ menu > Settings > Play time; accounts without one are asked when they start). Under 18, the game
   stops for a 10-minute break after 15 to 60 minutes in one go, depending on the age
   (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
-- **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
+- **Friends**: walk up to someone and press E to ask them; they can accept at once. Every account also has a friend
+  code. ☰ menu > Friends & team: people playing now, requests, who is
   online and where (live), and join their team with one button (no permission needed between friends). The list is also kept on the device, in case a relay loses it.
   When two devices can't connect directly, presence, chat and invitations go through the relays, encrypted (`mailbox.ts`).
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
-- **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**. Each account stays in its team
+- **Teams**: E next to a friend, or the button on their card, joins them. Or everyone types the same **team name** in ☰ > Friends & team (any number of players), or opens the team's link. Each account stays in its team
   on that device, even after closing the game, until it leaves.
   💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
   the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
   The first player in the team picks the level. Clearing a level beyond your own gives coins, but your own
   adventure goes on where it was.
-  Team codes have 8 characters. Games prove to each other that they know the code (it is never sent), so
+  Games prove to each other that they know the team's name or code (it is never sent), so
   only teammates can affect your fight, and only teammates and friends can write to you or invite you.
 - **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest
   level each has reached, shared by all players.

@@ -1,6 +1,6 @@
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
-import type { Area } from "./area";
+import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, skinLabel, THROW_POWER,
@@ -30,6 +30,7 @@ import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
 import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import { cleanTeam, sameTeam } from "./identity";
 import type { FriendState, FriendsView } from "./cloud";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
@@ -154,7 +155,6 @@ export class Game {
     this.ui.onFriendsButton(() => void this.openFriends());
     this.ui.onAccountButton(() => void this.switchAccount());
     this.mp = new Multiplayer(this);
-    this.ui.onTeamButton(() => void this.teamMenu());
     this.ui.onSoundButtons(() => (audio.setMusic(!audio.musicOn), this.settingLabels()), () => (audio.setSfx(!audio.sfxOn), this.settingLabels()));
     this.openChat = this.ui.onChat((text) => {
       if (!this.mp.canChat) {
@@ -727,11 +727,13 @@ export class Game {
   myId = "";
   private seenRequests = new Set<string>();
 
+  private friendsView: FriendsView = { friends: [], incoming: [], outgoing: [] };
+
   /** The friends known on this device, without asking the relays. */
   private knownFriends(): FriendsView {
     const view = sortFriends(loadFriends(), this.myId);
     this.friendIds = new Set(view.friends.map((f) => f.id));
-    return view;
+    return (this.friendsView = view);
   }
 
   /** Ask the relays for news. What they no longer have is kept here, and my own notes are given back to them. */
@@ -758,8 +760,88 @@ export class Game {
     const link = await setFriend(token, to, this.playerName, state, toName, Math.max(Math.floor(Date.now() / 1000), last + 1));
     if (link) saveFriends(mergeLinks(loadFriends(), [link]));
     else this.ui.toast(t("fr.failed"), "", 3);
-    this.knownFriends();
+    const view = this.knownFriends();
+    if (link) this.mp.tellFriendNews(to); // playing right now? their game looks at once
+    if (link && state === "request") {
+      this.asked.add(to);
+      if (view.friends.some((f) => f.id === to)) this.nowFriends(to, toName);
+      else this.ui.toast(t("fr.sent", { name: toName }), "", 3);
+    }
     return !!link;
+  }
+  /** people this player asked to be friends since the game started */
+  private readonly asked = new Set<string>();
+
+  private nowFriends(id: string, name: string): void {
+    this.asked.delete(id);
+    this.ui.toast(t("fr.now", { name }), t("fr.now.sub"), 4);
+  }
+
+  /** Someone playing now says there is news between us. */
+  friendNews(): void {
+    if (this.newsTimer) return;
+    this.newsTimer = window.setTimeout(() => {
+      this.newsTimer = 0;
+      void this.checkFriendRequests();
+    }, 700);
+  }
+  private newsTimer = 0;
+
+  /** Someone standing next to the player: what E does with them (add, accept, or play together). */
+  private personNear(at: Vector3): Interactable | null {
+    const who = this.mp.nearest(at, 2.4);
+    if (!who || who.id === this.myId || who.mate) return null;
+    const { id, name } = who, view = this.friendsView;
+    const use = (label: string, action: () => void): Interactable => ({ x: at.x, z: at.z, r: 1, label, action });
+    if (this.isFriend(id)) {
+      const bring = this.bringsFriend(who.otherTeam);
+      return use(t(bring ? "fr.inviteThem" : "fr.playWith", { name }), () => this.playWith(id, name, bring));
+    }
+    if (view.outgoing.some((p) => p.id === id)) return null;
+    return use(t(view.incoming.some((p) => p.id === id) ? "fr.acceptThem" : "fr.addName", { name }), () => {
+      if (this.adding) return;
+      this.adding = true;
+      void this.changeFriend(id, "request", name).finally(() => (this.adding = false));
+    });
+  }
+  private adding = false;
+
+  /** The team: a name everyone types to be together, or who is in it. */
+  private teamCard(): Card {
+    const n = this.mp.net;
+    if (!n.team) return {
+      title: t("team.card"), icon: "#7d5cff", desc: t("team.card.desc"),
+      input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
+      actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
+        const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
+        if (!code) return this.ui.toast(t("team.short"), "", 3);
+        this.ui.closePanel();
+        this.mp.setTeam(code);
+        this.ui.toast(t("team.joined", { code }), t("team.told", { code }), 5);
+      } }],
+    };
+    const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name));
+    return {
+      title: t("team.code", { code: n.team }), icon: "#7d5cff", desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
+      badge: names.length > 1 ? t("team.count", { n: names.length }) : undefined,
+      actions: [
+        { label: t("team.copy"), onClick: () => void (navigator.clipboard?.writeText(this.mp.link()) ?? Promise.reject()).then(
+          () => this.ui.toast(t("team.copied"), "", 2), () => this.ui.toast(this.mp.link(), t("fr.copyByHand"), 6)) },
+        { label: t("team.leave"), onClick: () => this.mp.setTeam("") },
+      ],
+    };
+  }
+
+  /** Playing with others already, and this friend is alone: they come here rather than the other way round. */
+  private bringsFriend(theyHaveTeam: boolean): boolean {
+    return this.mp.net.members.length > 1 && !theyHaveTeam;
+  }
+
+  /** One button to play with a friend: go to them, or invite them here. */
+  private playWith(id: string, name: string, bring: boolean): void {
+    if (!bring) return this.joinFriend(id, name);
+    this.mp.sendFriend(id, { t: "invite", code: this.mp.net.team, name: this.playerName });
+    this.ui.toast(t("fr.invited", { name }), "", 2.5);
   }
 
   /** New friend requests? Say so once, and put a dot on the menu. */
@@ -767,9 +849,14 @@ export class Game {
     if (!this.myId) return;
     const view = await this.fetchFriends();
     this.ui.setFriendBadge(view.incoming.length);
+    for (const p of view.friends) if (this.asked.has(p.id)) this.nowFriends(p.id, p.name);
     const fresh = view.incoming.filter((p) => !this.seenRequests.has(p.id));
     for (const p of fresh) this.seenRequests.add(p.id);
-    if (fresh.length && this.mode === "play") this.ui.toast(t("fr.newRequest", { name: fresh[0].name }), t("fr.newRequest.sub"), 4);
+    // Playing right now: ask straight away. Otherwise just say so.
+    const here = this.mp.online();
+    const live = fresh.filter((p) => here.has(p.id));
+    for (const p of live) this.pending.push({ kind: "friend", name: p.name, code: "", from: p.id, until: Date.now() + 120_000 });
+    if (fresh.length && !live.length && this.mode === "play") this.ui.toast(t("fr.newRequest", { name: fresh[0].name }), t("fr.newRequest.sub"), 4);
   }
 
   /** What each setting is on, in the menu. */
@@ -785,7 +872,7 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     this.ui.loading(t("fr.loading"));
-    const [view, scores] = await Promise.all([this.fetchFriends(), getScores(200)]);
+    const [, scores] = await Promise.all([this.fetchFriends(), getScores(200)]);
     this.ui.loading(null);
     this.ui.setFriendBadge(0);
     const level = new Map(scores.map((x) => [x.id, x.floor]));
@@ -807,6 +894,7 @@ export class Game {
     const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
       online = this.mp.online();
+      const view = this.friendsView;
       const list: Card[] = [];
       // My code (after the friends), big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
@@ -820,25 +908,22 @@ export class Game {
       if (typeof navigator.share === "function") {
         mine.actions.push({ label: t("fr.shareCode"), onClick: () => void navigator.share({ title: "Tower Monster", text: shareText }).catch(() => {}) });
       }
+      list.push(this.teamCard());
       for (const p of view.incoming) {
         list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
           { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
           { label: t("fr.refuse"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
-      // Those online first.
-      for (const p of [...view.friends].sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name))) {
+      const friendCard = (p: { id: string; name: string }) => {
         const r = online.get(p.id);
         const actions: Card["actions"] = [];
         if (r) {
-          // One button to play together: go to them, or bring them here if I'm already playing with others.
-          const bring = this.mp.net.members.length > 1 && !r.otherTeam;
+          // One button to play together.
+          const bring = this.bringsFriend(r.otherTeam);
           if (!r.mate && !r.cutOff) actions.push({ label: t(bring ? "fr.invite" : r.otherTeam ? "fr.joinTeam" : "fr.play"), primary: true, onClick: () => {
             this.ui.closePanel();
-            if (bring) {
-              this.mp.sendFriend(p.id, { t: "invite", code: this.mp.net.team, name: this.playerName });
-              this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
-            } else this.joinFriend(p.id, p.name);
+            this.playWith(p.id, p.name, bring);
           } });
           actions.push({ label: t("fr.message"), onClick: () => {
             this.ui.closePanel();
@@ -850,7 +935,16 @@ export class Game {
         actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
         list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
-      }
+      };
+      const friends = [...view.friends].sort((a, b) => a.name.localeCompare(b.name));
+      friends.filter((p) => online.has(p.id)).forEach(friendCard);
+      // Anyone playing now can be added with one button; those in the same place first.
+      const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id)), here = this.mp.areaKey();
+      [...online].filter(([id]) => !known.has(id) && id !== this.myId).sort(([, a], [, b]) => Number(b.area === here) - Number(a.area === here)).slice(0, 8)
+        .forEach(([id, r]) => list.push({ title: r.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
+          { label: t("fr.addThem"), primary: true, onClick: () => void this.changeFriend(id, "request", r.name).then(() => this.ui.redrawPanel()) },
+        ] }));
+      friends.filter((p) => !online.has(p.id)).forEach(friendCard);
       for (const p of view.outgoing) {
         list.push({ title: p.name, badge: t("fr.pending"), icon: "#8a8aa8", actions: [
           { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
@@ -866,28 +960,21 @@ export class Game {
           this.ui.loading(t("fr.loading"));
           const who = await findByCode(v ?? "");
           const other = who && who.id !== this.myId ? who : null;
-          const sent = !!other && (await this.changeFriend(other.id, "request", other.name));
+          if (other) await this.changeFriend(other.id, "request", other.name);
           this.ui.loading(null);
-          if (!other || sent) this.ui.toast(other ? t("fr.sent", { name: other.name }) : t("fr.notFound"), "", 3);
+          if (!other) this.ui.toast(t("fr.notFound"), "", 3);
           void this.openFriends();
         })() }],
       });
-      const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id));
-      for (const [id, r] of online) {
-        if (known.has(id) || id === this.myId) continue;
-        list.push({ title: r.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
-          { label: t("fr.addThem"), primary: true, onClick: act(() => this.changeFriend(id, "request", r.name)) },
-        ] });
-      }
       return list;
     };
-    this.ui.panel(t("fr.title"), view.friends.length || view.incoming.length ? t("fr.sub") : t("fr.subEmpty"), cards, () => {
+    this.ui.panel(t("fr.title"), t("fr.sub"), cards, () => {
       clearInterval(live);
       this.mode = "play";
       this.input.reset();
     }, () => this.save.coins);
     // Who is online, and where, stays true while the list is open.
-    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.mate}${r.cutOff}`).sort().join();
+    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.mate}${r.cutOff}`).sort().join() + this.mp.net.team + this.mp.net.members.map((m) => m.name).join() + JSON.stringify(this.friendsView);
     let shown = now();
     const live = setInterval(() => {
       const next = now();
@@ -895,8 +982,8 @@ export class Game {
     }, 1000);
   }
 
-  /** An invitation, waiting for the player to be free (not in a menu or a shop). */
-  private pending: { name: string; code: string; until: number } | null = null;
+  /** Invitations and friend requests, waiting for the player to be free (not in a menu or a shop). */
+  private readonly pending: { kind: "invite" | "friend"; name: string; code: string; from: string; until: number }[] = [];
   /** the friend (account) this player is joining */
   private joining: { id: string; name: string } | null = null;
 
@@ -920,28 +1007,31 @@ export class Game {
       if (!already) this.ui.toast(t("fr.joinedYou", { name }), t("team.joined.sub2"), 3);
       return;
     }
-    if (code.length < 4) return;
+    if (!code) return;
     if (this.joining?.id === from) {
       this.joining = null;
       this.joinTeam(code, name);
-    } else if (code !== this.mp.net.team) this.pending = { name, code, until: Date.now() + 120_000 };
+    } else if (!sameTeam(code, this.mp.net.team)) this.pending.push({ kind: "invite", name, code, from, until: Date.now() + 120_000 });
   }
 
   private joinTeam(code: string, name: string): void {
-    if (code !== this.mp.net.team) this.mp.setTeam(code);
+    if (!sameTeam(code, this.mp.net.team)) this.mp.setTeam(code);
     this.ui.toast(t("fr.withThem", { name }), t("team.joined.sub"), 3);
   }
 
   private async showPending(): Promise<void> {
-    const p = this.pending!;
-    this.pending = null;
-    if (Date.now() > p.until) return;
+    const p = this.pending.shift()!;
+    const friend = p.kind === "friend";
+    if (Date.now() > p.until || (friend && this.isFriend(p.from))) return;
     this.mode = "busy";
     this.input.reset();
-    const yes = (await this.ui.dialog(t("fr.inviteTitle", { name: p.name }), [t("fr.inviteText")], [t("fr.inviteYes"), t("fr.inviteNo")])) === 0;
+    const yes = (await this.ui.dialog(t(friend ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t(friend ? "fr.askText" : "fr.inviteText")],
+      [t(friend ? "fr.accept" : "fr.inviteYes"), t(friend ? "fr.later" : "fr.inviteNo")])) === 0;
     this.mode = "play";
     this.input.reset();
-    if (yes) this.joinTeam(p.code, p.name);
+    if (!yes) return;
+    if (friend) void this.changeFriend(p.from, "request", p.name);
+    else this.joinTeam(p.code, p.name);
   }
 
   // ---- Dances on demand ------------------------------------------------------
@@ -1420,67 +1510,6 @@ export class Game {
       this.input.reset();
       if (pick) this.go(() => this.makeFloor(pick), () => this.announceFloor());
     }, () => this.save.coins);
-  }
-
-  /** The team button: make a team and share its link, or see who's in yours. */
-  private async teamMenu(): Promise<void> {
-    if (this.mode !== "play") return;
-    this.mode = "busy";
-    const mp = this.mp, n = mp.net;
-    try {
-      if (!n.connected) {
-        await this.ui.dialog(t("team.title"), [t("team.offline")], ["OK"]);
-      } else if (!n.team) {
-        const c = await this.ui.dialog(t("team.title"), [t("team.intro"), t("team.everyone")],
-          [t("team.create"), t("team.join"), t("team.close")], undefined, this.teamCodeField());
-        if (c === 0) {
-          mp.createTeam();
-          await this.shareTeam();
-        } else if (c === 1) {
-          await this.joinTyped();
-        }
-      } else {
-        await this.shareTeam();
-      }
-    } finally {
-      this.mode = "play";
-      this.input.reset();
-    }
-  }
-
-  /** A field to type a friend's team code (or paste their link). Enter = "Join" (button 1). */
-  private teamCodeField(): string {
-    return `<form class="team-code" onsubmit="return false"><label>${t("team.typeCode")}</label>
-      <input data-enter="1" maxlength="80" placeholder="${t("team.codePlaceholder")}" autocomplete="off" autocapitalize="characters" spellcheck="false"></form>`;
-  }
-
-  /** Join the team whose code (or link) was typed in the last dialog. */
-  private async joinTyped(): Promise<void> {
-    const raw = this.ui.dialogValue.trim();
-    const fromLink = raw.match(/[?&]team=([A-Za-z0-9]+)/);
-    const code = (fromLink ? fromLink[1] : raw).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-    if (code.length < 4) {
-      if (raw) await this.ui.dialog(t("team.title"), [t("team.badCode")], ["OK"]);
-      return;
-    }
-    if (code === this.mp.net.team) return;
-    this.mp.setTeam(code);
-    this.ui.toast(t("team.joined", { code }), t("team.joined.sub"), 3);
-  }
-
-  private async shareTeam(): Promise<void> {
-    const mp = this.mp, n = mp.net;
-    const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name)).join(", ");
-    const c = await this.ui.dialog(t("team.code", { code: n.team }), [t("team.share"), mp.link(), t("team.members", { names })],
-      [t("team.copy"), t("team.join"), t("team.leave"), t("team.close")], undefined, this.teamCodeField());
-    if (c === 0) {
-      await navigator.clipboard?.writeText(mp.link()).catch(() => {});
-      this.ui.toast(t("team.copied"), mp.link(), 3);
-    } else if (c === 1) {
-      await this.joinTyped();
-    } else if (c === 2) {
-      mp.setTeam("");
-    }
   }
 
   private floorCleared(): void {
@@ -2351,7 +2380,7 @@ export class Game {
 
       // What can be used from here?
       // Doors and people need E; portals take the player as soon as they step in.
-      let near: (typeof area.interactables)[number] | null = null;
+      let near: Interactable | null = null;
       let inPortal = false;
       if (playing && !p.falling && !p.dead) {
         for (const it of area.interactables) {
@@ -2369,8 +2398,9 @@ export class Game {
           } else if (d < it.r) near = it;
         }
         if (!inPortal) this.portalArmed = true;
+        if (!near && area.kind !== "floor") near = this.personNear(p.position);
       }
-      if (playing && this.pending && !p.falling && !p.dead) void this.showPending();
+      if (playing && this.pending.length && !p.falling && !p.dead) void this.showPending();
       this.ui.prompt(near?.label ?? null, !near?.auto, near?.detail?.());
       // The mouse hint: only for a few seconds, and only until the mouse has been used once.
       if (input.locked && !this.mouseKnown) {

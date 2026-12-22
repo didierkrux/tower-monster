@@ -2,7 +2,7 @@ import { Vector3 } from "three";
 import type { Game } from "./game";
 import { t } from "./i18n";
 import { Monster, Target } from "./monsters";
-import { newTeamCode } from "./identity";
+import { cleanTeam, newTeamCode, sameTeam } from "./identity";
 import { Mailbox } from "./mailbox";
 import { loadTeam, saveTeam } from "./save";
 import { Net, NetMsg } from "./net";
@@ -25,7 +25,7 @@ export class Multiplayer {
   readonly net = new Net();
   readonly remotes = new Map<string, RemotePlayer>();
   /** friends (by account) who say through the relays that they're here, for those out of direct reach */
-  private readonly far = new Map<string, { name: string; area: string; tag: string; seen: number; since: number }>();
+  private readonly far = new Map<string, { name: string; area: string; tag: string; others: boolean; seen: number; since: number }>();
   private readonly mail = new Mailbox((pk) => this.game.isFriend(pk), (pk, m) => this.onMail(pk, m));
   /** when this player arrived in the current place */
   since = Date.now();
@@ -52,8 +52,10 @@ export class Multiplayer {
     n.on("kill", (m) => this.onKill(m));
     n.on("hurt", (m) => this.onHurt(m));
     // Invitations, and asking to join: friends only.
-    n.on("invite", (m) => this.fromFriend(m, (name, from) => this.game.invited("invite", name, cleanCode(m.code), from)));
+    n.on("invite", (m) => this.fromFriend(m, (name, from) => this.game.invited("invite", name, cleanTeam(m.code), from)));
     n.on("ask", (m) => this.fromFriend(m, (name, from) => this.game.invited("ask", name, "", from)));
+    // "I sent you a friend request" (or answered yours): only a nudge, the signed note itself is on the relays.
+    n.on("friend", (m) => n.accountOf(String(m.from)) && this.game.friendNews());
     n.on("chat", (m) => {
       // From a teammate, or from a friend (wherever they are). Nobody else can write to you.
       const from = String(m.from), mate = n.isMate(from);
@@ -109,11 +111,33 @@ export class Multiplayer {
     const map = new Map<string, OnlinePlayer>();
     for (const pk of this.farFriends()) {
       const f = this.far.get(pk)!;
-      map.set(pk, { name: f.name, area: f.area, otherTeam: !!f.tag && f.tag !== this.net.teamTag, mate: !!f.tag && f.tag === this.net.teamTag,
+      map.set(pk, { name: f.name, area: f.area, otherTeam: f.others && f.tag !== this.net.teamTag, mate: !!f.tag && f.tag === this.net.teamTag,
         cutOff: performance.now() - f.since > 20_000 }); // the direct link takes a few seconds
     }
-    for (const [pk, r] of onlineById(this)) map.set(pk, { name: r.state!.name, area: r.state!.area, otherTeam: this.net.inOtherTeam(r.id), mate: this.net.isMate(r.id), cutOff: false });
+    for (const [pk, r] of onlineById(this)) map.set(pk, { name: r.state!.name, area: r.state!.area, otherTeam: this.busyElsewhere(r.id), mate: this.net.isMate(r.id), cutOff: false });
     return map;
+  }
+
+  /** Already playing with others, in a team that isn't mine. (Being alone in a team doesn't count.) */
+  private busyElsewhere(id: string): boolean {
+    return this.net.inOtherTeam(id) && this.net.teamSize(id) > 1;
+  }
+
+  /** Whoever is shown closest, within `r` metres. */
+  nearest(at: Vector3, r: number): (OnlinePlayer & { id: string }) | null {
+    let best: RemotePlayer | null = null;
+    for (const o of this.remotes.values()) {
+      const d = o.pos.distanceTo(at);
+      if (d < r && this.shown.has(o.id) && this.net.accountOf(o.id)) [best, r] = [o, d];
+    }
+    if (!best) return null;
+    return { id: this.net.accountOf(best.id), name: best.state!.name, area: best.state!.area, otherTeam: this.busyElsewhere(best.id), mate: this.net.isMate(best.id), cutOff: false };
+  }
+
+  /** Friend news for someone playing now, so they don't wait for their next look. */
+  tellFriendNews(pk: string): void {
+    const r = onlineById(this).get(pk);
+    if (r) this.net.send({ t: "friend", to: r.id });
   }
 
   /** Send to a friend, directly if possible. */
@@ -131,18 +155,18 @@ export class Multiplayer {
   }
 
   private here(pk: string, ask: boolean): void {
-    this.mail.send(pk, { t: "here", name: this.game.playerName, area: this.areaKey(), tag: this.net.teamTag, ask });
+    this.mail.send(pk, { t: "here", name: this.game.playerName, area: this.areaKey(), tag: this.net.teamTag, others: this.net.members.length > 1, ask });
   }
 
   /** From a friend, through the relays (checked: signed by their account). */
   private onMail(pk: string, m: NetMsg): void {
     const name = text(m.name, 16) || "?";
     if (m.t === "here") {
-      this.far.set(pk, { name, area: text(m.area, 40), tag: text(m.tag, 40), seen: performance.now(), since: this.far.get(pk)?.since ?? performance.now() });
+      this.far.set(pk, { name, area: text(m.area, 40), tag: text(m.tag, 40), others: m.others === true, seen: performance.now(), since: this.far.get(pk)?.since ?? performance.now() });
       if (m.ask === true && !document.hidden) this.here(pk, false);
     } else if (m.t === "away") this.far.delete(pk);
     else if (m.t === "chat") this.game.chatReceived(name, text(m.text, 140), true);
-    else if (m.t === "invite") this.game.invited("invite", name, cleanCode(m.code), pk);
+    else if (m.t === "invite") this.game.invited("invite", name, cleanTeam(m.code), pk);
     else if (m.t === "ask") this.game.invited("ask", name, "", pk);
   }
 
@@ -160,11 +184,12 @@ export class Multiplayer {
   /** Connect once an account is chosen; join the team in the link, or go back to the one this account was in. */
   start(name: string): void {
     const saved = loadTeam();
-    const link = (new URLSearchParams(location.search).get("team") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-    const code = link.length >= 4 ? link : saved?.code;
-    if (code) this.setTeam(code, code === saved?.code ? saved.joined : undefined);
+    const link = cleanTeam(new URLSearchParams(location.search).get("team"));
+    const code = link || saved?.code;
+    const back = !!code && !!saved && sameTeam(code, saved.code);
+    if (code) this.setTeam(code, back ? saved.joined : undefined);
     this.net.connect(name);
-    if (code) this.game.ui.toast(t("team.joined", { code }), t(code === saved?.code ? "team.back.sub" : "team.joined.sub"), 3);
+    if (code) this.game.ui.toast(t("team.joined", { code }), t(back ? "team.back.sub" : "team.joined.sub"), 3);
   }
 
   // ---- Where am I, who is with me ------------------------------------------
@@ -376,7 +401,7 @@ export class Multiplayer {
   // ---- Teams -----------------------------------------------------------------------
 
   link(code = this.net.team): string {
-    return `${location.origin}${location.pathname}?team=${code}`;
+    return `${location.origin}${location.pathname}?team=${encodeURIComponent(code)}`;
   }
 
   createTeam(): string {
@@ -397,12 +422,11 @@ export class Multiplayer {
   }
 }
 
-const cleanCode = (v: unknown) => text(v, 12).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-
 /** Someone online, for the friends list. `cutOff`: their device and this one can't connect directly, which playing together needs. */
 export interface OnlinePlayer {
   name: string;
   area: string;
+  /** playing with others, in a team that isn't mine */
   otherTeam: boolean;
   /** in my team */
   mate: boolean;

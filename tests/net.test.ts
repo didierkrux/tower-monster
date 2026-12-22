@@ -1,6 +1,6 @@
 import { generateSecretKey, getPublicKey } from "nostr-tools/pure";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { newTeamCode, signerOf, signPeer, teamKey, teamProof, teamTag } from "../src/game/identity";
+import { cleanTeam, newTeamCode, sameTeam, signerOf, signPeer, teamKey, teamProof, teamTag } from "../src/game/identity";
 import { Net } from "../src/game/net";
 import { cleanMonsters, cleanState } from "../src/game/proto";
 
@@ -91,4 +91,26 @@ test("teammates who lost track of each other meet again at the first sign of lif
   expect(a.isMate("b")).toBe(false);
   a.send({ t: "state", name: "Mimi", area: "village" });
   await vi.waitFor(() => expect(a.isMate("b") && b.isMate("a")).toBe(true));
+});
+
+test("a team name is the same however it is typed", async () => {
+  expect(cleanTeam(" Les  Cousins ! ")).toBe("LES COUSINS");
+  expect(sameTeam(cleanTeam("les cousins"), cleanTeam("LesCousins"))).toBe(true);
+  expect(cleanTeam("Élé-phants 7")).toBe("ELE PHANTS 7");
+  expect(cleanTeam("k7mq2xra")).toBe("K7MQ2XRA");
+  for (const bad of ["", "a b", "!!!", null, 5]) expect(cleanTeam(bad)).toBe("");
+  expect(await teamTag(await teamKey("LES COUSINS"))).toBe(await teamTag(await teamKey("LESCOUSINS")));
+});
+
+test("four players with the same team name are one team; being alone in a team doesn't count", async () => {
+  const nets = ["a", "b", "c", "d"].map((id) => Object.assign(new Net(), { id, name: id.toUpperCase() }));
+  for (const n of nets) (n as unknown as { sendRaw: unknown }).sendRaw = (m: object, to?: string | string[]) =>
+    nets.filter((o) => o !== n && (!to || [to].flat().includes(o.id))).forEach((o) => o.receive(n.id, JSON.stringify(m)));
+  nets[3].setTeam("ELSEWHERE");
+  nets.slice(0, 3).forEach((n, i) => n.setTeam("LES COUSINS", i + 1));
+  await vi.waitFor(() => expect(nets[0].members.length).toBe(3));
+  expect(nets[0].inOtherTeam("d")).toBe(true);
+  expect(nets[0].teamSize("d")).toBe(1);
+  nets[3].setTeam("LESCOUSINS", 4);
+  await vi.waitFor(() => { for (const n of nets) expect(n.members.map((m) => m.id)).toEqual(["a", "b", "c", "d"]); });
 });

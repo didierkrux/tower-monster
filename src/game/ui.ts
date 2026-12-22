@@ -116,12 +116,6 @@ export class Ui {
     b.onclick = f;
   }
 
-  onTeamButton(f: () => void): void {
-    const b = $("#btn-team");
-    b.addEventListener("mousedown", (e) => e.preventDefault());
-    b.onclick = f;
-  }
-
   /** Teammates and their health, under the coins. */
   /** The team's code, and everyone's health once somebody else is there. */
   setTeamList(list: { name: string; hp: number; me: boolean }[], code: string): void {

@@ -8,8 +8,21 @@ import { finalizeEvent, NostrEvent, verifyEvent } from "nostr-tools/pure";
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
+/**
+ * A team is a name (or a random code): everyone who types the same one is together. Capitals, without
+ * accents or signs, so small spelling differences don't matter. "" if too short.
+ */
+export function cleanTeam(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const s = raw.slice(0, 200).normalize("NFD").replace(/\p{M}/gu, "").toUpperCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 20).trim();
+  return s.replace(/ /g, "").length >= 3 ? s : "";
+}
+/** Spaces don't count either. */
+const bare = (code: string) => code.replace(/ /g, "");
+export const sameTeam = (a: string, b: string) => bare(a) === bare(b);
+
 export async function teamKey(code: string): Promise<CryptoKey> {
-  const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+  const base = await crypto.subtle.importKey("raw", enc.encode(bare(code)), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("tower-monster-team"), iterations: 200_000 },
     base, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"]);
 }

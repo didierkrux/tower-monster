@@ -22,7 +22,7 @@ const WORLD = import.meta.env.DEV ? "world-dev" : "world-v1";
 /** Messages only a team needs: sent to teammates alone, and only believed from teammates. */
 const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot"]);
 /** Everything another player may send. */
-const ALLOWED = new Set([...TEAM_ONLY, "state", "hello", "chat", "invite", "ask"]);
+const ALLOWED = new Set([...TEAM_ONLY, "state", "hello", "chat", "invite", "ask", "friend"]);
 
 export interface NetMsg {
   t: string;
@@ -203,6 +203,11 @@ export class Net {
   /** The account this player proved to be, or "". */
   accountOf(id: string): string {
     return this.peers.get(id)?.pk ?? "";
+  }
+  /** How many players are in this player's team, as far as I can see (1 = alone in it, or no team). */
+  teamSize(id: string): number {
+    const tag = this.peers.get(id)?.tag;
+    return tag ? [...this.peers.values()].filter((p) => p.tag === tag).length : 1;
   }
   /** In a team that isn't mine. */
   inOtherTeam(id: string): boolean {

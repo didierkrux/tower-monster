@@ -7,6 +7,8 @@ export interface Interactable {
   r: number;
   /** shown as "E : <label>" when the player is close */
   label: string;
+  /** more about it, shown under the label: a sentence, then numbers */
+  detail?(): { desc?: string; stats?: string[] } | null;
   action(): void;
   /** hidden when this returns false */
   enabled?(): boolean;

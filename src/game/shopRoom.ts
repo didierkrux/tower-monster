@@ -230,7 +230,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
       spinners.push({ obj: item, bob: rand() * 6, spin: 0.8 + rand() * 0.4, y: top + 0.2 });
     }
     const [ux, uz] = slots[i].use;
-    const it: Interactable = { x: ux, z: uz, r: 1.0, label: "", action: () => actions.use(i) };
+    const it: Interactable = { x: ux, z: uz, r: 1.0, label: "", detail: () => actions.card(i), action: () => actions.use(i) };
     Object.defineProperty(it, "label", {
       get: () => {
         const card = actions.card(i);

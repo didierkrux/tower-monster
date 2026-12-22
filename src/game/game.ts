@@ -3,18 +3,18 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
   CUSTOM_SKIN_PRICE, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf, WORLDS,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
-import { Monster, monstersFor } from "./monsters";
+import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
-import { meebitThumb } from "./thumbs";
+import { meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
@@ -179,6 +179,7 @@ export class Game {
     this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : key === "K" ? this.nextSpell() : this.input.tap(`Key${key}`)));
     this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
+    document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
@@ -867,7 +868,7 @@ export class Game {
       isCleared: () => this.cleared,
     }, floor);
     const level = levelInWorld(floor);
-    for (const spec of monstersFor(floor, world.monsters, level, level === LEVELS_PER_WORLD)) {
+    for (const spec of monstersFor(floor, world.monsters, level === LEVELS_PER_WORLD)) {
       const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, world.accent);
       const a = Math.random() * Math.PI * 2;
       const r = spec.boss ? 2 : 3 + Math.random() * (FLOOR_RADIUS - 6);
@@ -884,9 +885,43 @@ export class Game {
   private announceFloor(): void {
     const level = levelInWorld(this.floor);
     const world = worldDef(worldOf(this.floor));
-    if (level === 1) this.ui.toast(t("toast.world", { w: worldOf(this.floor), world: tr(world.name) }), t("toast.world.sub"), 3);
-    else if (level === LEVELS_PER_WORLD) this.ui.toast(t("toast.boss", { l: level }), t("toast.boss.sub"), 3);
-    else this.ui.toast(t("toast.level", { l: level }), tr(world.name), 2);
+    if (level === 1) this.ui.toast(t("toast.world", { w: worldOf(this.floor), world: tr(world.name) }), `${t("toast.world.sub")} ${this.floorSummary()}`, 4);
+    else if (level === LEVELS_PER_WORLD) this.ui.toast(t("toast.boss", { l: level }), this.floorSummary(), 4);
+    else this.ui.toast(t("toast.level", { l: level }), `${tr(world.name)} · ${this.floorSummary()}`, 3);
+  }
+
+  /** The health of the monsters met on this floor. */
+  private floorSummary(): string {
+    return this.monstersOn(this.floor).map((m) => `${m.name} ${t("stat.hp", { n: m.hp })}`).join(" · ");
+  }
+
+  /** The monsters that can be met on a floor, its guardian first. */
+  private monstersOn(floor: number): MonsterInfo[] {
+    const kinds = worldDef(worldOf(floor)).monsters;
+    const list = kinds.map((k) => monsterInfo(k, floor));
+    if (levelInWorld(floor) === LEVELS_PER_WORLD) list.unshift(monsterInfo(guardianOf(kinds), floor, true));
+    return list;
+  }
+
+  /** The monster guide: each kind, with its numbers at the level this player is up to. */
+  showMonsters(): void {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    this.player.frozen = true;
+    const f = this.area?.kind === "floor" ? this.floor : this.save.floor;
+    this.ui.panel(t("mon.title"), t("mon.sub", { floor: this.floorTitle(f) }), () => (["slime", "goblin", "bat", "golem", "shaman"] as const).map((k): Card => {
+      const m = monsterInfo(k, f);
+      const worlds = WORLDS.flatMap((w, i) => (w.monsters.includes(k) ? [i + 1] : []));
+      return {
+        title: m.name, desc: m.desc, image: monsterThumb(k, f), actions: [],
+        stats: [t("stat.hp", { n: m.hp }), t("stat.damage", { n: m.damage }), t("mon.speed", { n: m.speed }), t(m.ranged ? "mon.ranged" : "mon.melee"), t("mon.coins", { n: m.coins }), t("mon.worlds", { n: worlds.join(", ") })],
+      };
+    }), () => {
+      this.player.frozen = false;
+      this.mode = "play";
+      this.input.reset();
+    }, () => this.save.coins);
   }
 
   private async welcome(): Promise<void> {
@@ -1084,7 +1119,8 @@ export class Game {
       const f = n - i;
       const w = worldDef(worldOf(f));
       return {
-        title: this.floorTitle(f), desc: tr(w.name), icon: hex(w.accent),
+        title: this.floorTitle(f), desc: `${tr(w.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(w.accent),
+        stats: this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
         badge: f === this.save.floor ? t("levels.next") : levelInWorld(f) === LEVELS_PER_WORLD ? t("levels.boss") : undefined,
         actions: [{ label: t("levels.go"), primary: f === this.save.floor, onClick: () => {
           pick = f;
@@ -1516,6 +1552,17 @@ export class Game {
     return true;
   }
 
+  /** Everything about a weapon in short: damage (and after the next upgrade), speed, reach, width, push. */
+  private weaponStats(w: WeaponDef, level: number, next = false): string[] {
+    const n = weaponDamage(w, level);
+    const width = w.arc <= 0.7 ? "narrow" : w.arc <= 1.2 ? "front" : w.arc <= 1.6 ? "wide" : "around";
+    return [
+      next && level < WEAPON_MAX_LEVEL ? t("stat.damageUp", { n, m: weaponDamage(w, level + 1) }) : t("stat.damage", { n }),
+      t("stat.rate", { n: (1 / w.cooldown).toFixed(1) }), t("stat.dps", { n: Math.round(n / w.cooldown) }),
+      t("stat.range", { n: w.range }), t(w.ranged ? "width.arrow" : `width.${width}`), t("stat.push", { n: w.knockback }),
+    ];
+  }
+
   private priceLabel(verb: string, price: number): string {
     return price ? t("shop.price", { verb, n: price }) : verb;
   }
@@ -1555,7 +1602,7 @@ export class Game {
           return {
             title: tr(w.name), desc: tr(w.desc), icon: hex(w.color),
             badge: owned ? t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
-            stats: [t("stat.damage", { n: weaponDamage(w, level ?? 1) }), t("stat.range", { n: w.range }), t("stat.rate", { n: (1 / w.cooldown).toFixed(1) })],
+            stats: this.weaponStats(w, level ?? 1, owned),
             actions,
           };
         }) };
@@ -1837,7 +1884,7 @@ export class Game {
         const on = s.weapon === w.id;
         cards.push({
           title: tr(w.name), icon: hex(w.color), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
-          stats: [t("stat.damage", { n: weaponDamage(w, level) }), t("stat.range", { n: w.range })],
+          desc: tr(w.desc), stats: this.weaponStats(w, level),
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;
             this.player.setWeapon(w);
@@ -1969,7 +2016,7 @@ export class Game {
         if (!inPortal) this.portalArmed = true;
       }
       if (playing && this.pending && !p.falling && !p.dead) void this.showPending();
-      this.ui.prompt(near?.label ?? null, !near?.auto);
+      this.ui.prompt(near?.label ?? null, !near?.auto, near?.detail?.());
       // The mouse hint: only for a few seconds, and only until the mouse has been used once.
       if (input.locked && !this.mouseKnown) {
         this.mouseKnown = true;
@@ -2047,7 +2094,7 @@ export class Game {
       this.ui.setLocation(area.name, ""); // the village needs no explanation
     }
     const boss = this.monsters.find((m) => m.boss && m.alive);
-    this.ui.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0);
+    this.ui.setBoss(boss?.name ?? null, boss?.hp, boss?.maxHp);
     const w = this.weaponInHand();
     // A short bar: the weapon, the spell in hand, and only the items you have.
     const sp = SPELLS.find((x) => x.id === s.spell);

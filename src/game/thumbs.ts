@@ -1,36 +1,58 @@
 import {
-  AgXToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
+  AgXToneMapping, DirectionalLight, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
 } from "three";
 import { Meebit } from "../meebits";
+import { MonsterKind, worldDef, worldOf } from "./catalog";
+import { Monster } from "./monsters";
 
-// Small portraits of Meebits for the skins shop, drawn by a second, offscreen renderer.
+// Small portraits of Meebits (skins shop) and monsters (monster guide), drawn by a second, offscreen renderer.
 
 let renderer: WebGLRenderer | null = null;
 const cache = new Map<number, Promise<string>>();
 let queue: Promise<unknown> = Promise.resolve();
 
+/** A picture of an object standing on the ground, `h` metres tall. */
+function shoot(object: Object3D, h: number): string {
+  renderer ??= new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(200, 240, false);
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = AgXToneMapping;
+  const scene = new Scene();
+  scene.add(new HemisphereLight(0xffffff, 0x8a7a68, 1.6));
+  const sun = new DirectionalLight(0xffe2c4, 2.6);
+  sun.position.set(2, 3, 4);
+  scene.add(sun, object);
+  const cam = new PerspectiveCamera(30, 200 / 240, 0.1, 40);
+  cam.position.set(0, h * 0.55, h * 2.7);
+  cam.lookAt(0, h * 0.5, 0);
+  renderer.render(scene, cam);
+  return renderer.domElement.toDataURL("image/png");
+}
+
+const monsters = new Map<string, string>();
+/** A monster's picture, in the colours of a floor's world. */
+export function monsterThumb(kind: MonsterKind, floor: number): string {
+  const world = worldOf(floor), key = `${kind}${world > 5 ? `x${(world - 1) % 5}` : world}`;
+  let url = monsters.get(key);
+  if (!url) {
+    const m = new Monster(kind, floor, false, document.createElement("div"), worldDef(world).accent);
+    const g = m.portrait();
+    g.rotation.y = 0.45;
+    url = shoot(g, Math.max(1.5, m.stats.height * 1.15));
+    m.dispose();
+    monsters.set(key, url);
+  }
+  return url;
+}
+
 function draw(token: number): Promise<string> {
   // One at a time: they share the renderer.
   const job = queue.then(async () => {
-    renderer ??= new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    renderer.setSize(200, 240, false);
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = AgXToneMapping;
     const m = await Meebit.load(token);
     await m.play("idle1", { fade: 0 });
     m.update(0.5);
-    const scene = new Scene();
-    scene.add(new HemisphereLight(0xffffff, 0x8a7a68, 1.6));
-    const sun = new DirectionalLight(0xffe2c4, 2.6);
-    sun.position.set(2, 3, 4);
-    scene.add(sun, m.object);
     m.object.rotation.y = 0.35;
-    const cam = new PerspectiveCamera(30, 200 / 240, 0.1, 20);
-    const h = m.height;
-    cam.position.set(0, h * 0.55, h * 2.7);
-    cam.lookAt(0, h * 0.5, 0);
-    renderer.render(scene, cam);
-    const url = renderer.domElement.toDataURL("image/png");
+    const url = shoot(m.object, m.height);
     m.dispose();
     return url;
   });

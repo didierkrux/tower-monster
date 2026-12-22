@@ -356,13 +356,14 @@ export class Ui {
     $("#objective").textContent = objective;
   }
 
-  setBoss(name: string | null, frac = 1): void {
+  setBoss(name: string | null, hp = 0, maxHp = 1): void {
     const el = $("#bossbar");
     el.classList.toggle("hidden", !name);
     document.body.classList.toggle("has-boss", !!name);
     if (name) {
       $("#boss-name").textContent = name;
-      $("#boss-fill").style.width = `${100 * Math.max(0, frac)}%`;
+      $("#boss-fill").style.width = `${(100 * Math.max(0, hp)) / maxHp}%`;
+      $("#boss-hp").textContent = `${Math.ceil(hp)} / ${maxHp}`;
     }
   }
 
@@ -384,12 +385,14 @@ export class Ui {
   }
 
   /** What can be done here. `key`: show the E key (doors, people); portals just need walking in. */
-  prompt(text: string | null, key = true): void {
+  prompt(text: string | null, key = true, detail?: { desc?: string; stats?: string[] } | null): void {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
     document.body.classList.toggle("can-use", !!text && key);
     el.classList.toggle("soft", !key);
-    if (text) el.innerHTML = key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`;
+    const more = text && detail ? `${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
+    el.classList.toggle("detailed", !!more);
+    if (text) el.innerHTML = (key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`) + more;
   }
 
   /** The hint about the mouse, shown while it isn't captured. */

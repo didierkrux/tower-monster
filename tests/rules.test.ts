@@ -37,3 +37,14 @@ test("Blink never crosses a wall", () => {
     expect(Math.abs(pos.z)).toBeLessThanOrEqual(6.601);
   }
 });
+
+test("the numbers shown for a level match the monsters that really come", async () => {
+  const { guardianOf, monsterCount, monstersFor } = await import("../src/game/monsters");
+  const { worldDef, worldOf } = await import("../src/game/catalog");
+  for (let f = 1; f <= 40; f++) {
+    const kinds = worldDef(worldOf(f)).monsters, list = monstersFor(f, kinds, f % 5 === 0);
+    expect(list).toHaveLength(monsterCount(f));
+    if (f % 5 === 0) expect(list[0]).toEqual({ kind: guardianOf(kinds), boss: true });
+    for (const m of list) expect(kinds).toContain(m.kind);
+  }
+});

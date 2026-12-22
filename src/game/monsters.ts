@@ -1,5 +1,5 @@
 import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-import { damageScale, difficulty, MonsterKind, worldOf } from "./catalog";
+import { damageScale, difficulty, levelInWorld, LEVELS_PER_WORLD, MonsterKind, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
@@ -7,6 +7,8 @@ import { box, keepMaterial } from "./voxel";
 
 interface Stats {
   name: Text;
+  /** what it does and how to beat it */
+  desc: Text;
   hp: number;
   damage: number;
   speed: number;
@@ -22,12 +24,36 @@ interface Stats {
 }
 
 const STATS: Record<MonsterKind, Stats> = {
-  slime: { name: { fr: "Slime", en: "Slime" }, hp: 30, damage: 8, speed: 2.2, range: 1.2, radius: 0.5, coins: 3, cooldown: 1.2, windup: 0.35, height: 0.8 },
-  goblin: { name: { fr: "Gobelin", en: "Goblin" }, hp: 45, damage: 10, speed: 3.0, range: 1.4, radius: 0.45, coins: 5, cooldown: 1.0, windup: 0.35, height: 1.3 },
-  bat: { name: { fr: "Chauve-souris", en: "Bat" }, hp: 25, damage: 7, speed: 4.2, range: 1.3, radius: 0.4, coins: 4, cooldown: 0.9, windup: 0.3, height: 1.9, flying: true },
-  golem: { name: { fr: "Golem", en: "Golem" }, hp: 140, damage: 22, speed: 1.6, range: 2.0, radius: 0.9, coins: 12, cooldown: 1.8, windup: 0.55, height: 2.4 },
-  shaman: { name: { fr: "Sorcier", en: "Sorcerer" }, hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.2, windup: 0.5, height: 1.5, ranged: true },
+  slime: { name: { fr: "Slime", en: "Slime" }, desc: { fr: "Une gelée qui avance en sautillant. Lente : frappe, recule, recommence.", en: "A hopping jelly. It's slow: strike, step back, repeat." }, hp: 30, damage: 8, speed: 2.2, range: 1.2, radius: 0.5, coins: 3, cooldown: 1.2, windup: 0.35, height: 0.8 },
+  goblin: { name: { fr: "Gobelin", en: "Goblin" }, desc: { fr: "Il court vers toi avec son gourdin. Garde-le devant toi et frappe avant lui.", en: "It runs at you with its club. Keep it in front of you and strike first." }, hp: 45, damage: 10, speed: 3.0, range: 1.4, radius: 0.45, coins: 5, cooldown: 1.0, windup: 0.35, height: 1.3 },
+  bat: { name: { fr: "Chauve-souris", en: "Bat" }, desc: { fr: "La plus rapide de toutes, mais c'est elle qui a le moins de PV. Laisse-la venir et frappe.", en: "The fastest of them all, but it has the least health. Let it come to you, then strike." }, hp: 25, damage: 7, speed: 4.2, range: 1.3, radius: 0.4, coins: 4, cooldown: 0.9, windup: 0.3, height: 1.9, flying: true },
+  golem: { name: { fr: "Golem", en: "Golem" }, desc: { fr: "Un géant de pierre très solide, qui frappe fort. Quand il lève les bras, saute ou éloigne-toi !", en: "A very tough stone giant that hits hard. When it raises its arms, jump or get away!" }, hp: 140, damage: 22, speed: 1.6, range: 2.0, radius: 0.9, coins: 12, cooldown: 1.8, windup: 0.55, height: 2.4 },
+  shaman: { name: { fr: "Sorcier", en: "Sorcerer" }, desc: { fr: "Il tire de loin et recule quand tu approches. Accroupis-toi : ses tirs passent au-dessus.", en: "It shoots from afar and backs away when you come close. Crouch: its shots fly over you." }, hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.2, windup: 0.5, height: 1.5, ranged: true },
 };
+
+export interface MonsterInfo {
+  kind: MonsterKind;
+  boss: boolean;
+  name: string;
+  desc: string;
+  hp: number;
+  damage: number;
+  coins: number;
+  speed: number;
+  ranged: boolean;
+}
+
+/** A monster's numbers on a floor (the ones it fights with), with its name in the current language. */
+export function monsterInfo(kind: MonsterKind, floor: number, boss = false): MonsterInfo {
+  const s = STATS[kind], name = tr(s.name);
+  return {
+    kind, boss, name: boss ? t("monster.guardian", { name }) : name, desc: tr(s.desc),
+    hp: Math.round(s.hp * difficulty(floor) * (boss ? 6 : 1)),
+    damage: Math.round(s.damage * damageScale(floor) * (boss ? 1.6 : 1)),
+    coins: Math.round(s.coins * (1 + 0.6 * (worldOf(floor) - 1)) * (boss ? 8 : 1)),
+    speed: s.speed * (boss ? 0.85 : 1), ranged: !!s.ranged,
+  };
+}
 
 /** Colours per kind, one per world, so each world's monsters look different. */
 const COLORS: Record<MonsterKind, number[]> = {
@@ -81,6 +107,9 @@ export class Monster {
   private readonly parts: Record<string, Object3D> = {};
   private readonly bar: HTMLDivElement;
   private readonly barFill: HTMLDivElement;
+  private readonly barName: HTMLElement;
+  private readonly barHp: HTMLSpanElement;
+  private shownHp = -1;
   private t = Math.random() * 10;
   private cooldown = 1 + Math.random();
   private windup = -1;
@@ -95,11 +124,11 @@ export class Monster {
   constructor(readonly kind: MonsterKind, floor: number, readonly boss: boolean, layer: HTMLElement, accent: number) {
     this.stats = STATS[kind];
     const world = worldOf(floor);
-    const k = difficulty(floor);
+    const info = monsterInfo(kind, floor, boss);
     this.scale = boss ? 1.9 : 1;
-    this.maxHp = this.hp = Math.round(this.stats.hp * k * (boss ? 6 : 1));
-    this.damage = Math.round(this.stats.damage * damageScale(floor) * (boss ? 1.6 : 1));
-    this.coins = Math.round(this.stats.coins * (1 + 0.6 * (world - 1)) * (boss ? 8 : 1));
+    this.maxHp = this.hp = info.hp;
+    this.damage = info.damage;
+    this.coins = info.coins;
     this.radius = this.stats.radius * this.scale;
     this.accent = accent;
 
@@ -113,7 +142,10 @@ export class Monster {
     this.bar = document.createElement("div");
     this.bar.className = boss ? "hpbar boss" : "hpbar";
     this.barFill = document.createElement("div");
-    this.bar.appendChild(this.barFill);
+    this.barName = document.createElement("b");
+    this.barName.textContent = info.name;
+    this.barHp = document.createElement("span");
+    this.bar.append(this.barFill, this.barHp, this.barName);
     layer.appendChild(this.bar);
   }
 
@@ -340,7 +372,22 @@ export class Monster {
 
     const top = this.position.clone().setY((s.height + 0.35) * this.scale + (s.flying ? 0.2 : 0));
     placeOnScreen(this.bar, top, camera);
+    this.drawBar();
+  }
+
+  /** The health bar, with the health left in numbers. */
+  private drawBar(): void {
+    const hp = Math.ceil(this.hp);
+    if (hp === this.shownHp) return;
+    this.shownHp = hp;
     this.barFill.style.width = `${(100 * this.hp) / this.maxHp}%`;
+    this.barHp.textContent = `${hp}/${this.maxHp}`;
+  }
+
+  /** Full size at once, to draw its picture. */
+  portrait(): Group {
+    this.body.scale.setScalar(this.scale);
+    return this.group;
   }
 
   get winding(): boolean {
@@ -366,7 +413,7 @@ export class Monster {
     for (const [m, orig] of this.originals) m.material = flash ? WHITE : orig;
     const top = this.position.clone().setY((this.stats.height + 0.35) * this.scale + (this.stats.flying ? 0.2 : 0));
     placeOnScreen(this.bar, top, camera);
-    this.barFill.style.width = `${(100 * this.hp) / this.maxHp}%`;
+    this.drawBar();
   }
 
   private animate(moving: boolean): void {
@@ -412,12 +459,20 @@ export class Monster {
   }
 }
 
+/** The kind of a world's guardian. */
+export function guardianOf(kinds: MonsterKind[]): MonsterKind {
+  return kinds.includes("golem") ? "golem" : kinds[kinds.length - 1];
+}
+/** How many monsters a level has (the guardian included). */
+export function monsterCount(floor: number): number {
+  const level = levelInWorld(floor);
+  return level === LEVELS_PER_WORLD ? 3 : Math.min(9, 2 + level + Math.floor(worldOf(floor) / 2));
+}
+
 /** Monsters for a floor: more each level, and a guardian on every world's last level. */
-export function monstersFor(floor: number, kinds: MonsterKind[], level: number, lastLevel: boolean): { kind: MonsterKind; boss: boolean }[] {
+export function monstersFor(floor: number, kinds: MonsterKind[], lastLevel: boolean): { kind: MonsterKind; boss: boolean }[] {
   if (lastLevel) {
-    const bossKind: MonsterKind = kinds.includes("golem") ? "golem" : kinds[kinds.length - 1];
-    return [{ kind: bossKind, boss: true }, ...[0, 1].map(() => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }))];
+    return [{ kind: guardianOf(kinds), boss: true }, ...[0, 1].map(() => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }))];
   }
-  const count = Math.min(9, 2 + level + Math.floor(worldOf(floor) / 2));
-  return Array.from({ length: count }, () => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }));
+  return Array.from({ length: monsterCount(floor) }, () => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }));
 }

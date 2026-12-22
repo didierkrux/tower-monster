@@ -13,7 +13,8 @@ import { Collider } from "./physics";
 import type { Card } from "./ui";
 import { dressAsAstronaut } from "./moon";
 import type { ShopKind } from "./village";
-import { box, seeded, sign, vary } from "./voxel";
+import { box as plainBox, seeded, sign, vary } from "./voxel";
+import { isLunar, lunarItem } from "./lunar";
 import { buildWeapon } from "./weapons";
 
 export interface ShopRoomActions {
@@ -25,6 +26,16 @@ export interface ShopRoomActions {
   /** buy / equip / upgrade what display `i` offers */
   use(i: number): void;
 }
+
+/** On the moon, wood and iron become a space base's white panels, and lamps burn cold. */
+const BASE: Record<number, number> = {
+  0x8a5a30: 0xc4c9d8, 0x5a3a20: 0x7d84a0, 0x6b4a2b: 0xd8dbe4, 0x8a6538: 0xf2f4f8, 0x7a5530: 0xd8dbe4, 0x4a3020: 0x9aa0b4,
+  0x3a3a42: 0x9aa0b4, 0x2a2a32: 0x6a7084, 0xffe9a8: 0xdff6ff, 0xd8c8a0: 0xf2f4f8,
+};
+const box: typeof plainBox = (parent, w, h, d, color, x, y, z, opts) => {
+  if (!isLunar()) return plainBox(parent, w, h, d, color, x, y, z, opts);
+  return plainBox(parent, w, h, d, BASE[color] ?? color, x, y, z, color === 0xffe9a8 ? { ...opts, emissive: 0x8fd8ff } : opts);
+};
 
 const GOLD_TRIM = 0xd4a017;
 
@@ -172,7 +183,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   );
 
   // Counter and shopkeeper.
-  box(group, 5, 1.1, 1, vary(0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
+  box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
   box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
   colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: counterZ - 0.6, maxZ: counterZ + 0.6 });
@@ -327,6 +338,11 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
         const a = (k / 4) * Math.PI * 2;
         box(g, 0.1, 0.1, 0.1, c, Math.cos(a) * 0.45, 0.5, Math.sin(a) * 0.45, { emissive: c, glow: 2, shadow: false });
       }
+      // On the moon each spell is a little planet, with its ring.
+      if (isLunar()) for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        box(g, 0.13, 0.04, 0.26, k % 2 ? 0xffd9a8 : 0xff9ad8, Math.cos(a) * 0.62, 0.5 + Math.cos(a) * 0.18, Math.sin(a) * 0.62, { emissive: 0xff7ab8, glow: 0.5, shadow: false }).rotation.y = -a;
+      }
       break;
     }
     case "gear": {
@@ -346,6 +362,10 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
     }
     case "heal": {
       const id = ITEMS[i].id;
+      if (isLunar()) {
+        g.add(lunarItem(id));
+        break;
+      }
       if (id === "heart") {
         const red = 0xff3a5a;
         for (const [x, y] of [[-1, 2], [1, 2], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 0], [0, 0], [1, 0], [0, -1]]) {

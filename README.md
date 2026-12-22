@@ -21,7 +21,7 @@ ever seen, one floor of monsters at a time.
 - **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
   green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian holds the way to a new
   world (Plains, Caves, Volcano, Glacier, Void, Giant Jungle, Golden Desert, Deep Sea, Candy Land, Robot City; `scenery.ts`). If you fall, you lose nothing.
-- **The Moon**: after the tenth world, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, a base
+- **The Moon**: after the tenth world, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of everything you own that hit 3 times harder (`lunar.ts`), a base
   with the same shops, and a lunar Tower with the levels from world 11 on.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.

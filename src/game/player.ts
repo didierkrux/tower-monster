@@ -5,6 +5,7 @@ import type { Input } from "./input";
 import { Collider, resolve } from "./physics";
 import { collapse, limp } from "./dying";
 import { attachGear } from "./gear";
+import { isLunar } from "./lunar";
 import { buildWeapon } from "./weapons";
 
 const ARMS_DOWN = armsDownFrame();
@@ -231,9 +232,13 @@ export class Player {
     this.setGear(this.gearOwned);
   }
 
+  /** dressed for the moon (see lunar.ts) */
+  gearLunar = false;
+
   /** Wear what's in `owned`: armour, and the clothes put on. */
   setGear(owned: string[]): void {
     this.gearOwned = [...owned];
+    this.gearLunar = isLunar();
     this.undress?.();
     const { parts, off } = attachGear(this.meebit.rig, owned);
     this.gearParts = parts;

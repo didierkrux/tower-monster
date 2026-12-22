@@ -3,6 +3,7 @@ import {
 } from "three";
 import { Meebit } from "../meebits";
 import { CLOTHES, GEAR, ITEMS, MonsterKind, SPELLS, WEAPONS, paletteOf, worldDef, worldOf } from "./catalog";
+import { isLunar } from "./lunar";
 import { Monster } from "./monsters";
 import { showpiece } from "./shopRoom";
 
@@ -43,11 +44,12 @@ const items = new Map<string, string>();
 
 /** A picture of anything sold in the shops, by its id. Drawn once, the first time it's asked for. */
 export function itemThumb(id: string): string {
-  let url = items.get(id);
+  const key = isLunar() ? `${id}@moon` : id; // the moon's own look
+  let url = items.get(key);
   if (url === undefined) {
     const spell = SPELLS.find((s) => s.id === id);
     url = spell ? emojiThumb(spell.emoji, `#${spell.color.toString(16).padStart(6, "0")}`) : modelThumb(id);
-    items.set(id, url);
+    items.set(key, url);
   }
   return url;
 }

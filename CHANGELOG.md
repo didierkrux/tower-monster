@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.43.0 · 🧑‍🚀 Geared up for the moon
+
+_2026-12-22_
+
+- On the moon everything takes a space look: laser blades, astronaut suit, silver clothes, potions in capsules
+- Up there your weapons, spells and bombs hit 3 times harder
+- The French flag flies on the moon
+
 ## 0.42.0 · 🍭 Five new worlds
 
 _2026-12-22_

@@ -391,6 +391,9 @@ export function nextUnlocked(unlocked: number, floor: number): number {
   return floor === unlocked ? floor + 1 : unlocked;
 }
 
+/** Things from the moon hit this much harder there, where monsters have over 500 health. */
+export const MOON_POWER = 3;
+
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;
 export function weaponDamage(w: WeaponDef, level: number): number {

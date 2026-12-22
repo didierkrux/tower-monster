@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { changeClothes, CLOTHES, GEAR, WEAPONS, wornClothes } from "../src/game/catalog";
 import { buildClothes } from "../src/game/clothes";
 import { buildGear } from "../src/game/gear";
+import { setLunar } from "../src/game/lunar";
 import { buildWeapon } from "../src/game/weapons";
 
 /** Pairs of faces of different colours lying in the same plane, facing the same way: they flicker. */
@@ -30,6 +31,19 @@ test.each(WEAPONS.map((w) => [w.id, w] as const))("no flickering faces on %s", (
   const model = buildWeapon(w);
   expect(model.children.length).toBeGreaterThan(0);
   expect(flickers(model)).toEqual([]);
+});
+
+test.each([...GEAR.map((g) => [g.id, () => buildGear(g.id)] as const), ...WEAPONS.map((w) => [w.id, () => buildWeapon(w)] as const)])("no flickering faces on the moon's %s", (_, build) => {
+  const onEarth = build().children.length;
+  setLunar(true);
+  try {
+    const model = build();
+    expect(model.children.length).not.toBe(0);
+    expect(onEarth).toBeGreaterThan(0);
+    expect(flickers(model)).toEqual([]);
+  } finally {
+    setLunar(false);
+  }
 });
 
 test.each(CLOTHES.map((c) => c.id))("%s is made of a reasonable number of squares, all with a real place", (id) => {

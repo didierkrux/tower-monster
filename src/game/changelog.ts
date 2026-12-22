@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.43.0", date: "2026-12-22", emoji: "🧑‍🚀", title: { fr: "Équipé pour la Lune", en: "Geared up for the moon" }, items: [
+    { fr: "Sur la Lune, tout prend un look spatial : sabres laser, combinaison d'astronaute, vêtements argentés, potions en capsule", en: "On the moon everything takes a space look: laser blades, astronaut suit, silver clothes, potions in capsules" },
+    { fr: "Là-haut, tes armes, tes sorts et tes bombes frappent 3 fois plus fort", en: "Up there your weapons, spells and bombs hit 3 times harder" },
+    { fr: "Le drapeau français flotte sur la Lune", en: "The French flag flies on the moon" },
+  ] },
   { version: "0.42.0", date: "2026-12-22", emoji: "🍭", title: { fr: "Cinq nouveaux mondes", en: "Five new worlds" }, items: [
     { fr: "Les mondes 6 à 10 ont chacun leur décor : jungle géante, désert doré, abysses, pays des bonbons et cité des robots", en: "Worlds 6 to 10 each have their own look: giant jungle, golden desert, deep sea, candy land and robot city" },
     { fr: "Essaie les vêtements et les skins sur toi avant de les acheter", en: "Try clothes and skins on before you buy them" },

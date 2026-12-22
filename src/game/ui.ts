@@ -387,7 +387,7 @@ export class Ui {
 
   setSlots(slots: Slot[]): void {
     // Rebuild only when something other than cooldowns changed.
-    const key = JSON.stringify(slots.map((s) => [s.key, s.label, s.selected, s.count, s.empty]));
+    const key = JSON.stringify(slots.map((s) => [s.key, s.label, s.selected, s.count, s.empty, s.thumb?.length]));
     const bar = $("#slots");
     if (key !== this.slotsKey) {
       this.slotsKey = key;

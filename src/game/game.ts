@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, onMoon, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MOON_POWER, onMoon, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -16,6 +16,7 @@ import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAcco
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
+import { isLunar, setLunar } from "./lunar";
 import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
@@ -1191,6 +1192,7 @@ export class Game {
       this.player.gravity = area.gravity ?? 1;
       this.player.place(area.spawn, area.spawnYaw);
       if (this.player.meebit) this.player.setWeapon(this.weaponInHand()); // a training room may lend another one
+      if (this.player.meebit && this.player.gearLunar !== isLunar()) this.player.setGear(this.dressed());
     }
     this.camLook.copy(area.spawn);
   }
@@ -1240,7 +1242,25 @@ export class Game {
   }
 
   /** where the tower's doors lead out: the village, or the moon */
-  private home: "village" | "moon" = "village";
+  private homeNow: "village" | "moon" = "village";
+  private get home(): "village" | "moon" {
+    return this.homeNow;
+  }
+  /** Moving there also changes the look and the strength of everything you own. */
+  private set home(h: "village" | "moon") {
+    this.homeNow = h;
+    setLunar(h === "moon");
+  }
+  /** how much harder everything hits here */
+  private get power(): number {
+    return this.home === "moon" ? MOON_POWER : 1;
+  }
+  private weaponHit(w: WeaponDef, level: number): number {
+    return weaponDamage(w, level) * this.power;
+  }
+  private spellHit(s: SpellDef, level: number): number {
+    return spellDamage(s, level) * this.power;
+  }
 
   private makeMoon(): Area {
     this.home = "moon";
@@ -1480,7 +1500,7 @@ export class Game {
       const dir = this.player.forward(), from = this.player.position.clone().addScaledVector(dir, 0.7);
       from.y += 1.15;
       audio.play("swing");
-      this.shoot(from, dir.multiplyScalar(22), weaponDamage(w, this.save.weapons[w.id] ?? 1) * THROW_POWER, true, undefined, w.color, true, false, buildWeapon(w));
+      this.shoot(from, dir.multiplyScalar(22), this.weaponHit(w, this.save.weapons[w.id] ?? 1) * THROW_POWER, true, undefined, w.color, true, false, buildWeapon(w));
       this.player.letGo(0.8);
       return;
     }
@@ -1491,19 +1511,19 @@ export class Game {
     if (w.ranged) {
       // An arrow, from chest height along the way the player faces.
       const from = me.clone().addScaledVector(fwd, 0.6).setY(me.y + 1.15);
-      this.shoot(from, fwd.clone().multiplyScalar(26), weaponDamage(w, level), true, undefined, 0xd8c8a0, true);
+      this.shoot(from, fwd.clone().multiplyScalar(26), this.weaponHit(w, level), true, undefined, 0xd8c8a0, true);
       return;
     }
     const tip = me.clone().addScaledVector(fwd, w.range * 0.7).setY(0.9);
     this.effects.burst(tip, w.color, 5, 2, 0.08);
-    if (this.area?.training?.swing(me, fwd, w.range, w.arc, weaponDamage(w, level))) audio.play("hit");
+    if (this.area?.training?.swing(me, fwd, w.range, w.arc, this.weaponHit(w, level))) audio.play("hit");
     for (const m of this.monsters) {
       if (!m.alive) continue;
       const to = new Vector3().subVectors(m.position, me).setY(0);
       const d = to.length() - m.radius;
       if (d > w.range) continue;
       if (d > 0.5 && to.normalize().dot(fwd) < Math.cos(w.arc)) continue;
-      this.damageMonster(m, weaponDamage(w, level), me, w.knockback, 0, w.color);
+      this.damageMonster(m, this.weaponHit(w, level), me, w.knockback, 0, w.color);
     }
   }
 
@@ -1819,7 +1839,7 @@ export class Game {
         for (let i = 0; i < n; i++) {
           const a = n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0;
           const dir = this.player.forward().applyAxisAngle(new Vector3(0, 1, 0), a);
-          this.shoot(me.clone().addScaledVector(dir, 0.7).setY(1.1), dir.multiplyScalar(spell.speed!), spellDamage(spell, level), true, spell);
+          this.shoot(me.clone().addScaledVector(dir, 0.7).setY(1.1), dir.multiplyScalar(spell.speed!), this.spellHit(spell, level), true, spell);
         }
         break;
       }
@@ -1829,7 +1849,7 @@ export class Game {
         for (const m of this.monsters) {
           if (m.alive && m.position.distanceTo(me) - m.radius < spell.radius!) {
             if (spell.bolts) this.strike(m.position, spell.color);
-            this.damageMonster(m, spellDamage(spell, level), me, spell.push ?? 4, spell.slow ?? 0, spell.color);
+            this.damageMonster(m, this.spellHit(spell, level), me, spell.push ?? 4, spell.slow ?? 0, spell.color);
           }
         }
         break;
@@ -1859,7 +1879,7 @@ export class Game {
           const a = Math.random() * Math.PI * 2, r = i === 0 ? 0 : 0.8 + Math.random() * 2.4;
           const spot = at.clone().add(new Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
           const mesh = box(this.area!.group, 0.7, 0.7, 0.7, spell.color, spot.x + 3, 16 + i * 1.2, spot.z - 2, { emissive: spell.color, glow: 2.2, shadow: false });
-          this.meteors.push({ mesh, spot, damage: spellDamage(spell, level), radius: spell.radius ?? 1.8, color: spell.color });
+          this.meteors.push({ mesh, spot, damage: this.spellHit(spell, level), radius: spell.radius ?? 1.8, color: spell.color });
         }
         break;
       }
@@ -2057,7 +2077,7 @@ export class Game {
     mesh.position.copy(p.position).addScaledVector(fwd, 0.6).setY(p.position.y + 1.4);
     this.area!.group.add(mesh);
     const dist = target ? Math.min(10, target.position.distanceTo(p.position)) : 6;
-    this.bombs.push({ mesh, vel: fwd.multiplyScalar(dist / 0.9).setY(5), fuse: 0.9, damage: def.damage!, blast: def.blast!, nuke: id === "nuke" });
+    this.bombs.push({ mesh, vel: fwd.multiplyScalar(dist / 0.9).setY(5), fuse: 0.9, damage: def.damage! * this.power, blast: def.blast!, nuke: id === "nuke" });
   }
 
   private updateBombs(dt: number): void {
@@ -2141,13 +2161,14 @@ export class Game {
 
   /** Everything about a weapon in short: damage (and after the next upgrade), speed, reach, width, push. */
   private weaponStats(w: WeaponDef, level: number, next = false): string[] {
-    const n = weaponDamage(w, level);
+    const n = this.weaponHit(w, level);
     const width = w.arc <= 0.7 ? "narrow" : w.arc <= 1.2 ? "front" : w.arc <= 1.6 ? "wide" : "around";
     return [
-      next && level < WEAPON_MAX_LEVEL ? t("stat.damageUp", { n, m: weaponDamage(w, level + 1) }) : t("stat.damage", { n }),
+      next && level < WEAPON_MAX_LEVEL ? t("stat.damageUp", { n, m: this.weaponHit(w, level + 1) }) : t("stat.damage", { n }),
       t("stat.rate", { n: (1 / w.cooldown).toFixed(1) }), t("stat.dps", { n: Math.round(n / w.cooldown) }),
       t("stat.range", { n: w.range }), t(w.ranged ? "width.arrow" : `width.${width}`), t("stat.push", { n: w.knockback }),
       ...(w.style === "spear" ? [t("stat.throw", { n: Math.round(n * THROW_POWER) })] : []),
+      ...(this.power > 1 ? [t("stat.moon", { n: this.power })] : []),
     ];
   }
 
@@ -2206,14 +2227,14 @@ export class Game {
           if (!this.spend(c.price)) return;
           s.clothes.push(c.id);
           change();
-        } }, this.tryAction(() => this.tryOn("clothes", tr(c.name), c.price, () => {
+        } }, ...(owned ? [] : [this.tryAction(() => this.tryOn("clothes", tr(c.name), c.price, () => {
           this.player.setGear([...s.gear, ...changeClothes(s.outfit, c.id)]);
           return true;
         }, () => this.player.setGear(this.dressed()), () => {
           if (!this.spend(c.price)) return;
           s.clothes.push(c.id);
           change();
-        }))],
+        }))])],
     };
   }
 
@@ -2286,7 +2307,7 @@ export class Game {
             ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) }), ...(sp.regen ? [t("stat.regen", { n: Math.round(sp.regen * spellPower(level ?? 1)), s: sp.duration ?? 5 })] : [])]
             : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
             : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) }), ...(sp.block ? [t("stat.shield", { n: Math.round(sp.block * 100), s: sp.duration ?? 5 })] : [])]
-            : [t("stat.damage", { n: spellDamage(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
+            : [t("stat.damage", { n: this.spellHit(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
@@ -2320,7 +2341,7 @@ export class Game {
           const owned = g.kind !== "bomb" && s.gear.includes(g.id);
           return {
             title: tr(g.name), desc: tr(g.desc), thumb: images ? itemThumb(g.id) : undefined, icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
-            stats: g.damage ? [t("stat.damage", { n: g.damage }), t("stat.blast", { n: g.blast! })] : undefined,
+            stats: g.damage ? [t("stat.damage", { n: g.damage * this.power }), t("stat.blast", { n: g.blast! })] : undefined,
             badge: g.id === "nuke" ? t("shop.have", { n: s.nukes }) : g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
             actions: [owned
               ? { label: "✓ " + t("shop.owned"), disabled: true, onClick: () => {} }

@@ -3,6 +3,7 @@ import {
 } from "three";
 import type { BodyType, MeebitRig } from "../meebits";
 import { CLOTHES, ClothesDef, ClothesId, wornClothes } from "./catalog";
+import { isLunar, LUNAR_CLOTHES } from "./lunar";
 
 // Clothes for Meebits. The models come in layers (body, legs, head under upper, lower, shoes, hair, hat), and
 // every Meebit has one of three bodies. So a garment is a thin shell of small coloured squares cut to that body:
@@ -41,6 +42,8 @@ class Shell {
   readonly nor: number[] = [];
   readonly idx: number[] = [];
   private readonly c = new Color();
+  /** colours painted as another one */
+  dye: Record<number, number> = {};
 
   /** The six sides of a box, `grow` metres off the skin, cut in squares and painted. */
   box([x0, y0, z0, x1, y1, z1]: Box, grow: number, paint: Paint): void {
@@ -60,7 +63,7 @@ class Shell {
         const color = paint({ side, x: p[0], y: p[1], z: p[2], i, j, cols, rows });
         if (color === null) continue;
         const n = this.pos.length / 3;
-        this.c.set(color);
+        this.c.set(this.dye[color] ?? color);
         for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
           const q = [...p];
           q[u] = lo[u] + (i + a) * du;
@@ -139,6 +142,7 @@ function build(id: ClothesId, f: Fit, skin: number | null = null): BufferGeometr
     }
     if (part === "legs") s.pair(f.leg, 0.003, bare);
   }
+  if (isLunar()) s.dye = LUNAR_CLOTHES[id]; // after the skin, which keeps its colour
   const [, ty0, , , ty1] = f.torso;
   /** Sleeves from the shoulder to `end`; `cuff` is the colour of the last squares. */
   const sleeves = (end: number, grow: number, paint: Paint) => {
@@ -238,6 +242,11 @@ function build(id: ClothesId, f: Fit, skin: number | null = null): BufferGeometr
       s.box([x0 + 0.03, y1 + 0.06, z0 + 0.03, x1 - 0.03, y1 + 0.12, z1 - 0.03], 0, (c) => (c.side === "bottom" ? null
         : c.side === "top" && Math.abs(c.x) < 0.03 && Math.abs(c.z - (z0 + z1) / 2) < 0.03 ? 0xf6f6f6 : pick(BLUE, c)));
       s.box([x0 + 0.02, BRIM - 0.004, z1 + 0.02, x1 - 0.02, BRIM + 0.026, z1 + 0.2], 0, (c) => (c.side === "bottom" ? 0x173070 : 0x1d3a86));
+      if (isLunar()) {
+        // An aerial, to call the Earth.
+        s.box([-0.012, y1 + 0.12, -0.04, 0.012, y1 + 0.26, -0.016], 0, () => 0x9aa0b4);
+        s.box([-0.04, y1 + 0.25, -0.068, 0.04, y1 + 0.33, 0.012], 0, () => 0xffc93a);
+      }
       break;
     }
     case "beanie": {

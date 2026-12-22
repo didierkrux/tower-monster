@@ -42,6 +42,8 @@ export interface Card {
   /** image URL, or a promise of one (filled in when ready) */
   image?: string | Promise<string>;
   icon?: string;
+  /** a small picture of an item, on a glow of the icon's colour */
+  thumb?: string;
   /** a number field, its value is passed to the actions */
   input?: { placeholder: string; min: number; max: number };
   actions: CardAction[];
@@ -51,6 +53,8 @@ export interface Slot {
   key: string;
   label: string;
   color: string;
+  /** picture of what's in it */
+  thumb?: string;
   selected?: boolean;
   /** 0..1 of cooldown left */
   cooldown?: number;
@@ -374,7 +378,7 @@ export class Ui {
       this.slotsKey = key;
       bar.innerHTML = slots
         .map((s) => `<div class="slot${s.selected ? " selected" : ""}${s.empty ? " empty" : ""}" style="--c:${s.color}" data-key="${esc(s.key)}">
-            <span class="key">${esc(s.key)}</span><span class="name">${esc(s.label)}</span>
+            <span class="key">${esc(s.key)}</span>${s.thumb ? `<img alt="" src="${s.thumb}" />` : ""}<span class="name">${esc(s.label)}</span>
             ${s.count !== undefined ? `<span class="count">×${s.count}</span>` : ""}<div class="cd"></div></div>`)
         .join("");
     }
@@ -514,7 +518,7 @@ export class Ui {
           <div class="coins"><span class="coin"></span>${coins()}</div>
           <button class="close" title="${esc(t("close"))}">✕</button></div>
         <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
-          ${c.image ? `<div class="img"><img alt="" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
+          ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" src="${c.thumb}" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
           ${tierTag(c.tier)}${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}

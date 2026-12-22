@@ -16,7 +16,7 @@ import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAcco
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
-import { meebitThumb, monsterThumb } from "./thumbs";
+import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { getLang, onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
@@ -2088,7 +2088,7 @@ export class Game {
   }
 
   /** A garment to buy, put on or take off. */
-  private clothesCard(c: ClothesDef): Card {
+  private clothesCard(c: ClothesDef, images = true): Card {
     const s = this.save, owned = s.clothes.includes(c.id), worn = s.outfit.includes(c.id);
     const change = () => {
       s.outfit = changeClothes(s.outfit, c.id);
@@ -2096,7 +2096,7 @@ export class Game {
       writeSave(s);
     };
     return {
-      title: tr(c.name), desc: tr(c.desc), icon: c.color, badge: worn ? t("shop.worn") : owned ? t("shop.owned") : undefined,
+      title: tr(c.name), desc: tr(c.desc), icon: c.color, thumb: images ? itemThumb(c.id) : undefined, badge: worn ? t("shop.worn") : owned ? t("shop.owned") : undefined,
       actions: [owned ? { label: t(worn ? "shop.takeOff" : "shop.wear"), primary: !worn, onClick: change }
         : { label: this.priceLabel(t("shop.buy"), c.price), primary: true, disabled: s.coins < c.price, onClick: () => {
           if (!this.spend(c.price)) return;
@@ -2138,7 +2138,7 @@ export class Game {
               } });
           }
           return {
-            title: tr(w.name), desc: tr(w.desc), icon: hex(w.color),
+            title: tr(w.name), desc: tr(w.desc), icon: hex(w.color), thumb: images ? itemThumb(w.id) : undefined,
             badge: owned ? t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
             tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level ?? 1, owned),
             actions,
@@ -2179,7 +2179,7 @@ export class Game {
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
           return {
-            title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), stats, actions,
+            title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), thumb: images ? itemThumb(sp.id) : undefined, stats, actions,
             badge: owned ? `${t("shop.levelOf", { l: level, max: SPELL_MAX_LEVEL })} · ${this.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
           };
         }) };
@@ -2189,7 +2189,7 @@ export class Game {
           const full = it.id === "heart" && s.hearts >= MAX_HEARTS;
           const have = it.id === "hp-potion" ? s.potions.hp : it.id === "mana-potion" ? s.potions.mana : s.hearts;
           return {
-            title: tr(it.name), desc: tr(it.desc),
+            title: tr(it.name), desc: tr(it.desc), thumb: images ? itemThumb(it.id) : undefined,
             icon: it.id === "hp-potion" ? "#ff5a5a" : it.id === "mana-potion" ? "#5a8aff" : "#ff4f8a",
             badge: it.id === "heart" ? t("shop.maxHp", { n: this.maxHp }) : t("shop.have", { n: have }),
             actions: [full ? { label: t("shop.hpFull"), disabled: true, onClick: () => {} } : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
@@ -2208,7 +2208,7 @@ export class Game {
         return { title: t("gear.title"), sub: t("gear.sub"), cards: () => GEAR.map((g): Card => {
           const owned = g.kind !== "bomb" && s.gear.includes(g.id);
           return {
-            title: tr(g.name), desc: tr(g.desc), icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
+            title: tr(g.name), desc: tr(g.desc), thumb: images ? itemThumb(g.id) : undefined, icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
             stats: g.damage ? [t("stat.damage", { n: g.damage }), t("stat.blast", { n: g.blast! })] : undefined,
             badge: g.id === "nuke" ? t("shop.have", { n: s.nukes }) : g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
             actions: [owned
@@ -2226,7 +2226,7 @@ export class Game {
           };
         }) };
       case "clothes":
-        return { title: t("clothes.title"), sub: t("clothes.sub"), cards: () => CLOTHES.map((c) => this.clothesCard(c)) };
+        return { title: t("clothes.title"), sub: t("clothes.sub"), cards: () => CLOTHES.map((c) => this.clothesCard(c, images)) };
       case "skins": {
         const wear = (token: number) => this.wear(token);
         let found = 0; // the number typed in "any Meebit", shown with its type and price before buying
@@ -2430,7 +2430,7 @@ export class Game {
         const level = s.weapons[w.id];
         const on = s.weapon === w.id;
         cards.push({
-          title: tr(w.name), icon: hex(w.color), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
+          title: tr(w.name), icon: hex(w.color), thumb: itemThumb(w.id), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
           desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level),
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;
@@ -2444,7 +2444,7 @@ export class Game {
         if (!sp) return;
         const on = s.spell === id;
         cards.push({
-          title: tr(sp.name), icon: hex(sp.color), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
+          title: tr(sp.name), icon: hex(sp.color), thumb: itemThumb(sp.id), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
           stats: [t("stat.mana", { n: sp.mana })],
           actions: [{ label: on ? "✓" : t("shop.choose"), primary: !on, disabled: on, onClick: () => {
             s.spell = id;
@@ -2453,26 +2453,26 @@ export class Game {
         });
       });
       cards.push(
-        { title: tr(ITEMS[0].name), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
+        { title: tr(ITEMS[0].name), thumb: itemThumb(ITEMS[0].id), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
           actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.hp || this.player.hp >= this.maxHp, onClick: () => this.usePotion("hp") }] },
-        { title: tr(ITEMS[1].name), icon: "#5a8aff", badge: `×${s.potions.mana}`,
+        { title: tr(ITEMS[1].name), thumb: itemThumb(ITEMS[1].id), icon: "#5a8aff", badge: `×${s.potions.mana}`,
           actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || this.player.mana >= this.player.maxMana, onClick: () => this.usePotion("mana") }] },
-        { title: tr(GEAR.find((g) => g.id === "bomb")!.name), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
-        ...(s.nukes ? [{ title: tr(GEAR.find((g) => g.id === "nuke")!.name), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
+        { title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
+        ...(s.nukes ? [{ title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
       );
       const worn = wornArmor(s.gear);
       for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
-        cards.push({ title: tr(g.name), desc: tr(g.desc), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
+        cards.push({ title: tr(g.name), desc: tr(g.desc), thumb: itemThumb(g.id), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
       }
       for (const c of CLOTHES) if (s.clothes.includes(c.id)) cards.push(this.clothesCard(c));
       // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
       DANCE_LIST.forEach((d) => {
         const at = s.dances.indexOf(d.id);
         if (at < 0) {
-          cards.push({ title: `🔒 ${tr(d.name)}`, desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
+          cards.push({ title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
           return;
         }
-        cards.push({ title: `💃 ${tr(d.name)}`, icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
+        cards.push({ title: tr(d.name), thumb: emojiThumb(d.emoji, "#ff6fd8"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
           actions: [{ label: t("dance.play"), primary: true, onClick: () => {
             this.ui.closePanel();
             setTimeout(() => this.danceNumber(at), 50);
@@ -2663,16 +2663,16 @@ export class Game {
     const w = this.weaponInHand();
     // A short bar: the weapon, the spell in hand, and only the items you have.
     const sp = SPELLS.find((x) => x.id === s.spell);
-    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id] ?? ""}`.trim(), color: hex(w.color) }];
+    const slots: Slot[] = [{ key: "J", label: `${tr(w.name)} ${s.weapons[w.id] ?? ""}`.trim(), color: hex(w.color), thumb: itemThumb(w.id) }];
     if (sp) {
       const n = s.spellSlots.length;
-      slots.push({ key: "K", label: n > 1 ? `${tr(sp.name)} ⇄` : tr(sp.name), color: hex(sp.color), selected: true,
+      slots.push({ key: "K", label: n > 1 ? `${tr(sp.name)} ⇄` : tr(sp.name), color: hex(sp.color), thumb: itemThumb(sp.id), selected: true,
         cooldown: (this.cooldowns[sp.id] ?? 0) / sp.cooldown });
     }
-    if (s.potions.hp) slots.push({ key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp });
-    if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana });
-    if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs });
-    if (s.nukes) slots.push({ key: "N", label: t("slot.nuke"), color: "#8aff3a", count: s.nukes });
+    if (s.potions.hp) slots.push({ key: "R", label: t("slot.health"), color: "#ff5a5a", thumb: itemThumb("hp-potion"), count: s.potions.hp });
+    if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", thumb: itemThumb("mana-potion"), count: s.potions.mana });
+    if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", thumb: itemThumb("bomb"), count: s.bombs });
+    if (s.nukes) slots.push({ key: "N", label: t("slot.nuke"), color: "#8aff3a", thumb: itemThumb("nuke"), count: s.nukes });
     this.ui.setSlots(slots);
   }
 

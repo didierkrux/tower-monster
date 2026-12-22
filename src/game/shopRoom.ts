@@ -308,7 +308,7 @@ function itemName(kind: ShopKind, i: number): string {
 }
 
 /** The thing on a pedestal: a weapon standing up, a glowing spell orb, a potion or a heart. */
-function showpiece(kind: ShopKind, i: number): Object3D {
+export function showpiece(kind: ShopKind, i: number): Object3D {
   const g = new Group();
   switch (kind) {
     case "armory": {

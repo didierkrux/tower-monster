@@ -81,6 +81,8 @@ export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "m
 
 export interface SpellDef {
   id: string;
+  /** what tells it apart in a picture */
+  emoji: string;
   name: Text;
   desc: Text;
   price: number;
@@ -117,36 +119,36 @@ export interface SpellDef {
 }
 
 export const SPELLS: SpellDef[] = [
-  { id: "fireball", name: { fr: "Boule de feu", en: "Fireball" }, desc: { fr: "Le sort de départ. Une boule de feu droit devant.", en: "Your first spell. A ball of fire straight ahead." }, price: 0,
+  { id: "fireball", emoji: "🔥", name: { fr: "Boule de feu", en: "Fireball" }, desc: { fr: "Le sort de départ. Une boule de feu droit devant.", en: "Your first spell. A ball of fire straight ahead." }, price: 0,
     kind: "projectile", mana: 12, cooldown: 0.6, damage: 20, color: 0xff7a1a, speed: 16 },
-  { id: "frost", name: { fr: "Éclat de givre", en: "Frost shard" }, desc: { fr: "Ralentit les monstres touchés.", en: "Slows the monsters it hits." }, price: 120,
+  { id: "frost", emoji: "❄️", name: { fr: "Éclat de givre", en: "Frost shard" }, desc: { fr: "Ralentit les monstres touchés.", en: "Slows the monsters it hits." }, price: 120,
     kind: "projectile", mana: 14, cooldown: 0.7, damage: 16, color: 0x8fd8ff, speed: 18, slow: 3 },
-  { id: "heal", name: { fr: "Soin", en: "Heal" }, desc: { fr: "Te rend de la vie.", en: "Gives you back health." }, price: 200,
+  { id: "heal", emoji: "💚", name: { fr: "Soin", en: "Heal" }, desc: { fr: "Te rend de la vie.", en: "Gives you back health." }, price: 200,
     kind: "heal", mana: 30, cooldown: 6, damage: 0, color: 0x6dff8a, heal: 40 },
-  { id: "lightning", name: { fr: "Éclair", en: "Lightning" }, desc: { fr: "Très rapide, traverse tous les monstres.", en: "Very fast, goes through every monster." }, price: 350,
+  { id: "lightning", emoji: "⚡", name: { fr: "Éclair", en: "Lightning" }, desc: { fr: "Très rapide, traverse tous les monstres.", en: "Very fast, goes through every monster." }, price: 350,
     kind: "projectile", mana: 20, cooldown: 0.8, damage: 32, color: 0xfff27a, speed: 34, pierce: true },
-  { id: "storm", name: { fr: "Tempête", en: "Storm" }, desc: { fr: "Une explosion autour de toi.", en: "An explosion all around you." }, price: 600,
+  { id: "storm", emoji: "🌩️", name: { fr: "Tempête", en: "Storm" }, desc: { fr: "Une explosion autour de toi.", en: "An explosion all around you." }, price: 600,
     kind: "nova", mana: 35, cooldown: 4, damage: 45, color: 0xc77dff, radius: 5 },
-  { id: "blink", name: { fr: "Téléportation", en: "Blink" }, desc: { fr: "Un bond de 6 mètres droit devant, pour échapper aux monstres.", en: "A 6-metre leap straight ahead, to get away from monsters." }, price: 180,
+  { id: "blink", emoji: "💨", name: { fr: "Téléportation", en: "Blink" }, desc: { fr: "Un bond de 6 mètres droit devant, pour échapper aux monstres.", en: "A 6-metre leap straight ahead, to get away from monsters." }, price: 180,
     kind: "blink", mana: 15, cooldown: 2.5, damage: 0, color: 0x7affff, distance: 6 },
-  { id: "triple", name: { fr: "Triple feu", en: "Triple fire" }, desc: { fr: "Trois boules de feu en éventail.", en: "Three fireballs in a fan." }, price: 260,
+  { id: "triple", emoji: "☄️", name: { fr: "Triple feu", en: "Triple fire" }, desc: { fr: "Trois boules de feu en éventail.", en: "Three fireballs in a fan." }, price: 260,
     kind: "projectile", mana: 22, cooldown: 0.9, damage: 18, color: 0xff4a1a, speed: 16, count: 3, spread: 0.5 },
-  { id: "shield", name: { fr: "Bouclier magique", en: "Magic shield" }, desc: { fr: "Une bulle qui arrête 70 % des dégâts pendant 5 secondes.", en: "A bubble that stops 70% of damage for 5 seconds." }, price: 300,
+  { id: "shield", emoji: "🛡️", name: { fr: "Bouclier magique", en: "Magic shield" }, desc: { fr: "Une bulle qui arrête 70 % des dégâts pendant 5 secondes.", en: "A bubble that stops 70% of damage for 5 seconds." }, price: 300,
     kind: "shield", mana: 30, cooldown: 12, damage: 0, color: 0x5ab0ff, duration: 5, block: 0.7 },
-  { id: "tornado", name: { fr: "Tornade", en: "Tornado" }, desc: { fr: "Souffle tous les monstres autour de toi, très loin.", en: "Blows every monster around you far away." }, price: 380,
+  { id: "tornado", emoji: "🌪️", name: { fr: "Tornade", en: "Tornado" }, desc: { fr: "Souffle tous les monstres autour de toi, très loin.", en: "Blows every monster around you far away." }, price: 380,
     kind: "nova", mana: 28, cooldown: 3.5, damage: 15, color: 0xd8f0ff, radius: 6, push: 14 },
-  { id: "drain", name: { fr: "Vol de vie", en: "Life drain" }, desc: { fr: "Un rayon qui te soigne de la moitié des dégâts qu'il fait.", en: "A bolt that heals you for half the damage it deals." }, price: 450,
+  { id: "drain", emoji: "🧛", name: { fr: "Vol de vie", en: "Life drain" }, desc: { fr: "Un rayon qui te soigne de la moitié des dégâts qu'il fait.", en: "A bolt that heals you for half the damage it deals." }, price: 450,
     kind: "projectile", mana: 18, cooldown: 0.8, damage: 26, color: 0xff3a7a, speed: 20, lifesteal: 0.5 },
-  { id: "meteor", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
+  { id: "meteor", emoji: "🌋", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
     kind: "meteor", mana: 40, cooldown: 5, damage: 40, color: 0xff8a2a, radius: 1.8, count: 6 },
   // Mixes of two spells.
-  { id: "frost-storm", name: { fr: "Tempête givrée", en: "Frost storm" }, desc: { fr: "Tempête + givre : une explosion glacée qui ralentit tous les monstres autour de toi.", en: "Storm + frost: an icy explosion that slows every monster around you." }, price: 900,
+  { id: "frost-storm", emoji: "🥶", name: { fr: "Tempête givrée", en: "Frost storm" }, desc: { fr: "Tempête + givre : une explosion glacée qui ralentit tous les monstres autour de toi.", en: "Storm + frost: an icy explosion that slows every monster around you." }, price: 900,
     kind: "nova", mana: 40, cooldown: 4.5, damage: 55, color: 0x7ac8ff, radius: 6, slow: 4 },
-  { id: "intensive-heal", name: { fr: "Soin intensif", en: "Intensive care" }, desc: { fr: "Un gros soin tout de suite, puis encore un peu de vie chaque seconde pendant 5 secondes.", en: "A big heal at once, then a little more health every second for 5 seconds." }, price: 700,
+  { id: "intensive-heal", emoji: "💖", name: { fr: "Soin intensif", en: "Intensive care" }, desc: { fr: "Un gros soin tout de suite, puis encore un peu de vie chaque seconde pendant 5 secondes.", en: "A big heal at once, then a little more health every second for 5 seconds." }, price: 700,
     kind: "heal", mana: 45, cooldown: 9, damage: 0, color: 0x2affa0, heal: 60, regen: 8, duration: 5 },
-  { id: "thunder-tornado", name: { fr: "Tornade d'éclairs", en: "Lightning tornado" }, desc: { fr: "Tornade + éclair : la foudre frappe les monstres et le vent les emporte.", en: "Tornado + lightning: thunder strikes the monsters and the wind sweeps them away." }, price: 1100,
+  { id: "thunder-tornado", emoji: "⛈️", name: { fr: "Tornade d'éclairs", en: "Lightning tornado" }, desc: { fr: "Tornade + éclair : la foudre frappe les monstres et le vent les emporte.", en: "Tornado + lightning: thunder strikes the monsters and the wind sweeps them away." }, price: 1100,
     kind: "nova", mana: 45, cooldown: 5, damage: 65, color: 0xfff27a, radius: 7, push: 13, bolts: true },
-  { id: "magic-blink", name: { fr: "Téléportation magique", en: "Magic blink" }, desc: { fr: "Téléportation + bouclier : tu bondis, et une bulle arrête 50 % des dégâts pendant 5 secondes.", en: "Blink + shield: you leap, and a bubble stops 50% of damage for 5 seconds." }, price: 650,
+  { id: "magic-blink", emoji: "🔮", name: { fr: "Téléportation magique", en: "Magic blink" }, desc: { fr: "Téléportation + bouclier : tu bondis, et une bulle arrête 50 % des dégâts pendant 5 secondes.", en: "Blink + shield: you leap, and a bubble stops 50% of damage for 5 seconds." }, price: 650,
     kind: "blink", mana: 35, cooldown: 8, damage: 0, color: 0xb07aff, distance: 6, duration: 5, block: 0.5 },
 ];
 
@@ -400,17 +402,17 @@ export function upgradeCost(price: number, level: number): number {
 }
 
 /** Dances, in the order they unlock: one new dance for each level cleared. Ids are motion names. */
-export const DANCE_LIST: { id: string; name: Text }[] = [
-  { id: "dance-boogie", name: { fr: "Boogie", en: "Boogie" } },
-  { id: "dance-macarena", name: { fr: "Macarena", en: "Macarena" } },
-  { id: "dance-salsa", name: { fr: "Salsa", en: "Salsa" } },
-  { id: "dance-two-step", name: { fr: "Two-step", en: "Two-step" } },
-  { id: "dance-silly", name: { fr: "Danse rigolote", en: "Silly dance" } },
-  { id: "dance-pump-it-up", name: { fr: "Pump it up", en: "Pump it up" } },
-  { id: "dance-cancan", name: { fr: "French cancan", en: "Cancan" } },
-  { id: "dance-shuffling", name: { fr: "Shuffle", en: "Shuffle" } },
-  { id: "dance-wave-hip-hop", name: { fr: "Vague hip-hop", en: "Hip-hop wave" } },
-  { id: "dance-belly-dance", name: { fr: "Danse du ventre", en: "Belly dance" } },
-  { id: "dance-gangnam-style", name: { fr: "Gangnam style", en: "Gangnam style" } },
-  { id: "dance-thriller", name: { fr: "Thriller", en: "Thriller" } },
+export const DANCE_LIST: { id: string; emoji: string; name: Text }[] = [
+  { id: "dance-boogie", emoji: "🕺", name: { fr: "Boogie", en: "Boogie" } },
+  { id: "dance-macarena", emoji: "🙌", name: { fr: "Macarena", en: "Macarena" } },
+  { id: "dance-salsa", emoji: "💃", name: { fr: "Salsa", en: "Salsa" } },
+  { id: "dance-two-step", emoji: "👟", name: { fr: "Two-step", en: "Two-step" } },
+  { id: "dance-silly", emoji: "🤪", name: { fr: "Danse rigolote", en: "Silly dance" } },
+  { id: "dance-pump-it-up", emoji: "💪", name: { fr: "Pump it up", en: "Pump it up" } },
+  { id: "dance-cancan", emoji: "🦵", name: { fr: "French cancan", en: "Cancan" } },
+  { id: "dance-shuffling", emoji: "⚡", name: { fr: "Shuffle", en: "Shuffle" } },
+  { id: "dance-wave-hip-hop", emoji: "🌊", name: { fr: "Vague hip-hop", en: "Hip-hop wave" } },
+  { id: "dance-belly-dance", emoji: "🧞", name: { fr: "Danse du ventre", en: "Belly dance" } },
+  { id: "dance-gangnam-style", emoji: "🐎", name: { fr: "Gangnam style", en: "Gangnam style" } },
+  { id: "dance-thriller", emoji: "🧟", name: { fr: "Thriller", en: "Thriller" } },
 ];

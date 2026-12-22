@@ -474,3 +474,12 @@ body.has-spear #touch .throw { display: block; }
 /* The trip through space: nothing but the view (and a way to skip it, once seen). */
 body.in-space #hud, body.in-space #touch, body.in-space .nametag, body.in-space .hpbar { display: none !important; }
 #skip-trip { position: fixed; right: calc(16px + var(--sar)); bottom: calc(16px + var(--sab)); z-index: 40; padding: 10px 16px; border: 0; border-radius: 12px; background: rgba(20, 8, 30, 0.6); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Pictures of items: in the bag, the shops' lists and the action bar */
+.card .thumb { height: 96px; border-radius: 10px; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 45%, #f3eefb), #b9aed2); overflow: hidden; }
+.card .thumb img { height: 92px; width: 92px; object-fit: contain; }
+.slot img { position: absolute; top: 4px; left: 50%; width: 38px; height: 38px; transform: translateX(-50%); object-fit: contain; pointer-events: none; }
+.slot .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+body.touch .slot img { top: 3px; width: 36px; height: 36px; }
+body.touch .slot .name { display: none; }
+@media (max-height: 480px) { .card .thumb { height: 66px; } .card .thumb img { height: 64px; width: 64px; } }

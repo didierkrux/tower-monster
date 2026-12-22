@@ -1,3 +1,4 @@
+import { meebitType, type MeebitType } from "./meebitTypes";
 import type { Text } from "./i18n";
 
 // Everything the player can own, and the worlds of the tower. All game balance lives here.
@@ -180,19 +181,25 @@ export const GEAR: GearDef[] = [
 export const MAX_HEARTS = 5;
 export const heartPrice = (owned: number) => 120 * (1 + owned);
 
-/** Meebits the player can wear. The first one is free. */
+/** What a Meebit costs, by type: the rarer, the dearer. */
+export const TYPE_PRICE: Record<MeebitType, number> = {
+  human: 500, pig: 800, elephant: 1500, robot: 3000, skeleton: 5000, visitor: 10000, dissected: 20000,
+};
+export const skinPrice = (token: number): number => SKINS.find((s) => s.token === token)?.price ?? TYPE_PRICE[meebitType(token)];
+
+const rare = (...tokens: number[]) => tokens.map((token) => ({ token, price: TYPE_PRICE[meebitType(token)] }));
+/** Meebits the player can wear. The first one is free; the first SKINS_ON_SHOW stand in the shop, the rest are in its list. */
 export const SKINS: { token: number; price: number }[] = [
   { token: 2000, price: 0 },
   { token: 3, price: 60 },
-  { token: 8506, price: 80 },
-  { token: 2785, price: 100 },
   { token: 10, price: 150 },
   { token: 9999, price: 250 },
-  { token: 15000, price: 400 },
-  { token: 7000, price: 600 },
+  ...rare(8506, 45, 105, 178, 564, 155, 1990, 8369),
+  { token: 15000, price: 350 },
+  { token: 7000, price: 450 },
+  ...rare(2785, 108, 7, 1445, 517, 256, 776, 10761),
 ];
-/** Price to wear any Meebit by number. */
-export const CUSTOM_SKIN_PRICE = 1500;
+export const SKINS_ON_SHOW = 12;
 
 export const LEVELS_PER_WORLD = 5;
 

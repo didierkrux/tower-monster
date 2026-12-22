@@ -21,7 +21,10 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
     life drain, meteor shower.
   - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
   - **Gear**: vest, helmet and shield (really worn; they cut damage), bombs, running boots, lucky clover.
-  - **Skins**: other Meebits to wear (you start as Meebit #2000).
+  - **Skins**: other Meebits to wear (you start as Meebit #2000): humans, pigs, elephants, robots, skeletons,
+    visitors and dissected. The rarer the type, the more it costs; type any number to see its type and price.
+    The list of types comes from the traits on meebits.app, compiled by
+    [find-the-meebits](https://github.com/shoheitanahara/find-the-meebits).
   - **Training rooms**, in two homes (sign over the door): **archery** (targets at several distances, two
     of them moving; the centre scores most) and the **sword hall** (straw dummies). A bow or sword is lent
     if needed. The glowing circle starts a 30-second challenge, and your record is kept.

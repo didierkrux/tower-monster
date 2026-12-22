@@ -2,11 +2,12 @@ import { MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Ve
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  CUSTOM_SKIN_PRICE, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  skinPrice, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf, WORLDS,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
+import { meebitType, TYPE_COUNT } from "./meebitTypes";
 import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
@@ -16,7 +17,7 @@ import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
-import { onLangChange, t, tr } from "./i18n";
+import { getLang, onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { Multiplayer } from "./multiplayer";
@@ -1687,15 +1688,16 @@ export class Game {
         }) };
       case "skins": {
         const wear = (token: number) => this.wear(token);
+        let found = 0; // the number typed in "any Meebit", shown with its type and price before buying
         return { title: t("skins.title"), sub: t("skins.sub"), cards: () => {
-          const tokens = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))];
           const wallet = this.walletTokens();
-          const cards = tokens.map((token): Card => {
-            const price = SKINS.find((k) => k.token === token)?.price ?? 0;
+          const skinCard = (token: number): Card => {
+            const price = skinPrice(token), type = meebitType(token);
             const owned = s.skins.includes(token) || wallet.includes(token);
             return {
-              title: `Meebit #${token}`, image: images ? meebitThumb(token) : undefined,
+              title: `${t(`type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
+              stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
               actions: [owned
                 ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
                 : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
@@ -1704,7 +1706,8 @@ export class Game {
                   wear(token);
                 } }],
             };
-          });
+          };
+          const cards = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))].map(skinCard);
           cards.push({ title: t("wal.title"), desc: t("wal.intro"), icon: "#f0b040", actions: [{
             label: t(s.wallet ? "wal.button" : "wal.connect"), primary: true, onClick: () => {
               this.ui.closePanel();
@@ -1714,20 +1717,16 @@ export class Game {
           cards.push({
             title: t("shop.any"), desc: t("shop.any.desc"),
             input: { placeholder: t("shop.number"), min: 1, max: 20000 },
-            actions: [{ label: this.priceLabel(t("shop.buy"), CUSTOM_SKIN_PRICE), primary: true, disabled: s.coins < CUSTOM_SKIN_PRICE, onClick: (v) => {
-              let token: number;
+            actions: [{ label: t("shop.see"), primary: true, onClick: (v) => {
               try {
-                token = checkToken(Number(v));
+                found = checkToken(Number(v));
+                setTimeout(() => document.querySelector("#panel .cards")?.scrollTo({ top: 1e6, behavior: "smooth" })); // its card comes last
               } catch {
                 this.ui.toast(t("shop.badNumber"), t("shop.badNumber.sub"));
-                return;
               }
-              if (s.skins.includes(token) || wallet.includes(token)) return wear(token);
-              if (!this.spend(CUSTOM_SKIN_PRICE)) return;
-              s.skins.push(token);
-              wear(token);
             } }],
           });
+          if (found) cards.push(skinCard(found));
           return cards;
         } };
       }

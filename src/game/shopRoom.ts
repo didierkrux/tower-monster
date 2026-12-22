@@ -2,7 +2,8 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { GEAR, ITEMS, SKINS, SPELLS, WEAPONS } from "./catalog";
+import { GEAR, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS } from "./catalog";
+import { meebitType } from "./meebitTypes";
 import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
@@ -105,9 +106,9 @@ function goldStand(group: Group, x: number, z: number): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [30, 21] : kind === "magic" ? [22, 15] : [14, 11];
+  [W, D] = kind === "armory" ? [30, 21] : kind === "magic" || kind === "skins" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
-  const slots = kind === "armory" ? bigSlots() : kind === "magic" ? gridSlots() : SLOTS;
+  const slots = kind === "armory" ? bigSlots() : kind === "magic" || kind === "skins" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   const theme = THEMES[kind];
@@ -199,7 +200,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
 
   // The goods.
   const interactables: Interactable[] = [];
-  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS.length, gear: GEAR.length }[kind];
+  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS_ON_SHOW, gear: GEAR.length }[kind];
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;
@@ -211,9 +212,10 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
     colliders.push({ kind: "circle", x, z, r: 0.75 });
     const name = itemName(kind, i);
     const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
-    const face = kind === "armory" || kind === "magic" ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
+    const aisles = kind === "armory" || kind === "magic" || kind === "skins";
+    const face = aisles ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
     // Middle rows: label faces the door; the armory's aisles: the side you buy from.
-    const inner = kind !== "armory" && kind !== "magic" && Math.abs(x) < W / 2 - 2;
+    const inner = !aisles && Math.abs(x) < W / 2 - 2;
     tag.position.set(x + (inner ? 0 : face * 0.58), ped * 0.55, z + (inner ? 0.58 : 0));
     tag.rotation.y = inner ? 0 : face * Math.PI / 2;
     tag.scale.setScalar(0.5);
@@ -290,7 +292,7 @@ function itemName(kind: ShopKind, i: number): string {
     case "armory": return tr(WEAPONS[i].name);
     case "magic": return tr(SPELLS[i].name);
     case "heal": return tr(ITEMS[i].name);
-    case "skins": return `Meebit #${SKINS[i].token}`;
+    case "skins": return `${t(`type.${meebitType(SKINS[i].token)}`)} #${SKINS[i].token}`;
     case "gear": return tr(GEAR[i].name);
   }
 }

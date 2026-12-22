@@ -1,4 +1,4 @@
-import type { Group, Mesh, MeshStandardMaterial, Texture } from "three";
+import { type Group, type Mesh, MeshStandardMaterial, SkinnedMesh, type Texture } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
@@ -70,12 +70,55 @@ function fitBudget(scene: Group): void {
   });
 }
 
+/** The plain grey of a dissected Meebit's skin in its textures. */
+const SKIN_GREY = 114;
+
+/**
+ * Dissected Meebits have see-through skin, but the models ship it as opaque grey, hiding the anatomy
+ * inside. Cut the grey out of the textures, and draw a glassy shell over what's left.
+ */
+function glassSkin(scene: Group): void {
+  const skins: SkinnedMesh[] = [];
+  scene.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh && o.name.includes("dissected")) skins.push(o as SkinnedMesh);
+  });
+  for (const mesh of skins) {
+    const mat = mesh.material as MeshStandardMaterial;
+    const img = mat.map?.image as (CanvasImageSource & { width: number; height: number; close?: () => void }) | undefined;
+    if (!mat.map || !img?.width) continue;
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const g = canvas.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, canvas.width, canvas.height), d = px.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (Math.abs(d[i] - SKIN_GREY) < 10 && Math.abs(d[i + 1] - SKIN_GREY) < 10 && Math.abs(d[i + 2] - SKIN_GREY) < 10) d[i + 3] = 0;
+    }
+    g.putImageData(px, 0, 0);
+    img.close?.();
+    mat.map.image = canvas;
+    mat.map.needsUpdate = true;
+    mat.alphaTest = 0.5;
+    const glass = new SkinnedMesh(mesh.geometry, new MeshStandardMaterial({
+      color: 0xbfe6ff, transparent: true, opacity: 0.22, roughness: 0.2, metalness: 0, depthWrite: false,
+    }));
+    glass.name = `${mesh.name}_glass`;
+    glass.position.copy(mesh.position);
+    glass.quaternion.copy(mesh.quaternion);
+    glass.scale.copy(mesh.scale);
+    glass.bind(mesh.skeleton, mesh.bindMatrix);
+    mesh.parent!.add(glass);
+  }
+}
+
 /** Download a Meebit's GLB and return its scene, in the T-pose it ships in. */
 export async function fetchMeebitScene(token: number): Promise<Group> {
   const url = modelUrl(token);
   try {
     const gltf = await loader.loadAsync(url);
     fitBudget(gltf.scene);
+    glassSkin(gltf.scene);
     return gltf.scene;
   } catch (e) {
     throw new MeebitError(`Could not load Meebit ${token} from ${url}: ${(e as Error).message ?? e}`);

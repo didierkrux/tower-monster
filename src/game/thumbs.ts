@@ -9,7 +9,16 @@ import { Monster } from "./monsters";
 
 let renderer: WebGLRenderer | null = null;
 const cache = new Map<number, Promise<string>>();
-let queue: Promise<unknown> = Promise.resolve();
+const waiting: (() => Promise<unknown>)[] = [];
+let busy = false;
+
+/** One picture at a time (they share the renderer). */
+async function work(): Promise<void> {
+  if (busy) return;
+  busy = true;
+  for (let job = waiting.shift(); job; job = waiting.shift()) await job().catch(() => undefined);
+  busy = false;
+}
 
 /** A picture of an object standing on the ground, `h` metres tall. */
 function shoot(object: Object3D, h: number): string {
@@ -45,27 +54,28 @@ export function monsterThumb(kind: MonsterKind, floor: number): string {
   return url;
 }
 
-function draw(token: number): Promise<string> {
-  // One at a time: they share the renderer.
-  const job = queue.then(async () => {
-    const m = await Meebit.load(token);
-    await m.play("idle1", { fade: 0 });
-    m.update(0.5);
-    m.object.rotation.y = 0.35;
-    const url = shoot(m.object, m.height);
-    m.dispose();
-    return url;
-  });
-  queue = job.catch(() => undefined);
-  return job;
+async function draw(token: number): Promise<string> {
+  const m = await Meebit.load(token);
+  await m.play("idle1", { fade: 0 });
+  m.update(0.5);
+  m.object.rotation.y = 0.35;
+  const url = shoot(m.object, m.height);
+  m.dispose();
+  return url;
 }
 
-export function meebitThumb(token: number): Promise<string> {
+/** A Meebit's picture; `now` puts it before the ones already waiting. */
+export function meebitThumb(token: number, now = false): Promise<string> {
   let p = cache.get(token);
   if (!p) {
-    p = draw(token);
+    p = new Promise((ok, no) => {
+      const job = () => draw(token).then(ok, no);
+      if (now) waiting.unshift(job);
+      else waiting.push(job);
+    });
     p.catch(() => cache.delete(token));
     cache.set(token, p);
+    void work();
   }
   return p;
 }

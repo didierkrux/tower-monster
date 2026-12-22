@@ -465,8 +465,10 @@ export class Ui {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#panel");
+    let drawn = false;
     const draw = () => {
       const cards = render();
+      const scroll = el.querySelector(".cards")?.scrollTop ?? 0;
       el.innerHTML = `<div class="box">
         <div class="head"><div><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
           <div class="coins"><span class="coin"></span>${coins()}</div>
@@ -479,6 +481,8 @@ export class Ui {
           ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}
           <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>
           </div></div>`).join("")}</div></div>`;
+      if (drawn) el.querySelector(".cards")!.scrollTop = scroll; // stay where we were
+      drawn = true;
       el.querySelector<HTMLButtonElement>(".close")!.onclick = close;
       el.querySelectorAll<HTMLDivElement>(".card").forEach((cardEl) => {
         const c = cards[Number(cardEl.dataset.i)];

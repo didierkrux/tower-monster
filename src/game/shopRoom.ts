@@ -185,7 +185,8 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   // Counter and shopkeeper.
   box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
-  box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
+  if (moon) for (const [x, y, z] of [[1.75, 1.31, 0.1], [2.05, 1.31, 0], [1.9, 1.48, 0.05]]) box(group, 0.19, 0.19, 0.19, 0xe4e2f2, x, y, counterZ + z, { emissive: 0x8a86b0, glow: 0.5 }); // little moons
+  else box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
   colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: counterZ - 0.6, maxZ: counterZ + 0.6 });
   npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1", moon ? dressAsAstronaut
     : kind === "clothes" ? (rig) => dress(rig, ["summer-shirt", "ripped-jeans", "high-tops"]) : undefined));

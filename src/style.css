@@ -38,6 +38,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .bar.hp > div { background: linear-gradient(#ff7a7a, #e02c2c); }
 .bar.mana { height: 16px; }
 .bar.mana > div { background: linear-gradient(#8ab0ff, #3a64e0); }
+body[data-planet="moon"] .coin { background-image: url("/coin-moon.svg"); }
 #coins { font-size: 20px; font-weight: 900; text-shadow: 0 2px 3px #000; }
 #coins .coin { width: 24px; height: 24px; vertical-align: -5px; }
 #where { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 4px #000; }

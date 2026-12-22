@@ -20,7 +20,7 @@ import { isLunar, setLunar } from "./lunar";
 import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
-import { getLang, onLangChange, t, tr } from "./i18n";
+import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
 import { knownSkin, Multiplayer } from "./multiplayer";
@@ -1250,6 +1250,8 @@ export class Game {
   private set home(h: "village" | "moon") {
     this.homeNow = h;
     setLunar(h === "moon");
+    setMoney(h === "moon" ? { fr: "lunes", en: "moons" } : null);
+    document.body.dataset.planet = h === "moon" ? "moon" : "earth"; // the coins' picture (style.css)
   }
   /** how much harder everything hits here */
   private get power(): number {
@@ -1557,7 +1559,7 @@ export class Game {
     this.save.coins += coins;
     audio.play("kill");
     setTimeout(() => audio.play("coin"), 180);
-    this.effects.burst(at, 0xffd23f, boss ? 40 : 14, boss ? 7 : 4, 0.14, true);
+    this.effects.burst(at, this.home === "moon" ? 0xe4e2f2 : 0xffd23f, boss ? 40 : 14, boss ? 7 : 4, 0.14, true);
     this.effects.text(at.clone().setY(at.y + 1.4), t("fx.coins", { n: coins }), "gold");
     writeSave(this.save);
   }

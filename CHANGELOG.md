@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.43.1 · 🌕 Moons for money
+
+_2026-12-22_
+
+- On the moon, coins become little moons. It's the same money: whatever you earn counts everywhere
+
 ## 0.43.0 · 🧑‍🚀 Geared up for the moon
 
 _2026-12-22_

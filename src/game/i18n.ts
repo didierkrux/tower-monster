@@ -676,7 +676,15 @@ const STRINGS = {
 
 export type Key = keyof typeof STRINGS;
 
+/** What money is called here, when it isn't coins (on the moon: moons). Only amounts change: "+12 moons". */
+let money: Text | null = null;
+export function setMoney(word: Text | null): void {
+  money = word;
+}
+
 /** A translated string, with {placeholders} filled in. */
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
-  return STRINGS[key][lang].replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+  let s = STRINGS[key][lang];
+  if (money) s = s.replace(/\{n\} (pièces|coins)/, `{n} ${money[lang]}`);
+  return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
 }

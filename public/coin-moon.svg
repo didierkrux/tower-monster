@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The moon's money: a little full moon with craters and the monster's face, horns included. -->
+  <path d="M7 9 L5 2 L11 6 Z M25 9 L27 2 L21 6 Z" fill="#ff5fb0" stroke="#5a2a6a" stroke-width="1"/>
+  <circle cx="16" cy="17" r="14" fill="#dcdbe8" stroke="#5a567c" stroke-width="2"/>
+  <path d="M16 4 A13 13 0 0 1 16 30 A17 17 0 0 0 16 4 Z" fill="#b4b1ca"/>
+  <g fill="#a19dbd" stroke="#8683a6" stroke-width="0.8"><circle cx="16" cy="8" r="2"/><circle cx="25.5" cy="20" r="2.2"/><circle cx="6.8" cy="21" r="1.7"/><circle cx="21" cy="27" r="1.4"/></g>
+  <circle cx="11.5" cy="14.5" r="3.6" fill="#fff" stroke="#5a567c" stroke-width="1"/>
+  <circle cx="20.5" cy="14.5" r="3.6" fill="#fff" stroke="#5a567c" stroke-width="1"/>
+  <circle cx="12.2" cy="15.2" r="1.7" fill="#1d1a26"/>
+  <circle cx="19.8" cy="15.2" r="1.7" fill="#1d1a26"/>
+  <path d="M9.5 20.5 Q16 27 22.5 20.5 Z" fill="#6a2a5a" stroke="#5a567c" stroke-width="1"/>
+  <path d="M12 20.8 L13.2 23.2 L14.4 21 Z M17.6 21 L18.8 23.2 L20 20.8 Z" fill="#fff"/>
+</svg>

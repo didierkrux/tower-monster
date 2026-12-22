@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.43.1", date: "2026-12-22", emoji: "🌕", title: { fr: "Des lunes comme monnaie", en: "Moons for money" }, items: [
+    { fr: "Sur la Lune, les pièces deviennent des petites lunes. C'est le même argent : tout ce que tu gagnes compte partout", en: "On the moon, coins become little moons. It's the same money: whatever you earn counts everywhere" },
+  ] },
   { version: "0.43.0", date: "2026-12-22", emoji: "🧑‍🚀", title: { fr: "Équipé pour la Lune", en: "Geared up for the moon" }, items: [
     { fr: "Sur la Lune, tout prend un look spatial : sabres laser, combinaison d'astronaute, vêtements argentés, potions en capsule", en: "On the moon everything takes a space look: laser blades, astronaut suit, silver clothes, potions in capsules" },
     { fr: "Là-haut, tes armes, tes sorts et tes bombes frappent 3 fois plus fort", en: "Up there your weapons, spells and bombs hit 3 times harder" },

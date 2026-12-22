@@ -1,5 +1,5 @@
 import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-import { damageScale, difficulty, levelInWorld, LEVELS_PER_WORLD, MonsterKind, worldOf } from "./catalog";
+import { damageScale, difficulty, levelInWorld, LEVELS_PER_WORLD, MonsterKind, paletteOf, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
@@ -57,11 +57,11 @@ export function monsterInfo(kind: MonsterKind, floor: number, boss = false): Mon
 
 /** Colours per kind, one per world, so each world's monsters look different. */
 const COLORS: Record<MonsterKind, number[]> = {
-  slime: [0x5ad65a, 0x9b6bff, 0xff7a3a, 0x7fd8ff, 0xff4fd8],
-  goblin: [0x6fa83a, 0x6a7a4a, 0xa8452e, 0x8aa8b8, 0x4a3a6a],
-  bat: [0x5a4a6a, 0x3a2a4a, 0x5a1a1a, 0x6a8aa8, 0x2a1a3a],
-  golem: [0x8a8a7a, 0x5a5a6a, 0x3a2a2a, 0xb8d8e8, 0x2a2a3a],
-  shaman: [0x6a4a8a, 0x4a3a7a, 0x7a2a2a, 0x3a6a9a, 0x1a1a2a],
+  slime: [0x5ad65a, 0x9b6bff, 0xff7a3a, 0x7fd8ff, 0xff4fd8, 0xff6ab8],
+  goblin: [0x6fa83a, 0x6a7a4a, 0xa8452e, 0x8aa8b8, 0x4a3a6a, 0x5ad8c8],
+  bat: [0x5a4a6a, 0x3a2a4a, 0x5a1a1a, 0x6a8aa8, 0x2a1a3a, 0xff8a2a],
+  golem: [0x8a8a7a, 0x5a5a6a, 0x3a2a2a, 0xb8d8e8, 0x2a2a3a, 0xc8c6d6],
+  shaman: [0x6a4a8a, 0x4a3a7a, 0x7a2a2a, 0x3a6a9a, 0x1a1a2a, 0x8a3ad8],
 };
 
 const WHITE = keepMaterial(new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.8 }));
@@ -132,7 +132,7 @@ export class Monster {
     this.radius = this.stats.radius * this.scale;
     this.accent = accent;
 
-    this.build(COLORS[kind][(world - 1) % 5], accent);
+    this.build(COLORS[kind][paletteOf(world)], accent);
     this.body.scale.setScalar(0.01);
     this.group.add(this.body);
     this.group.traverse((o) => {

@@ -2,7 +2,7 @@ import {
   AgXToneMapping, DirectionalLight, HemisphereLight, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer,
 } from "three";
 import { Meebit } from "../meebits";
-import { MonsterKind, worldDef, worldOf } from "./catalog";
+import { MonsterKind, paletteOf, worldDef, worldOf } from "./catalog";
 import { Monster } from "./monsters";
 
 // Small portraits of Meebits (skins shop) and monsters (monster guide), drawn by a second, offscreen renderer.
@@ -41,7 +41,7 @@ function shoot(object: Object3D, h: number): string {
 const monsters = new Map<string, string>();
 /** A monster's picture, in the colours of a floor's world. */
 export function monsterThumb(kind: MonsterKind, floor: number): string {
-  const world = worldOf(floor), key = `${kind}${world > 5 ? `x${(world - 1) % 5}` : world}`;
+  const world = worldOf(floor), key = `${kind}${world > 5 ? `x${paletteOf(world)}` : world}`;
   let url = monsters.get(key);
   if (!url) {
     const m = new Monster(kind, floor, false, document.createElement("div"), worldDef(world).accent);

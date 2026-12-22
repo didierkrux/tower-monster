@@ -287,15 +287,25 @@ export const WORLDS: WorldDef[] = [
   { name: { fr: "Le Néant", en: "The Void" }, floor: 0x22202e, wall: 0x14121c, sky: 0x07060c, accent: 0xff4fd8, monsters: ["goblin", "bat", "golem", "shaman"] },
 ];
 
+/** After the tenth world: the moon, with the Tower's levels from there on. */
+export const MOON_WORLD = 11;
+export const MOON_FLOOR = (MOON_WORLD - 1) * LEVELS_PER_WORLD + 1;
+const LUNAR: WorldDef = { name: { fr: "Le Monde lunaire", en: "The Moon World" }, floor: 0xa9a7b8, wall: 0x4a4470, sky: 0x120a1e, accent: 0xff5fb0, monsters: ["slime", "goblin", "bat", "golem", "shaman"] };
+export const onMoon = (floor: number): boolean => floor >= MOON_FLOOR;
+
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVELS_PER_WORLD) + 1;
 }
 export function levelInWorld(floor: number): number {
   return ((floor - 1) % LEVELS_PER_WORLD) + 1;
 }
-/** Past the last world, the last one repeats and keeps getting harder. */
+/** Past the last world, the last one repeats and keeps getting harder, until the moon. */
 export function worldDef(world: number): WorldDef {
-  return WORLDS[Math.min(world, WORLDS.length) - 1];
+  return world >= MOON_WORLD ? LUNAR : WORLDS[Math.min(world, WORLDS.length) - 1];
+}
+/** Which of the monsters' colours a world uses (the sixth set is the moon's). */
+export function paletteOf(world: number): number {
+  return world >= MOON_WORLD ? 5 : (world - 1) % 5;
 }
 /**
  * How much tougher monsters are on a floor (their health). Each of the five worlds is a big step up;

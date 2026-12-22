@@ -151,7 +151,7 @@ export function buildVillage(actions: VillageActions): Area {
   }
 
   // The tower.
-  const tower = buildTower(group, xmas);
+  const tower = buildTower(group, xmas ? "christmas" : "");
   colliders.push({ kind: "box", minX: -TOWER_RADIUS - 0.7, maxX: TOWER_RADIUS + 0.7, minZ: -TOWER_RADIUS - 0.7, maxZ: TOWER_RADIUS + 0.7 });
   interactables.push({ x: 0, z: TOWER_RADIUS + 1.3, r: 1.1, label: "", action: actions.enterTower, auto: true });
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.tower") });
@@ -291,14 +291,7 @@ export function buildVillage(actions: VillageActions): Area {
     sky: xmas ? 0xdce8f2 : 0xbfe3ff,
     fog: xmas ? [35, 95] : [50, 130],
     update(dt, player, camera) {
-      // See through the tower whenever it stands between the camera and the player.
-      const hidden = crossesBox(camera, player, TOWER_RADIUS + 1.2);
-      const target = hidden ? 0.25 : 1;
-      for (const m of tower.materials) {
-        m.opacity += (target - m.opacity) * Math.min(1, dt * 8);
-        m.transparent = m.opacity < 0.99;
-        m.depthWrite = !m.transparent;
-      }
+      fadeTower(tower, dt, player, camera);
       for (const n of npcs) n.update(dt, player);
       lights?.update(dt);
       snow?.update(dt, player);
@@ -312,7 +305,16 @@ export function buildVillage(actions: VillageActions): Area {
   };
 }
 
-/** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
+/** See through the tower whenever it stands between the camera and the player. */
+export function fadeTower(tower: { materials: MeshStandardMaterial[] }, dt: number, player: Vector3, camera: Vector3): void {
+  const target = crossesBox(camera, player, TOWER_RADIUS + 1.2) ? 0.25 : 1;
+  for (const m of tower.materials) {
+    m.opacity += (target - m.opacity) * Math.min(1, dt * 8);
+    m.transparent = m.opacity < 0.99;
+    m.depthWrite = !m.transparent;
+  }
+}
+
 /** Does the line from a to b (seen from above) pass through the square of half-size h at the origin? */
 function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
   let t0 = 0, t1 = 1;
@@ -330,13 +332,15 @@ function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
   return true;
 }
 
-function buildTower(parent: Group, xmas = false) {
+/** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
+export function buildTower(parent: Group, look: "" | "christmas" | "moon" = "") {
+  const xmas = look === "christmas", moon = look === "moon";
   const g = new Group();
   parent.add(g);
   const rand = seeded(99);
-  const stone = new MeshStandardMaterial({ color: 0xc4c4c0, roughness: 0.9 });
-  const dark = new MeshStandardMaterial({ color: 0x8f8f8c, roughness: 0.9 });
-  const glow = new MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.4 });
+  const stone = new MeshStandardMaterial({ color: moon ? 0x7d78a0 : 0xc4c4c0, roughness: 0.9 });
+  const dark = new MeshStandardMaterial({ color: moon ? 0x4a4470 : 0x8f8f8c, roughness: 0.9 });
+  const glow = new MeshStandardMaterial({ color: moon ? 0xff8ac8 : 0xffd27a, emissive: moon ? 0xff4f9a : 0xffb347, emissiveIntensity: moon ? 1.8 : 1.4 });
   const materials = [stone, dark, glow];
   const S = TOWER_RADIUS * 2, H = 70;
   // Body, a wider plinth, ledges every few metres and thick corner pillars.
@@ -379,7 +383,7 @@ function buildTower(parent: Group, xmas = false) {
   box(g, 4.4, 4.8, 0.62, 0, 0, 2.4, S / 2 + 0.3, { material: dark }); // the wall round the door, joining it to the tower
   g.add(s);
   // Banners: red and blue cloth with a yellow pointed edge, hung on every face.
-  const bannerColors = [0xd8434a, 0x2f6ad8];
+  const bannerColors = moon ? [0xff5fb0, 0xff8a2a] : [0xd8434a, 0x2f6ad8];
   for (let side = 0; side < 4; side++) {
     for (const [u, y, ci] of [[-2.9, 12, 0], [2.9, 12, 1], [-2.9, 26, 1], [2.9, 26, 0]] as const) {
       const b = new Group();
@@ -434,7 +438,7 @@ function buildTower(parent: Group, xmas = false) {
   }
   // A ring of voxel clouds hides the top.
   // Unlit white with a little transparency, so they read as clouds and not grey blocks.
-  const cloud = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
+  const cloud = new MeshBasicMaterial({ color: moon ? 0xc46ad8 : 0xffffff, transparent: true, opacity: moon ? 0.22 : 0.88, depthWrite: false });
   for (let i = 0; i < 46; i++) {
     const a = rand() * Math.PI * 2, r = 2 + rand() * 16, y = 30 + rand() * 14;
     const puff = new Group();

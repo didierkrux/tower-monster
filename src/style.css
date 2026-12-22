@@ -469,3 +469,7 @@ body.has-spear #touch .throw { display: block; }
   #menu .menu-head { margin-bottom: 10px; }
   #menu .settings { grid-template-columns: 1fr 1fr; }
 }
+
+/* The trip through space: nothing but the view (and a way to skip it, once seen). */
+body.in-space #hud, body.in-space #touch, body.in-space .nametag, body.in-space .hpbar { display: none !important; }
+#skip-trip { position: fixed; right: calc(16px + var(--sar)); bottom: calc(16px + var(--sab)); z-index: 40; padding: 10px 16px; border: 0; border-radius: 12px; background: rgba(20, 8, 30, 0.6); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

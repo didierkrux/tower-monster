@@ -74,3 +74,11 @@ test("weapons: every rank is used, and within a family a stronger weapon ranks h
     if (i % 3) expect(order.indexOf(weaponTier(WEAPONS[i]))).toBeGreaterThan(order.indexOf(weaponTier(WEAPONS[i - 1])));
   }
 });
+
+test("the moon comes right after the tenth world", async () => {
+  const { MOON_FLOOR, onMoon, paletteOf, worldDef, worldOf } = await import("../src/game/catalog");
+  expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR)]).toEqual([10, 11]);
+  expect([onMoon(50), onMoon(51)]).toEqual([false, true]);
+  expect(worldDef(10).name.en).toBe("The Void");
+  for (const w of [11, 12, 40]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Moon World", 5]);
+});

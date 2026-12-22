@@ -27,13 +27,15 @@ export interface Training {
 
 /** A place the player can be: the village, the tower's hall, or a tower floor. */
 export interface Area {
-  readonly kind: "village" | "lobby" | "floor" | "shop" | "training";
+  readonly kind: "village" | "moon" | "lobby" | "floor" | "shop" | "training";
   /** a training room's targets */
   readonly training?: Training;
   readonly group: Group;
   readonly colliders: Collider[];
   /** the player stays within this distance of the origin */
   readonly bound: number;
+  /** 1 on Earth (the default); lower: long, slow jumps */
+  readonly gravity?: number;
   readonly interactables: Interactable[];
   readonly spawn: Vector3;
   /** yaw the player faces on arrival */

@@ -57,6 +57,8 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   code. ☰ menu > Friends & team: people playing now, requests, who is
   online and where (live), and join their team with one button (no permission needed between friends). The list is also kept on the device, in case a relay loses it.
   A friend this device hears nothing from is still reached through the relays, encrypted (`mailbox.ts`).
+- **The moon**: once the tenth world is beaten, the hall's portal (or the green one of the last level) flies you through a
+  pink and orange vortex to the moon (`space.ts`, `moon.ts`): low gravity, and a lunar Tower with the levels from world 11 on.
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
 - **Teams**: E next to a friend, or the button on their card, joins them. Or everyone types the same **team name** in ☰ > Friends & team (any number of players), or opens the team's link. Each account stays in its team

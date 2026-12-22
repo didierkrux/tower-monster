@@ -7,7 +7,7 @@ const MUSIC_KEY = "tower-monster-music";
 
 export type Sfx =
   | "swing" | "hit" | "bow" | "cast" | "jump" | "jump2" | "land" | "step" | "hurt" | "coin"
-  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click";
+  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click" | "vortex";
 
 /**
  * Background music: WarpSound's album "Meebits Turn On", the same tracks as meebit-world. The files
@@ -140,6 +140,13 @@ class Audio {
       case "levelup": [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(t + i * 0.11, "square", f, f, i === 5 ? 0.4 : 0.11, 0.15 * v)); break;
       case "death": [392, 330, 262, 196].forEach((f, i) => this.tone(t + i * 0.18, "triangle", f, f * 0.97, 0.2, 0.25 * v)); break;
       case "chat": this.tone(t, "sine", 880, 880, 0.06, 0.15 * v); this.tone(t + 0.07, "sine", 1175, 1175, 0.1, 0.15 * v); break;
+      // Seven seconds of rising wind and shimmer, for the trip through space.
+      case "vortex":
+        for (let i = 0; i < 9; i++) this.burst(t + i * 0.75, 1.5, 300 + i * 170, 0.22 * v);
+        this.tone(t, "sine", 70, 260, 6.5, 0.22 * v);
+        this.tone(t + 0.3, "triangle", 140, 700, 5.6, 0.07 * v);
+        [523, 659, 784, 988, 1175, 1319, 1568, 1976].forEach((f, i) => this.tone(t + 5 + i * 0.28, "sine", f, f, 0.7, 0.07 * v));
+        break;
       case "click": this.tone(t, "square", 700, 700, 0.03, 0.08 * v); break;
     }
   }

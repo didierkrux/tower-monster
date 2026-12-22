@@ -89,7 +89,7 @@ function inside(wallColor: number): number {
 }
 
 /** A glowing ring standing on a step. `size` scales it (1 = just taller than a Meebit). */
-function portal(color: number, size = 1): Group {
+export function portal(color: number, size = 1): Group {
   const g = new Group();
   const r = 1.15 * size, y = r + 0.25;
   const ring = new Mesh(new TorusGeometry(r, 0.16 * Math.sqrt(size), 8, 40), new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2 }));
@@ -127,6 +127,7 @@ export interface LobbyActions {
   climb(): void;
   leave(): void;
   nextFloorLabel(): string;
+  leaveLabel(): string;
 }
 
 /** The tower's ground floor: a welcome desk, the way up and the way out. */
@@ -237,7 +238,7 @@ export function buildLobby(actions: LobbyActions): Area {
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.talk") });
   Object.defineProperty(interactables[1], "label", { get: () => t("prompt.leaderboard") });
   Object.defineProperty(interactables[2], "label", { get: actions.nextFloorLabel });
-  Object.defineProperty(interactables[3], "label", { get: () => t("prompt.leaveLobby") });
+  Object.defineProperty(interactables[3], "label", { get: actions.leaveLabel });
 
   let time = 0;
   return {

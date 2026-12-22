@@ -97,6 +97,8 @@ export class Player {
   mana = 100;
   maxMana = 100;
   falling = false;
+  /** 1 on Earth; lower on the moon */
+  gravity = 1;
   /** can't move or act (menus, transitions, dead) */
   frozen = false;
   dead = false;
@@ -383,7 +385,7 @@ export class Player {
     m.tint(0xff2020, this.hurtFor > 0 ? 0.8 : 0);
 
     if (this.falling) {
-      this.vy = Math.max(this.vy - GRAVITY * dt, -30);
+      this.vy = Math.max(this.vy - GRAVITY * this.gravity * dt, -30 * Math.sqrt(this.gravity));
       this.position.y += this.vy * dt;
       this.yaw += dt * 1.5;
       if (this.position.y <= 0) {
@@ -427,7 +429,7 @@ export class Player {
       else this.play(walk ? "walk1" : "run1");
 
       if (this.airborne) {
-        this.jumpVy -= GRAVITY * dt;
+        this.jumpVy -= GRAVITY * this.gravity * dt;
         this.position.y += this.jumpVy * dt;
         if (this.position.y <= 0) {
           this.position.y = 0;

@@ -906,6 +906,36 @@ export class Game {
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
     this.ui.toast(t("landed.title"), t("landed.sub"), 3.5);
+    // Accounts from before ages existed. (Left empty when making the account: asked next time.)
+    if (!this.save.guard && Date.now() - (currentAccount()?.created ?? 0) > 60_000) setTimeout(() => void this.askAge(), 1500);
+  }
+
+  /** Ask an account's age, once per visit until it is given. */
+  private async askAge(): Promise<void> {
+    if (this.save.guard) return; // given meanwhile, here or on another device
+    if (this.mode !== "play" || this.ui.isPanelOpen || this.area?.kind === "floor") {
+      setTimeout(() => void this.askAge(), 3000); // busy: a bit later
+      return;
+    }
+    this.mode = "busy";
+    let error = "";
+    for (;;) {
+      const c = await this.ui.dialog(t("pt.ask"), [t("pt.askText", { b: BREAK_MIN }), t("pt.askWhere")], [t("pt.save"), t("pt.later")], undefined,
+        `<form class="pt-form" onsubmit="return false"><label>${t("pt.askLabel")}<input data-enter="0" type="number" min="1" max="120" inputmode="numeric" autocomplete="off"></label></form>
+        ${error ? `<p class="error">${error}</p>` : ""}`);
+      if (c !== 0) break;
+      const age = parseAge(this.ui.dialogValue);
+      if (typeof age === "number") {
+        this.save.guard = { age, at: Date.now() };
+        writeSave(this.save);
+        this.ui.toast(t("pt.saved"), "", 2.5);
+        break;
+      }
+      error = t("pt.askBad");
+    }
+    this.mode = "play";
+    this.input.reset();
+    this.checkPlayTime(0);
   }
 
   // ---- Places --------------------------------------------------------------

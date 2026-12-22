@@ -48,7 +48,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
   no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
   the music and the sounds off.
-- **Play time**: an optional age per account (start screen, or ☰ menu > Play time). Under 18, the game
+- **Play time**: an optional age per account (start screen, or ☰ menu > Play time; accounts without one are asked when they start). Under 18, the game
   stops for a 10-minute break after 15 to 60 minutes in one go, depending on the age
   (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
 - **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is

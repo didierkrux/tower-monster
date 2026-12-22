@@ -450,3 +450,5 @@ body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius:
   #accounts .acc-row .acc { min-width: 0; flex: 1; flex-direction: column; gap: 0; padding: 6px 8px !important; }
   #accounts .acc-row .acc-del { width: auto !important; }
 }
+#toast { width: max-content; max-width: min(860px, 88vw); }
+@media (max-height: 520px) { #toast { max-width: 62vw; } }

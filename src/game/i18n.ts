@@ -150,10 +150,10 @@ const STRINGS = {
 
   "loading.meebit": { fr: "Ton Meebit arrive…", en: "Your Meebit is on its way…" },
   "loading.skin": { fr: "Le Meebit #{n} arrive…", en: "Meebit #{n} is on its way…" },
-  "landed.title": { fr: "Bienvenue au village !", en: "Welcome to the village!" },
+  "landed.title": { fr: "Bienvenue dans le village des monstres !", en: "Welcome to Monster Village!" },
   "landed.sub": { fr: "Entre dans la Tour pour combattre les monstres.", en: "Enter the Tower to fight the monsters." },
 
-  "village.name": { fr: "Le village", en: "The village" },
+  "village.name": { fr: "Le village des monstres", en: "Monster Village" },
   "village.goal": { fr: "Entre dans la Tour, ou dépense tes pièces dans les boutiques.", en: "Enter the Tower, or spend your coins in the shops." },
   "lobby.name": { fr: "La Tour · Accueil", en: "The Tower · Reception" },
   "lobby.goal": { fr: "Prochain : {floor}", en: "Next: {floor}" },

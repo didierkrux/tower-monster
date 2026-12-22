@@ -118,13 +118,13 @@ export class Ui {
 
   /** Teammates and their health, under the coins. */
   /** The team's code, and everyone's health once somebody else is there. */
-  setTeamList(list: { name: string; hp: number; me: boolean }[], code: string): void {
+  setTeamList(list: { name: string; hp: number; me: boolean; level: number }[], code: string): void {
     const el = $("#team");
     el.classList.toggle("hidden", !code);
     document.body.classList.toggle("in-team", list.length >= 2);
     const alone = list.length < 2;
     el.innerHTML = `<div class="code">👥 ${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
-      <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div></div>`).join("");
+      <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div><i>${m.level ? t("tl.short", { w: worldOf(m.level), l: levelInWorld(m.level) }) : ""}</i></div>`).join("");
   }
 
   // ---- Team chat ------------------------------------------------------------

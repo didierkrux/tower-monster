@@ -33,7 +33,7 @@ export function cleanState(m: Raw): PlayerState {
     w: WEAPON_IDS.has(m.w as string) ? (m.w as string) : WEAPONS[0].id,
     g: Array.isArray(m.g) ? m.g.filter((x): x is string => GEAR_IDS.has(x)).slice(0, 10) : [],
     hp: num(m.hp, 0, 1000, 100), mhp: num(m.mhp, 1, 1000, 100),
-    since: num(m.since, 0, 1e14), tf: Math.round(num(m.tf, 1, 9999, 1)),
+    since: num(m.since, 0, 1e14), tf: Math.round(num(m.tf, 1, 9999, 1)), bf: Math.round(num(m.bf, 0, 9999)),
   };
 }
 

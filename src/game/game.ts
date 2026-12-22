@@ -38,6 +38,7 @@ import { buildShopRoom } from "./shopRoom";
 import { currentSeason } from "./season";
 import { buildMoon, moonShopDoor } from "./moon";
 import { SpaceTrip } from "./space";
+import { nextLevel, teamLevel } from "./teamplay";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
@@ -109,8 +110,6 @@ export class Game {
   private floor = 0;
   private cleared = false;
   readonly mp: Multiplayer;
-  /** the floor this player is playing or heading for (the team follows its leader's) */
-  teamTarget = 1;
   private deadFor = 0;
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
@@ -265,7 +264,6 @@ export class Game {
       setInterval(() => void this.checkFriendRequests(), 60_000);
     }
     this.ui.setPlayerName(this.playerName);
-    this.teamTarget = this.save.floor;
     this.mp.start(this.playerName);
     if (this.save.skin !== firstSkin) void preload.then((m) => m.dispose(), () => {});
     const meebit = await this.firstMeebit(this.save.skin === firstSkin ? preload : this.loadMeebit(this.save.skin));
@@ -1246,7 +1244,6 @@ export class Game {
       this.camYaw = to === "moon" ? 0.2 : 0;
       p.dropFrom(to === "moon" ? 38 : FALL_HEIGHT);
       if (to === "moon") {
-        this.teamTarget = Math.max(MOON_FLOOR, this.save.floor);
         if (!this.save.moon) {
           this.save.moon = true;
           writeSave(this.save);
@@ -1275,7 +1272,7 @@ export class Game {
       climb: () => this.chooseFloor(),
       leave: () => this.goOut(),
       leaveLabel: () => t(this.home === "moon" ? "moon.outside" : "prompt.leaveLobby"),
-      nextFloorLabel: () => (this.unlockedFloors() > 1 && !this.followingTeam() ? t("prompt.chooseLevel") : this.nextFloorLabel(this.mp.teamFloor(this.save.floor))),
+      nextFloorLabel: () => (this.picksLevel() ? t("prompt.chooseLevel") : this.nextFloorLabel(1)),
     });
   }
 
@@ -1293,20 +1290,19 @@ export class Game {
   private makeFloor(floor: number): Area {
     this.floor = floor;
     this.home = onMoon(floor) ? "moon" : "village";
-    this.teamTarget = floor;
     this.cleared = false;
     this.fought = false;
     const world = worldDef(worldOf(floor));
     const area = buildFloor(world, () => this.floorTitle(floor), {
-      // Up from here: the next level after this one (even when replaying an old level).
+      // Up from here: the next level after this one (even when replaying an old level), the same for the whole team.
       climb: () => {
-        const next = this.followingTeam() ? this.mp.teamFloor(this.floor + 1) : this.floor + 1;
+        const next = this.nextFloor();
         if (onMoon(next) && !onMoon(this.floor)) return void this.fly("moon"); // the tenth world is beaten
         this.go(() => this.makeFloor(next), () => this.announceFloor());
       },
       leave: () => this.goOut(),
       hall: () => this.go(() => this.makeLobby()),
-      nextFloorLabel: () => (this.floor + 1 === MOON_FLOOR ? t("moon.go") : this.nextFloorLabel(this.floor + 1)),
+      nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloorLabel(this.nextFloor())),
       isCleared: () => this.cleared,
     }, floor);
     const level = levelInWorld(floor);
@@ -1493,7 +1489,10 @@ export class Game {
   /** The teammate running the floor says it's cleared. */
   teamCleared(): void {
     if (!this.fought) {
+      // Just too late for the fight: no coins, but the level counts, so the team stays together.
       this.cleared = true;
+      this.unlockAfter(this.floor);
+      writeSave(this.save);
       return;
     }
     this.floorCleared();
@@ -1557,23 +1556,33 @@ export class Game {
     }, label && label !== __APP_VERSION__ ? label : "");
   }
 
-  private followingTeam(): boolean {
-    const n = this.mp.net;
-    return !!n.team && !!n.leaderId && n.leaderId !== n.id;
+  /** Where this floor's portal leads: the same level for everyone in the team here. */
+  private nextFloor(): number {
+    return nextLevel(this.floor, this.unlockedFloors(), this.mp.teamLevels(true));
+  }
+
+  /** Is there a choice at the hall's portal? A beginner, alone or with others, goes straight to the first level. */
+  private picksLevel(): boolean {
+    return this.unlockedFloors() > 1 || this.mp.teamLevels().some((m) => m.at > 1);
+  }
+
+  /** A teammate just went up into the Tower. */
+  mateWentUp(name: string, floor: number): void {
+    if (this.area?.kind === "floor" || !this.isPlaying()) return;
+    this.ui.toast(t("tl.wentUp", { name, floor: this.floorTitle(floor) }), t("tl.wentUp.sub"), 5);
   }
 
   /** How many levels this player can pick: every one up to the next to beat. */
-  private unlockedFloors(): number {
+  unlockedFloors(): number {
     return Math.max(this.save.floor, this.save.bestFloor);
   }
 
-  /** The big portal in the hall: straight up for a beginner or a teammate, otherwise pick a level. */
+  /** The big portal in the hall: straight up for a beginner, otherwise pick a level (the team's comes first). */
   private chooseFloor(): void {
     if (this.mode !== "play") return;
     const n = this.unlockedFloors();
-    if (this.followingTeam() || n <= 1) {
-      const floor = this.followingTeam() ? this.mp.teamFloor(this.save.floor) : 1;
-      this.go(() => this.makeFloor(floor), () => this.announceFloor());
+    if (!this.picksLevel()) {
+      this.go(() => this.makeFloor(1), () => this.announceFloor());
       return;
     }
     this.mode = "busy";
@@ -1589,14 +1598,21 @@ export class Game {
         this.ui.closePanel();
       } }],
     }] : [];
-    this.ui.panel(t("levels.title"), t("levels.sub"), () => toMoon.concat(Array.from({ length: count }, (_, i): Card => {
+    const team = this.teamCards((f) => {
+      if (onMoon(f) && this.home !== "moon" && onMoon(n)) fly = true;
+      else pick = f;
+      this.ui.closePanel();
+    });
+    // One suggestion at a time: in a team, it's the team's level.
+    const alone = !team.length;
+    this.ui.panel(t("levels.title"), t("levels.sub"), () => team.concat(toMoon, Array.from({ length: count }, (_, i): Card => {
       const f = top - i;
       const w = worldDef(worldOf(f));
       return {
         title: this.floorTitle(f), desc: `${tr(w.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(w.accent),
         stats: this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
         badge: f === this.save.floor ? t("levels.next") : levelInWorld(f) === LEVELS_PER_WORLD ? t("levels.boss") : undefined,
-        actions: [{ label: t("levels.go"), primary: f === this.save.floor, onClick: () => {
+        actions: [{ label: t("levels.go"), primary: alone && f === this.save.floor, onClick: () => {
           pick = f;
           this.ui.closePanel();
         } }],
@@ -1610,17 +1626,45 @@ export class Game {
     }, () => this.save.coins);
   }
 
+  /** In a team: its level (the least advanced player's), then any other level where teammates are right now. */
+  private teamCards(go: (floor: number) => void): Card[] {
+    const mates = this.mp.teamLevels(), own = this.unlockedFloors();
+    if (!mates.length) return [];
+    const low = teamLevel(own, mates), at = (f: number) => mates.filter((m) => m.at === f).map((m) => m.name).join(", ");
+    const color = (f: number) => hex(worldDef(worldOf(f)).accent);
+    const cards: Card[] = [{
+      title: `👥 ${t("tl.title")}`, badge: this.floorTitle(low.floor), icon: color(low.floor),
+      desc: at(low.floor) ? t("tl.there", { name: at(low.floor) }) : low.name ? t("tl.low", { name: low.name }) : t("tl.mine"),
+      stats: [{ name: t("tl.you"), best: own }, ...mates.filter((m) => m.best)].map((m) => `${m.name} ${t("tl.short", { w: worldOf(m.best), l: levelInWorld(m.best) })}`),
+      actions: [{ label: t("tl.go"), primary: true, onClick: () => go(low.floor) }],
+    }];
+    for (const f of new Set(mates.map((m) => m.at))) {
+      if (!f || f === low.floor) continue;
+      cards.push({
+        title: `⚔ ${t("tl.join", { name: at(f) })}`, icon: color(f), badge: this.floorTitle(f),
+        desc: f > own ? t("tl.tooHigh") : t("tl.now"), actions: [{ label: t("tl.joinGo"), onClick: () => {
+          go(f);
+        } }],
+      });
+    }
+    return cards;
+  }
+
+  /** Open the next level, if `floor` was the one this player was up to. */
+  private unlockAfter(floor: number): boolean {
+    const was = this.unlockedFloors(), now = nextUnlocked(was, floor);
+    if (now === was) return false;
+    this.save.floor = this.save.bestFloor = now;
+    void this.publishScore();
+    return true;
+  }
+
   private floorCleared(): void {
     this.cleared = true;
     const floor = this.floor;
     const bonus = Math.round(10 * difficulty(floor));
     this.save.coins += bonus;
-    const was = this.unlockedFloors(), now = nextUnlocked(was, floor);
-    const isNew = now > was;
-    if (isNew) {
-      this.save.floor = this.save.bestFloor = now;
-      void this.publishScore();
-    }
+    const was = this.unlockedFloors(), isNew = this.unlockAfter(floor);
     writeSave(this.save);
     this.healPlayer(this.maxHp - this.player.hp); // level won: all your health back
     audio.play("levelup");

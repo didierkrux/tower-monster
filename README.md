@@ -66,8 +66,9 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   on that device, even after closing the game, until it leaves.
   💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
   the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
-  The first player in the team picks the level. Clearing a level beyond your own gives coins, but your own
-  adventure goes on where it was.
+  Nobody leads (`teamplay.ts`): the hall's portal offers the level of the least advanced player online, so it counts for
+  everyone, and a level's portal takes the whole team to the same next one. Everybody's level is shown under the coins
+  (W2-3: world 2, level 3). Joining a friend beyond your own level gives coins, but doesn't unlock yours.
   Games prove to each other that they know the team's name or code (it is never sent), so
   only teammates can affect your fight, and only teammates and friends can write to you or invite you.
 - **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest

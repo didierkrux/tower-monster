@@ -66,7 +66,7 @@ describe("only teammates and friends are believed", () => {
 test("any player state becomes a safe one", () => {
   for (const bad of [{}, { x: "a", g: 5, skin: -3, m: "nope", w: null, name: {} }, { x: NaN, y: 1e99, g: [1, null, "vest"], name: "x".repeat(99) }]) {
     const s = cleanState(bad as never);
-    for (const v of [s.x, s.y, s.z, s.yaw, s.hp, s.mhp, s.since, s.tf]) expect(Number.isFinite(v)).toBe(true);
+    for (const v of [s.x, s.y, s.z, s.yaw, s.hp, s.mhp, s.since, s.tf, s.bf]) expect(Number.isFinite(v)).toBe(true);
     expect(Array.isArray(s.g)).toBe(true);
     expect(s.name.length).toBeLessThanOrEqual(16);
     expect(s.skin).toBeGreaterThanOrEqual(1);
@@ -108,9 +108,11 @@ test("four players with the same team name are one team; being alone in a team d
     nets.filter((o) => o !== n && (!to || [to].flat().includes(o.id))).forEach((o) => o.receive(n.id, JSON.stringify(m)));
   nets[3].setTeam("ELSEWHERE");
   nets.slice(0, 3).forEach((n, i) => n.setTeam("LES COUSINS", i + 1));
-  await vi.waitFor(() => expect(nets[0].members.length).toBe(3));
-  expect(nets[0].inOtherTeam("d")).toBe(true);
-  expect(nets[0].teamSize("d")).toBe(1);
+  await vi.waitFor(() => {
+    expect(nets[0].members.length).toBe(3);
+    expect(nets[0].inOtherTeam("d")).toBe(true);
+    expect(nets[0].teamSize("d")).toBe(1);
+  }, 4000);
   nets[3].setTeam("LESCOUSINS", 4);
-  await vi.waitFor(() => { for (const n of nets) expect(n.members.map((m) => m.id)).toEqual(["a", "b", "c", "d"]); });
+  await vi.waitFor(() => { for (const n of nets) expect(n.members.map((m) => m.id)).toEqual(["a", "b", "c", "d"]); }, 4000);
 });

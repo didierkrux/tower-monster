@@ -340,8 +340,4 @@ export class Net {
       for (const [id, p] of this.peers) await this.checkMate(id, p);
     })();
   }
-
-  get leaderId(): string | null {
-    return this.members[0]?.id ?? null;
-  }
 }

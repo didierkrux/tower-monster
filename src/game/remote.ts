@@ -32,7 +32,9 @@ export interface PlayerState {
   mhp: number;
   /** when they arrived in `area` (who arrived first runs a floor's monsters) */
   since: number;
-  /** the leader's next floor: where the team goes */
+  /** the next level they have to beat (0: an older version of the game) */
+  bf: number;
+  /** the team's level, for older versions, which follow the first player's */
   tf: number;
 }
 

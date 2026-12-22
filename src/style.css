@@ -202,8 +202,9 @@ body.touch #toast .t { font-size: 30px; }
 
 /* Team list and update banner */
 #team { display: grid; gap: 3px; margin-top: 4px; }
-#team .mate { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+#team .mate { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
 #team .mate span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#team .mate i { font-style: normal; font-size: 10px; opacity: 0.9; }
 #team .mate.me span { color: #ffe066; }
 #team .bar { height: 8px; border-width: 1px; }
 #team .bar > div { background: linear-gradient(#7dff8a, #2ca83a); }

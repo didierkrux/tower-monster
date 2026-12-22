@@ -1,3 +1,4 @@
+import { MateLevel, teamLevel } from "./teamplay";
 import { Vector3 } from "three";
 import type { Game } from "./game";
 import { t } from "./i18n";
@@ -271,11 +272,13 @@ export class Multiplayer {
     return best.id;
   }
 
-  /** The level the team plays: the leader's. */
-  teamFloor(own: number): number {
-    const n = this.net;
-    if (!n.team || !n.leaderId || n.leaderId === n.id) return own;
-    return this.remotes.get(n.leaderId)?.state?.tf ?? own;
+  /** How far each teammate online is, and the level they are in. `here`: only those on this floor. */
+  teamLevels(here = false): MateLevel[] {
+    if (!this.net.team) return [];
+    const area = this.areaKey();
+    return [...this.remotes.values()]
+      .filter((r) => r.state && this.net.isMate(r.id) && performance.now() - r.lastSeen < 15_000 && (!here || r.state.area === area))
+      .map((r) => ({ name: r.state!.name, best: r.state!.bf, at: Number(/^floor:(\d+)$/.exec(r.state!.area)?.[1] ?? 0) }));
   }
 
   /** Monsters' targets: me, and teammates on this floor who are still standing. */
@@ -285,12 +288,12 @@ export class Multiplayer {
     return list;
   }
 
-  teamList(): { name: string; hp: number; me: boolean }[] {
+  teamList(): { name: string; hp: number; me: boolean; level: number }[] {
     return this.net.members.map((m) => {
       const me = m.id === this.net.id;
       const s = this.remotes.get(m.id)?.state;
       const hp = me ? (this.game.player ? this.game.player.hp / this.game.maxHp : 1) : s ? s.hp / s.mhp : 1;
-      return { name: m.name, hp, me };
+      return { name: m.name, hp, me, level: me ? this.game.unlockedFloors() : s?.bf ?? 0 };
     });
   }
 
@@ -322,7 +325,7 @@ export class Multiplayer {
         area: this.areaKey(), x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2),
         yaw: +p.yaw.toFixed(2), m: p.motion, atk: p.attackCount, st: p.style, cast: p.castCount, cr: p.ducking, ro: p.rollCount,
         name: g.playerName, skin: g.save.skin, w: p.weaponId, g: p.gear, hp: Math.round(p.hp), mhp: g.maxHp,
-        since: this.since, tf: g.teamTarget,
+        since: this.since, bf: g.unlockedFloors(), tf: teamLevel(g.unlockedFloors(), this.teamLevels()).floor,
       };
       if (g.isPlaying()) this.relay.tick({ t: "state", ...s }, this.net.id);
       // Ten times a second to the players in this place, once a second to the rest.
@@ -337,6 +340,7 @@ export class Multiplayer {
     const auth = this.isAuthority();
     if (auth && !this.wasAuthority) {
       for (const m of g.monsters) if (m.mirror) m.takeOver(); // the one running the floor left: carry on
+      if (!g.isCleared() && g.monsters.length && g.monsters.every((m) => !m.alive)) g.teamCleared(); // they left before saying it was won
     } else if (!auth) {
       // Someone got here first: their monsters are the real ones.
       for (const m of g.monsters) if (!m.mirror) m.dispose();
@@ -364,7 +368,10 @@ export class Multiplayer {
     const id = String(m.from);
     const r = this.remote(id);
     r.relayed = this.net.isRelayed(id);
-    r.apply(cleanState(m));
+    const s = cleanState(m), was = r.state?.area;
+    r.apply(s);
+    // A teammate goes up while I'm not in the levels: say so, once.
+    if (was && !was.startsWith("floor") && s.area.startsWith("floor") && this.net.isMate(id)) this.game.mateWentUp(s.name, Number(s.area.slice(6)));
   }
 
   private onMonsters(m: NetMsg): void {

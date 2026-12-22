@@ -239,11 +239,19 @@ export class Ui {
   }
 
   /** A newer version of the game is online. */
-  updateBanner(refresh: () => void, version = ""): void {
+  updateBanner(refresh: () => void, title = ""): void {
+    this.banner(title ? t("news.new", { title }) : t("update.text"), t("update.button"), refresh);
+  }
+
+  /** A line at the top of the screen with one button, and ✕ to hide it. */
+  banner(text: string, button: string, action: () => void): void {
     const el = $("#update");
-    el.innerHTML = `<span>${esc(version ? t("update.textVersion", { v: version }) : t("update.text"))}</span><button class="primary">${esc(t("update.button"))}</button><button class="later">✕</button>`;
+    el.innerHTML = `<span>${esc(text)}</span><button class="primary">${esc(button)}</button><button class="later">✕</button>`;
     el.classList.remove("hidden");
-    el.querySelector<HTMLButtonElement>(".primary")!.onclick = refresh;
+    el.querySelector<HTMLButtonElement>(".primary")!.onclick = () => {
+      el.classList.add("hidden");
+      action();
+    };
     el.querySelector<HTMLButtonElement>(".later")!.onclick = () => el.classList.add("hidden");
   }
 

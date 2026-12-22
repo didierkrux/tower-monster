@@ -5,80 +5,72 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 
 ![Tower Monster](public/og.jpg)
 
+**[Play it](https://tower.meebits.studio)**, free, on a computer, phone or tablet. **[What's new](CHANGELOG.md)**
+
+Kids imagined the game over the Christmas holidays, describing it out loud in French; Claude Code built it.
+
 ## The game
 
-- **Account**: on the start screen, pick your nickname or make a new one. Each account has its own
-  game, kept on the device and online (encrypted). The 👤 button gives the **account link** (and a QR
-  code): opened on a phone or another computer, it picks up the same game. Copies are merged: nothing bought or unlocked on any device is lost. The 👤
-  button also changes your nickname and switches accounts.
-- **The village**: your Meebit falls from the sky through the clouds, next to a big square tower whose top
-  no one has ever seen. Around it are homes, villagers, and six shops you walk into. Inside, the
-  shopkeeper explains what they sell and the goods are on display: walk up and press E.
-  - Every weapon upgrades up to **level 3** and every spell up to **level 5** (+30% a level).
-  - **Armory** (16 weapons, in aisles on gold stands, ranked from Common to Divine): wooden and iron swords, crystal blade; bow, spear,
-    war axe and Titan's hammer, each plain, iron/steel and crystal (which glows).
-  - **Spells** (15, four of them mixes of two others): fireball, frost, heal, lightning, storm, blink, triple fire, magic shield, tornado,
-    life drain, meteor shower.
-  - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
-  - **Gear**: vest, helmet and shield (really worn; they cut damage), in plain or crystal, bombs, nuclear bombs, running boots, lucky clover.
-  - **Clothes**: cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They replace the Meebit's own
-    layers and bend with its body, whichever Meebit it is (`clothes.ts`); armour under them still protects.
-  - **Skins**: other Meebits to wear (you start as Meebit #2000): humans, pigs, elephants, robots, skeletons,
-    visitors and dissected. Each type has a rank, from Common to Divine; the rarer, the more it costs; type any number to see its type and price.
-    The list of types comes from the traits on meebits.app, compiled by
-    [find-the-meebits](https://github.com/shoheitanahara/find-the-meebits).
-  - **Training rooms**, in three homes, with a **spear hall** (dummies to stab, targets to throw at) (sign over the door): **archery** (targets at several distances, two
-    of them moving; the centre scores most) and the **sword hall** (straw dummies). A bow or sword is lent
-    if needed. The glowing circle starts a 30-second challenge, and your record is kept.
-- **The Tower**: closed, you can't see outside. In the hall, the receptionist explains the rules and the
-  big violet portal takes you to any level you have reached. Each floor is full of monsters; once they
-  are all beaten, a green portal leads to the next level. The blue portal takes you back to the hall (E
-  key). Every 5 levels there is a Guardian, and behind it a new world (Plains, Caves, Volcano, Glacier,
-  Void) with stronger monsters. If you fall, you retry the level or go back to the hall, losing nothing.
-- **My Meebits** (☰ menu, or the Skins shop): connect an Ethereum wallet and wear the Meebits it holds,
-  plus those delegated to it on delegate.xyz (v2 and v1; whole vault, Meebits contract or single token).
-  Wallets connect through Reown AppKit (WalletConnect): browser extensions, wallet apps on phones, or a QR
-  code. The project ID is public and set in `src/game/wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new
-  domains must be allowed in the Reown dashboard.
-  Read only: the game asks for the address, never for a signature or a transaction. The list is kept with
-  the account, so it works on every device, and is checked again each time the game starts
-  (`src/game/wallet.ts`).
-- **Dances**: after each level you clear, your Meebit dances one of 12 dances (boogie, Gangnam style,
-  macarena, shuffle, thriller, salsa, cancan...). Each level cleared unlocks a new one (and the Meebit
-  dances it); dance any unlocked one with G (the next one) or Shift + 1 to 9, or from the bag.
-  Moving or attacking stops the dance.
-- **Seasons**: the village and the hall dress up by the date (Christmas from 1 December to 6 January, in
-  `src/game/season.ts`). Add `?season=christmas` or `?season=none` to the address to try one.
-- **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
-  no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
-  the music and the sounds off.
-- **Play time**: an optional age per account (start screen, or ☰ menu > Settings > Play time; accounts without one are asked when they start). Under 18, the game
-  stops for a 10-minute break after 15 to 60 minutes in one go, depending on the age
-  (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
-- **Friends**: walk up to someone and press E to ask them; they can accept at once. Every account also has a friend
-  code. ☰ menu > Friends & team: people playing now, requests, who is
-  online and where (live), and join their team with one button (no permission needed between friends). The list is also kept on the device, in case a relay loses it.
-  A friend this device hears nothing from is still reached through the relays, encrypted (`mailbox.ts`).
-- **The moon**: once the tenth world is beaten, the hall's portal (or the green one of the last level) flies you through a
-  pink and orange vortex to the moon (`space.ts`, `moon.ts`): low gravity, a base with
-  the same six shops, and a lunar Tower with the levels from world 11 on.
-- **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
-  name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
-- **Teams**: E next to a friend, or the button on their card, joins them. Or everyone types the same **team name** in ☰ > Friends & team (any number of players), or opens the team's link. Each account stays in its team
-  on that device, even after closing the game, until it leaves.
-  💬 or Enter: **chat** with your team and your friends online (☰ > Friends > 💬 Message too). In the village, the hall and the shops everyone sees everyone; on
-  the floors, only your team: you fight the same monsters, and every monster beaten gives coins to all.
-  Nobody leads (`teamplay.ts`): the hall's portal offers the level of the least advanced player online, so it counts for
-  everyone, and a level's portal takes the whole team to the same next one. Everybody's level is shown under the coins
-  (W2-3: world 2, level 3). Joining a friend beyond your own level gives coins, but doesn't unlock yours.
-  Games prove to each other that they know the team's name or code (it is never sent), so
-  only teammates can affect your fight, and only teammates and friends can write to you or invite you.
-- **Leaderboard** (🏆 button, or the big board in the tower hall): the strongest players and the highest
-  level each has reached, shared by all players.
-- **Versions**: the version number shows on the start screen (from `package.json`; raise it with every
-  update). When a new version is online, a banner offers to refresh.
+Your Meebit lands in Monster Village, gears up in its shops, then climbs a square tower whose top no one has
+ever seen, one floor of monsters at a time.
 
-**Controls** (physical keys, the same on AZERTY and QWERTY):
+### Places
+
+- **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
+  the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
+- **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
+  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian holds the way to a new
+  world (Plains, Caves, Volcano, Glacier, Void). If you fall, you lose nothing.
+- **The Moon**: after the tenth world, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, a base
+  with the same shops, and a lunar Tower with the levels from world 11 on.
+- **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
+  challenge that pays a few coins and keeps your record.
+
+### Shops
+
+Goods are on display: walk up to read about one, press E to buy it, or talk to the shopkeeper for the whole list.
+
+| Shop | What it sells |
+|---|---|
+| Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Three levels each |
+| Spells | 15 spells, four of them mixes of two others. Five levels each |
+| Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
+| Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |
+| Clothes | cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They fit any Meebit (`clothes.ts`); armour under them still protects |
+| Skins | other Meebits, of every type, from humans to dissected; the rarer, the dearer. Any number can be typed |
+
+Skins and weapons have a rank, from Common to Divine. Meebit types come from the traits on meebits.app, compiled by
+[find-the-meebits](https://github.com/shoheitanahara/find-the-meebits).
+
+### Playing together
+
+- **Everyone sees everyone** in the village, on the moon, in the hall and in the shops. On the floors, only your team: you
+  fight the same monsters, and each one beaten pays everybody.
+- **Teams**: type the same **team name** in ☰ > Friends & team, open a team link, or press the button on a friend's card. Any
+  number of players. Each account stays in its team on that device until it leaves.
+- **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for
+  everyone, and the whole team goes up together. Helping a friend beyond your own level pays coins but doesn't unlock yours.
+- **Friends**: walk up to someone and press E, or use a friend code. The list shows who is online and where, live.
+- **Chat** (💬 or Enter): with your team and your friends online. The last 100 messages stay on the device.
+- **Leaderboard** (☰ menu, or the board in the hall): the highest level each player has reached.
+- **Safety**: only teammates can affect your fight, and only teammates and friends can write to you or invite you. Games prove
+  to each other that they know the team's name or code; it is never sent.
+
+### Your account
+
+- **Accounts**: pick a nickname; several can share a device. The game is kept on the device and online, encrypted. The
+  **account link** (☰ > your name) opens the same game anywhere, and copies are merged so nothing bought is lost.
+- **My Meebits**: connect an Ethereum wallet (Reown AppKit: extensions, phone wallets or a QR code) to wear the Meebits it
+  holds, and those delegated to it on delegate.xyz (v2 and v1). Read only: never a signature or a transaction. The public
+  project ID is in `wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new domains must be allowed in the Reown dashboard.
+- **Dances**: 12, one unlocked with each new level cleared.
+- **Play time**: an optional age per account. Under 18, the game stops for a 10-minute break after 15 to 60 minutes in one go
+  (`playtime.ts`). A 4-digit parent code protects the setting; the age stays in the encrypted save.
+- **Sound**: effects made in code, and WarpSound's *Meebits Turn On*, streamed from IPFS. Both can be turned off.
+
+### Controls
+
+Physical keys, the same on AZERTY and QWERTY:
 
 | | |
 |---|---|
@@ -95,10 +87,10 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
 | V | view: Behind (default), Classic, First person (your hand and weapon in front of you), Top, Far |
-| M or ☰ | menu: account, friends, team, leaderboard, monsters, My Meebits, controls, log out, and settings (view, music, sounds, language, full screen, play time) |
+| M or ☰ | menu: account, friends, team, leaderboard, monsters, My Meebits, controls, what's new, log out, and settings (view, music, sounds, language, full screen, play time) |
 
 **Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons
-on the right; all at the same time. ⛶ button for full screen (on iPhone: add the game to the home screen).
+on the right; all at the same time. Full screen is in ☰ > Settings (on iPhone: add the game to the home screen).
 
 **Moving address**: the game used to live at tower-monster.vercel.app. That address now sends players
 to tower.meebits.studio and takes the accounts and settings saved in the browser along (in the part of
@@ -128,6 +120,15 @@ nothing to set up. There is **no server to run**:
   (`src/game/cloud.ts`). The account link holds the only key that can read and change it.
 - **Leaderboard and friends**: also on the relays, signed with each account's key.
 - **Share image**: `public/og.jpg`, with the Vercel address (or `SITE_URL` for another one).
+
+### Publishing a new version
+
+1. Raise `version` in `package.json`. Once it is online, open games offer to refresh.
+2. If players will notice the change, add it to `src/game/changelog.ts` (French and English) and run `npm test -- -u` to
+   rewrite `CHANGELOG.md`. The game lists it in ☰ > What's new and announces it after the update.
+3. Push to `main`.
+
+### Good to know
 
 `npm run dev` uses a separate world and leaderboard: local tests never mix with real players. On iPhone,
 the app added to the home screen has its own storage: "I already have an account" on the start screen
@@ -175,9 +176,10 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 ```
 src/meebits/      the Meebits integration (engine-level, no game logic)
 src/game/game.ts  the game: places, combat, levels, shops, saving
-src/game/         catalog (balance), shopRoom (shop interiors), gear, touch (phone controls), merge (fewer draw calls),
-                  multiplayer + net + remote (playing together, peer to peer), save + cloud (accounts), fullscreen, i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
+src/game/         catalog (balance), changelog (what's new), thumbs (item pictures), shopRoom (shop interiors), gear, clothes, touch (phone controls), merge (fewer draw calls),
+                  multiplayer + net + relay + remote + teamplay (playing together), save + cloud (accounts), fullscreen, i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
 src/main.ts       boot
+tests/            automatic tests, run before every build
 public/motions    Bailey's motions from meebits-kit
 ```
 

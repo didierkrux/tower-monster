@@ -1,0 +1,194 @@
+# What's new in Tower Monster
+
+Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
+
+## 0.39.0 · 📰 What's new
+
+_2026-12-22_
+
+- Everything that changed since the start, in ☰ > What's new
+- After an update, the game tells you what's new
+
+## 0.38.0 · 🖼️ A picture for every item
+
+_2026-12-22_
+
+- In the bag, the shops and the action bar
+
+## 0.37.0 · 👕 Clothes shop
+
+_2026-12-22_
+
+- Cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans and high-tops
+- They fit every Meebit, and armour still protects underneath
+
+## 0.36.0 · 👥 Team levels
+
+_2026-12-22_
+
+- The team plays the least advanced player's level, and everyone goes up together
+- Everyone's level shows next to their name
+- Helmet, shield and boots no longer flicker
+
+## 0.35.0 · 🌙 The Moon World
+
+_2026-12-22_
+
+- After world 10: a vortex, the Moon, giant jumps and a new Tower
+- A moon base with all the shops
+
+## 0.33.0 · 🤝 Easier friends and teams
+
+_2026-12-22_
+
+- Type a team name, and play with 4 or more
+- Walk up to someone and press E to add them as a friend
+- Everyone sees everyone in the village, even on a difficult connection
+
+## 0.31.0 · ☰ A clearer menu
+
+_2026-12-22_
+
+- Six big buttons, and settings on their own page
+- Join a friend with a single button
+
+## 0.30.0 · 🤸 The roll
+
+_2026-12-22_
+
+- Crouch twice quickly to roll and dodge shots
+- Your team and friends are remembered
+
+## 0.29.0 · 🎄 Christmas in the village
+
+_2026-12-22_
+
+- Snow, Santas, a sleigh and a big tree until January 6
+- Sword of the Void, crystal gear and nuclear bomb
+- Four new mixed spells
+- Full health after every level, and training earns coins
+
+## 0.27.0 · 🏘️ Monster Village
+
+_2026-12-22_
+
+- A bigger map, with 17 more houses
+- The spear hall, and spears you can throw
+- More stylish girl and boy Meebits
+
+## 0.26.0 · ⏳ Play time
+
+_2026-12-22_
+
+- An age per account, breaks and a parent code
+- A log out button
+
+## 0.24.0 · 💎 Rarity ranks
+
+_2026-12-22_
+
+- From Common to Divine, for skins and weapons
+- No more leaving a level by mistake: press E
+
+## 0.23.0 · 🐘 Every type of Meebit
+
+_2026-12-22_
+
+- Pigs, elephants, robots, skeletons, visitors and dissected
+
+## 0.22.0 · 👾 The monster guide
+
+_2026-12-22_
+
+- Monster health, and every weapon's details
+
+## 0.21.0 · 🛠️ The big review
+
+_2026-12-21_
+
+- 21 fixes: safety, freezes, balance and phones
+
+## 0.20.0 · 👀 Real first-person view
+
+_2026-12-21_
+
+- You see your hand and weapon
+- Doors and walls no longer flicker
+
+## 0.18.0 · 👛 Your own Meebits
+
+_2026-12-21_
+
+- Connect your wallet to wear them, delegated ones too
+- Purchases no longer get lost between devices
+
+## 0.16.0 · 💃 Dances
+
+_2026-12-21_
+
+- 12 dances, a new one for each level cleared
+- Dance any time with G or Shift+1 to 9
+- The chat keeps its messages
+
+## 0.15.0 · 🏠 New address
+
+_2026-12-21_
+
+- The game lives at tower.meebits.studio, with your accounts
+- Change your name and chat with friends
+
+## 0.14.0 · 🎵 Sound, music and training
+
+_2026-12-21_
+
+- Meebits Turn On music and sound effects everywhere
+- Archery and sword training rooms
+
+## 0.13.0 · 🦘 Friends and double jump
+
+_2026-12-21_
+
+- Friend requests, double jump and team code
+
+## 0.12.0 · 🪄 More spells
+
+_2026-12-21_
+
+- Six new spells, and a tidier screen
+- Weapons up to level 3, spells up to level 5
+
+## 0.10.0 · 🏆 The leaderboard
+
+_2026-12-21_
+
+- The strongest players and their level
+- A big armory with golden stands
+
+## 0.9.0 · 🔨 Iron, steel and crystal
+
+_2026-12-21_
+
+- Axes, bows, spears and Titan's hammers
+
+## 0.8.0 · 🌍 Online play
+
+_2026-12-21_
+
+- Multiplayer works everywhere, with nothing to set up
+- A bag to switch weapons
+- The same account on all your devices
+
+## 0.6.0 · ⚔️ Teams
+
+_2026-12-21_
+
+- Join a team with a link and fight together
+- Pick your level from the hall
+
+## 0.1.0 · 🏰 The game is born
+
+_2026-12-21_
+
+- A village, a Tower, monsters and Meebits, in French and English
+- Shops you walk into, a bow and gear
+- On computers, phones and tablets

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
+import { RELEASES } from "./src/game/changelog";
 
 // Every build gets an id; the game compares it with dist/version.json to spot a newer version online.
 const BUILD_ID = process.env.BUILD_ID ?? Date.now().toString(36);
@@ -25,7 +26,7 @@ export default defineConfig(({ command }) => ({
       name: "version-file",
       apply: "build",
       writeBundle(options) {
-        writeFileSync(resolve(options.dir ?? "dist", "version.json"), JSON.stringify({ id: BUILD_ID, version: VERSION }));
+        writeFileSync(resolve(options.dir ?? "dist", "version.json"), JSON.stringify({ id: BUILD_ID, version: VERSION, title: RELEASES[0].title }));
       },
     },
   ],

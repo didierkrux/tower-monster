@@ -1,0 +1,136 @@
+// What changed in the game, newest first, in words players understand: shown in ☰ > What's new, after an
+// update, and in CHANGELOG.md (`npm test -- -u` writes it). Add an entry with each new version that players notice.
+import type { Text } from "./i18n";
+
+export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
+
+export const RELEASES: Release[] = [
+  { version: "0.39.0", date: "2026-12-22", emoji: "📰", title: { fr: "Journal des nouveautés", en: "What's new" }, items: [
+    { fr: "Tout ce qui a changé depuis le début, dans ☰ > Nouveautés", en: "Everything that changed since the start, in ☰ > What's new" },
+    { fr: "Après une mise à jour, le jeu te dit ce qui est nouveau", en: "After an update, the game tells you what's new" },
+  ] },
+  { version: "0.38.0", date: "2026-12-22", emoji: "🖼️", title: { fr: "Une image pour chaque objet", en: "A picture for every item" }, items: [
+    { fr: "Dans le sac, les boutiques et la barre d'action", en: "In the bag, the shops and the action bar" },
+  ] },
+  { version: "0.37.0", date: "2026-12-22", emoji: "👕", title: { fr: "Boutique de vêtements", en: "Clothes shop" }, items: [
+    { fr: "Casquette, bonnet, t-shirt, chemise d'été, pull, short, jean à trous et baskets montantes", en: "Cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans and high-tops" },
+    { fr: "Ils vont à tous les Meebits, et l'armure protège toujours dessous", en: "They fit every Meebit, and armour still protects underneath" },
+  ] },
+  { version: "0.36.0", date: "2026-12-22", emoji: "👥", title: { fr: "Les niveaux en équipe", en: "Team levels" }, items: [
+    { fr: "L'équipe joue le niveau du joueur le moins avancé, et tout le monde monte ensemble", en: "The team plays the least advanced player's level, and everyone goes up together" },
+    { fr: "Le niveau de chacun s'affiche à côté de son nom", en: "Everyone's level shows next to their name" },
+    { fr: "Le casque, le bouclier et les bottes ne clignotent plus", en: "Helmet, shield and boots no longer flicker" },
+  ] },
+  { version: "0.35.0", date: "2026-12-22", emoji: "🌙", title: { fr: "Le monde lunaire", en: "The Moon World" }, items: [
+    { fr: "Après le monde 10 : un vortex, la Lune, des sauts géants et une nouvelle Tour", en: "After world 10: a vortex, the Moon, giant jumps and a new Tower" },
+    { fr: "Une base lunaire avec toutes les boutiques", en: "A moon base with all the shops" },
+  ] },
+  { version: "0.33.0", date: "2026-12-22", emoji: "🤝", title: { fr: "Amis et équipes plus simples", en: "Easier friends and teams" }, items: [
+    { fr: "Un nom d'équipe à taper, et on joue à 4 ou plus", en: "Type a team name, and play with 4 or more" },
+    { fr: "Ajoute quelqu'un en ami en allant le voir (E)", en: "Walk up to someone and press E to add them as a friend" },
+    { fr: "Tout le monde se voit au village, même avec une connexion difficile", en: "Everyone sees everyone in the village, even on a difficult connection" },
+  ] },
+  { version: "0.31.0", date: "2026-12-22", emoji: "☰", title: { fr: "Un menu plus clair", en: "A clearer menu" }, items: [
+    { fr: "Six grands boutons, et les réglages sur leur propre page", en: "Six big buttons, and settings on their own page" },
+    { fr: "Rejoins un ami avec un seul bouton", en: "Join a friend with a single button" },
+  ] },
+  { version: "0.30.0", date: "2026-12-22", emoji: "🤸", title: { fr: "La roulade", en: "The roll" }, items: [
+    { fr: "Accroupis-toi deux fois vite pour rouler et esquiver les tirs", en: "Crouch twice quickly to roll and dodge shots" },
+    { fr: "Ton équipe et tes amis restent en mémoire", en: "Your team and friends are remembered" },
+  ] },
+  { version: "0.29.0", date: "2026-12-22", emoji: "🎄", title: { fr: "Noël au village", en: "Christmas in the village" }, items: [
+    { fr: "Neige, Pères Noël, traîneau et grand sapin jusqu'au 6 janvier", en: "Snow, Santas, a sleigh and a big tree until January 6" },
+    { fr: "Épée du Néant, équipement en cristal et bombe nucléaire", en: "Sword of the Void, crystal gear and nuclear bomb" },
+    { fr: "Quatre nouveaux sorts mélangés", en: "Four new mixed spells" },
+    { fr: "Toute ta vie revient après chaque niveau, et l'entraînement rapporte des pièces", en: "Full health after every level, and training earns coins" },
+  ] },
+  { version: "0.27.0", date: "2026-12-22", emoji: "🏘️", title: { fr: "Le village des monstres", en: "Monster Village" }, items: [
+    { fr: "Une carte plus grande, avec 17 maisons de plus", en: "A bigger map, with 17 more houses" },
+    { fr: "La salle des lances, et des lances qui se lancent", en: "The spear hall, and spears you can throw" },
+    { fr: "Des Meebits filles et garçons plus stylés", en: "More stylish girl and boy Meebits" },
+  ] },
+  { version: "0.26.0", date: "2026-12-22", emoji: "⏳", title: { fr: "Temps de jeu", en: "Play time" }, items: [
+    { fr: "Un âge par compte, des pauses et un code parent", en: "An age per account, breaks and a parent code" },
+    { fr: "Un bouton pour se déconnecter", en: "A log out button" },
+  ] },
+  { version: "0.24.0", date: "2026-12-22", emoji: "💎", title: { fr: "Les raretés", en: "Rarity ranks" }, items: [
+    { fr: "De Commun à Divin, pour les skins et les armes", en: "From Common to Divine, for skins and weapons" },
+    { fr: "On ne sort plus d'un niveau par erreur : il faut appuyer sur E", en: "No more leaving a level by mistake: press E" },
+  ] },
+  { version: "0.23.0", date: "2026-12-22", emoji: "🐘", title: { fr: "Tous les types de Meebits", en: "Every type of Meebit" }, items: [
+    { fr: "Cochons, éléphants, robots, squelettes, visiteurs et disséqués", en: "Pigs, elephants, robots, skeletons, visitors and dissected" },
+  ] },
+  { version: "0.22.0", date: "2026-12-22", emoji: "👾", title: { fr: "Le guide des monstres", en: "The monster guide" }, items: [
+    { fr: "Les PV des monstres, et les détails de chaque arme", en: "Monster health, and every weapon's details" },
+  ] },
+  { version: "0.21.0", date: "2026-12-21", emoji: "🛠️", title: { fr: "Grande révision", en: "The big review" }, items: [
+    { fr: "21 corrections : sécurité, blocages, équilibre et téléphone", en: "21 fixes: safety, freezes, balance and phones" },
+  ] },
+  { version: "0.20.0", date: "2026-12-21", emoji: "👀", title: { fr: "Vraie vue première personne", en: "Real first-person view" }, items: [
+    { fr: "On voit sa main et son arme", en: "You see your hand and weapon" },
+    { fr: "Les portes et les murs ne clignotent plus", en: "Doors and walls no longer flicker" },
+  ] },
+  { version: "0.18.0", date: "2026-12-21", emoji: "👛", title: { fr: "Tes propres Meebits", en: "Your own Meebits" }, items: [
+    { fr: "Connecte ton wallet pour les porter, même délégués", en: "Connect your wallet to wear them, delegated ones too" },
+    { fr: "Les achats ne se perdent plus d'un appareil à l'autre", en: "Purchases no longer get lost between devices" },
+  ] },
+  { version: "0.16.0", date: "2026-12-21", emoji: "💃", title: { fr: "Les danses", en: "Dances" }, items: [
+    { fr: "12 danses, une nouvelle à chaque niveau réussi", en: "12 dances, a new one for each level cleared" },
+    { fr: "Danse quand tu veux avec G ou Maj+1 à 9", en: "Dance any time with G or Shift+1 to 9" },
+    { fr: "Le chat garde ses messages", en: "The chat keeps its messages" },
+  ] },
+  { version: "0.15.0", date: "2026-12-21", emoji: "🏠", title: { fr: "Nouvelle adresse", en: "New address" }, items: [
+    { fr: "Le jeu habite sur tower.meebits.studio, avec tes comptes", en: "The game lives at tower.meebits.studio, with your accounts" },
+    { fr: "Change de nom et discute avec tes amis", en: "Change your name and chat with friends" },
+  ] },
+  { version: "0.14.0", date: "2026-12-21", emoji: "🎵", title: { fr: "Sons, musique et entraînement", en: "Sound, music and training" }, items: [
+    { fr: "La musique Meebits Turn On et des bruitages partout", en: "Meebits Turn On music and sound effects everywhere" },
+    { fr: "Salles de tir à l'arc et d'épée", en: "Archery and sword training rooms" },
+  ] },
+  { version: "0.13.0", date: "2026-12-21", emoji: "🦘", title: { fr: "Amis et double saut", en: "Friends and double jump" }, items: [
+    { fr: "Demandes d'ami, double saut et code d'équipe", en: "Friend requests, double jump and team code" },
+  ] },
+  { version: "0.12.0", date: "2026-12-21", emoji: "🪄", title: { fr: "Plus de sorts", en: "More spells" }, items: [
+    { fr: "Six nouveaux sorts, et un écran plus dégagé", en: "Six new spells, and a tidier screen" },
+    { fr: "Armes jusqu'au niveau 3, sorts jusqu'au niveau 5", en: "Weapons up to level 3, spells up to level 5" },
+  ] },
+  { version: "0.10.0", date: "2026-12-21", emoji: "🏆", title: { fr: "Le classement", en: "The leaderboard" }, items: [
+    { fr: "Les joueurs les plus forts et leur niveau", en: "The strongest players and their level" },
+    { fr: "Une grande armurerie avec des présentoirs en or", en: "A big armory with golden stands" },
+  ] },
+  { version: "0.9.0", date: "2026-12-21", emoji: "🔨", title: { fr: "Fer, acier et cristal", en: "Iron, steel and crystal" }, items: [
+    { fr: "Haches, arcs, lances et marteaux du Titan", en: "Axes, bows, spears and Titan's hammers" },
+  ] },
+  { version: "0.8.0", date: "2026-12-21", emoji: "🌍", title: { fr: "Jouer en ligne", en: "Online play" }, items: [
+    { fr: "Le multijoueur marche partout, sans réglage", en: "Multiplayer works everywhere, with nothing to set up" },
+    { fr: "Un sac pour changer d'arme", en: "A bag to switch weapons" },
+    { fr: "Le même compte sur tous tes appareils", en: "The same account on all your devices" },
+  ] },
+  { version: "0.6.0", date: "2026-12-21", emoji: "⚔️", title: { fr: "Les équipes", en: "Teams" }, items: [
+    { fr: "Rejoins une équipe avec un lien et combats à plusieurs", en: "Join a team with a link and fight together" },
+    { fr: "Choisis ton niveau depuis l'accueil", en: "Pick your level from the hall" },
+  ] },
+  { version: "0.1.0", date: "2026-12-21", emoji: "🏰", title: { fr: "La naissance du jeu", en: "The game is born" }, items: [
+    { fr: "Un village, une Tour, des monstres et des Meebits, en français et en anglais", en: "A village, a Tower, monsters and Meebits, in French and English" },
+    { fr: "Des boutiques où l'on entre, un arc et de l'équipement", en: "Shops you walk into, a bow and gear" },
+    { fr: "Sur ordinateur, téléphone et tablette", en: "On computers, phones and tablets" },
+  ] },
+];
+
+/** Is version `a` later than `b`? ("0.10.0" is later than "0.9.0") */
+export function isLater(a: string, b: string): boolean {
+  const x = a.split(".").map(Number), y = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+
+/** What came out after the version last played here. */
+export function newsSince(seen: string): Release[] {
+  return RELEASES.filter((r) => isLater(r.version, seen));
+}
+
+/** CHANGELOG.md */
+export function changelogMarkdown(): string {
+  return `# What's new in Tower Monster\n\nWritten from \`src/game/changelog.ts\`; players see the same list in the game (☰ > What's new).\n\n${
+    RELEASES.map((r) => `## ${r.version} · ${r.emoji} ${r.title.en}\n\n_${r.date}_\n\n${r.items.map((i) => `- ${i.en}`).join("\n")}\n`).join("\n")}`;
+}

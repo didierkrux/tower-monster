@@ -18,6 +18,7 @@ import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
+import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
@@ -61,6 +62,8 @@ export type View = "classic" | "behind" | "first" | "top" | "far";
 const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
 /** v2: everyone starts once in the view from behind (the new default), then their choice is kept. */
 const VIEW_KEY = "tower-monster-view-v2";
+/** The version last played here, to say what came since. */
+const NEWS_KEY = "tower-monster-news-seen";
 function loadView(): View {
   try {
     const v = localStorage.getItem(VIEW_KEY) as View | null;
@@ -174,7 +177,7 @@ export class Game {
     document.addEventListener("visibilitychange", () => audio.pauseForHidden(document.hidden));
     // A newer version online? Check now and then (the server also says so when we connect).
     const check = () => void fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), String(v.version ?? ""))).catch(() => {});
+      .then((r) => (r.ok ? r.json() : null)).then((v) => v && this.checkVersion(String(v.id), v.title)).catch(() => {});
     setTimeout(check, 15_000);
     setInterval(check, 120_000);
     this.nameTag.className = "nametag me";
@@ -185,6 +188,7 @@ export class Game {
     this.ui.onSlotTap((key) => (key === "J" ? this.openInventory() : key === "K" ? this.nextSpell() : this.input.tap(`Key${key}`)));
     this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
+    document.getElementById("btn-news")!.onclick = () => void this.showNews();
     document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
     document.getElementById("btn-time")!.onclick = () => void this.openPlayTime();
     document.getElementById("btn-logout")!.onclick = () => void this.logOut();
@@ -712,6 +716,33 @@ export class Game {
   })();
   private mouseHintUntil = 0;
 
+  /** Everything that changed since the start; what came after `seen` is marked as new. */
+  private async showNews(seen = __APP_VERSION__): Promise<void> {
+    if (this.mode !== "play") return;
+    this.mode = "busy";
+    this.input.reset();
+    const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(getLang(), { day: "numeric", month: "long" });
+    const list = RELEASES.map((r) => `<li class="${isLater(r.version, seen) ? "fresh" : ""}"><i>${r.emoji}</i><div>
+      <h3>${tr(r.title)}${isLater(r.version, seen) ? ` <b>${t("news.fresh")}</b>` : ""}</h3><small>${r.version} · ${day(r.date)}</small>
+      <ul>${r.items.map((x) => `<li>${tr(x)}</li>`).join("")}</ul></div></li>`).join("");
+    await this.ui.dialog(t("menu.news"), [t("news.sub", { v: __APP_VERSION__ })], ["OK"], undefined, `<ul class="news">${list}</ul>`);
+    this.mode = "play";
+    this.input.reset();
+  }
+
+  /** First landing after an update: say what's new, without stopping the game. */
+  private announceNews(): void {
+    let seen: string | null = null;
+    try {
+      seen = localStorage.getItem(NEWS_KEY);
+      localStorage.setItem(NEWS_KEY, __APP_VERSION__);
+    } catch { /* storage off */ }
+    // No version kept: someone who played before there was a list, or a new player (nothing to announce).
+    if (seen === null) seen = this.save.seenWelcome ? "0.38.0" : __APP_VERSION__;
+    const news = newsSince(seen);
+    if (news.length) setTimeout(() => this.ui.banner(t("news.banner", { title: tr(news[0].title) }), t("news.see"), () => void this.showNews(seen!)), 4000);
+  }
+
   private async showHelp(): Promise<void> {
     if (this.mode !== "play") return;
     this.mode = "busy";
@@ -1072,6 +1103,7 @@ export class Game {
   }
 
   private landed(): void {
+    this.announceNews();
     if (this.pendingRefund) {
       const n = this.pendingRefund;
       this.pendingRefund = 0;
@@ -1547,13 +1579,13 @@ export class Game {
 
   private versionWarned = false;
 
-  checkVersion(id: string, label = ""): void {
+  checkVersion(id: string, title?: { fr: string; en: string }): void {
     if (this.versionWarned || !id || id === "dev" || __BUILD_ID__ === "dev" || id === __BUILD_ID__) return;
     this.versionWarned = true;
     this.ui.updateBanner(() => {
       writeSave(this.save);
       location.reload();
-    }, label && label !== __APP_VERSION__ ? label : "");
+    }, title?.fr && title.en ? tr(title) : "");
   }
 
   /** Where this floor's portal leads: the same level for everyone in the team here. */

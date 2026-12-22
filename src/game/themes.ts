@@ -1,6 +1,6 @@
-// The look of every level. Each planet has 50 levels and each level has its own theme: a name, colours, what
-// stands in the room, what lies along the walls and what floats in the air. (Mars never ends: past its 50th
-// level the themes come round again.)
+// The look of every level. Earth and the Moon have ten levels each, and each level has its own theme: a name, colours, what
+// stands in the room, what lies along the walls and what floats in the air. (Mars never ends for now: it has 50
+// themes, which then come round again.)
 import type { Text } from "./i18n";
 import type { Air, Prop } from "./scenery";
 
@@ -10,106 +10,26 @@ export interface Theme { name: Text; stands: Prop; edges: Prop; air: Air; floor:
 // French | English | standing | along the walls | in the air | floor | wall | glow | main colour of what stands there
 const EARTH = `
 La Prairie fleurie|Flower Meadow|tree|flower|petal|7fae5a|8a8f7a|ffe066|5fae4a
-Le Verger|The Orchard|fruit|barrels|fly|8fb45a|9a7a52|ff7a4a|e8434a
-Le Village abandonné|The Lost Village|house|barrels|dust|9a8f6a|7a6a55|ffb04a|c8a878
-La Forêt de pins|Pine Forest|pine|mushroom|fly|4f7a45|4a5a3e|c8ff6a|2f6a3a
-Les Ruines du roi|The King's Ruins|ruin|knight|petal|a8b08a|8f927f|ffd84a|d8d4c4
 La Grotte aux cristaux|Crystal Cave|crystal|spire|dust|5d4f73|3e3550|b48cff|9a6aff
-Les Champignons géants|Giant Mushrooms|mushroom|mushroom|fly|4a5a5e|39424e|6affd0|d8434a
-La Mine d'or|The Gold Mine|drill|barrels|dust|6a5540|4a3a2c|ffc83a|c8963a
-L'Antre des os|The Bone Den|bones|candle|ember|6a5a5a|40353a|ff9a5a|e8dcc4
-Le Trésor du dragon|The Dragon's Hoard|gift|barrels|dust|8a6a3a|55302a|ffd23a|c83a3a
-La Coulée de lave|Lava Flow|spire|spire|ember|5a3a32|3a2420|ff6a2a|3a2a2a
-La Forge|The Forge|gears|barrels|ember|54463f|3c3230|ff8a3a|8a6a4a
-La Forêt brûlée|The Burnt Forest|bare|candle|ember|4e4440|352c2a|ff5a2a|2e2624
-Le Temple du feu|Temple of Fire|totem|candle|ember|7a4030|58261c|ffb03a|b8482e
-Le Cœur du volcan|Heart of the Volcano|crystal|spire|ember|4a2420|2c1412|ff3a1a|ff5a2a
-Le Lac gelé|The Frozen Lake|ice|crystal|snow|cfe6f2|9fc0d4|5ad1ff|a8e0ff
-Les Sapins enneigés|Snowy Firs|pine|gift|snow|e4eef4|a8b8c4|ff6a6a|dcecf0
-Le Village de glace|Ice Village|house|ice|snow|d4e4f0|8fa8c4|ffc86a|b8d8f0
-Le Cimetière de mammouths|Mammoth Graveyard|bones|ice|snow|c4d4de|8a9cae|7ae0ff|f0ead8
+Le Cœur du volcan|Heart of the Volcano|spire|candle|ember|4a2420|2c1412|ff3a1a|ff5a2a
 Le Palais de cristal|The Ice Palace|chess|crystal|snow|dceaff|a4b8e8|7a9aff|f0f6ff
-La Bibliothèque hantée|The Haunted Library|books|candle|dust|4e3a30|3a2a30|ffa84a|6a4028
-Le Manoir|The Old Manor|candle|knight|dust|5a3040|3a2030|ffcf7a|e8e0cc
-Le Cimetière|The Graveyard|bare|ruin|fly|4a5248|363c42|8affb0|4a4038
-Le Laboratoire|The Laboratory|tank|pipes|bubble|52605e|3a4648|7aff5a|4ae07a
 Le Néant|The Void|pillar|crystal|data|22202e|14121c|ff4fd8|2a2438
 La Jungle géante|The Giant Jungle|jungle|jungle|fly|4a7a3a|4e6238|b8ff5a|2f8a3a
-La Bambouseraie|Bamboo Grove|bamboo|lantern|petal|8aa860|6a7a4a|ff8a5a|7ab84a
-Le Temple perdu|The Lost Temple|totem|jungle|fly|7a7a50|5a5e40|3affc0|8a8a68
-La Ruche géante|The Giant Hive|hive|flower|fly|d8a03a|a86a1e|ffe05a|f0b030
-Les Fleurs géantes|Giant Flowers|flower|mushroom|petal|6aa850|5a8a5a|ff7ac8|ff5fa8
 Le Désert doré|The Golden Desert|desert|desert|sand|d9b36a|b98a4e|ffc83a|d8a860
-L'Oasis|The Oasis|palm|flower|fly|d8c07a|8aa87a|3ae0d0|4aa84a
-La Vallée des cactus|Cactus Valley|cactus|bones|sand|d89a5a|b0683a|ff6aa8|4a9a4a
-Le Tombeau du pharaon|The Pharaoh's Tomb|pillar|desert|dust|b8924e|8a6432|4ae0e8|d0a050
-Le Bazar|The Bazaar|lantern|barrels|petal|b8604a|8a3a5a|ffd84a|d83a5a
-La Plage|The Beach|palm|fruit|bubble|f0d8a0|6ac0d8|ff8a5a|5ab84a
 Le Récif de corail|The Coral Reef|deep|deep|bubble|2c6a86|1d4a6c|3affd8|ff7a6a
-Le Navire pirate|The Pirate Ship|barrels|gift|rain|7a5432|54381f|ffb84a|8a5a30
-La Cité engloutie|The Sunken City|ruin|deep|bubble|3a7a84|26566a|6affea|9ac8c0
-Le Sous-marin|The Submarine|pipes|tank|bubble|4a5a68|34424e|ffe04a|c8a03a
 Le Pays des bonbons|Candy Land|candy|candy|sprinkle|ffc2de|e88abc|fff0a0|ff5f9e
-La Salle de jeux|The Playroom|blocks|gift|sprinkle|ffe0a0|7ab8e8|ff5a5a|3a8aff
-Le Royaume des nuages|Cloud Kingdom|cloud|flower|petal|d8ecff|a8c8f4|fff08a|ffffff
-L'Échiquier géant|The Giant Chessboard|chess|knight|dust|c8c0b0|5a5058|ffc84a|f4f0e4
-La Fête foraine|The Funfair|gift|lantern|sprinkle|f0c070|c84a6a|5affea|ff4a7a
-La Cité des robots|Robot City|neon|neon|data|2a3146|262d42|2af0ff|2af0ff
-La Salle d'arcade|The Arcade|arcade|blocks|data|3a2456|2a1a44|ff3ad0|5a3aff
-L'Usine|The Factory|gears|pipes|dust|6a6e74|4a4e56|ffa03a|9aa4ae
-Le Concert|The Concert|speaker|lantern|sprinkle|2e2440|221a34|ffe03a|3a3a4a
-La Base de lancement|The Launch Base|rocket|dish|dust|8a929e|5a6474|ff6a3a|f0f0f4`;
+La Cité des robots|Robot City|neon|neon|data|2a3146|262d42|2af0ff|2af0ff`;
 
 const MOON = `
 La Mer de la Tranquillité|Sea of Tranquility|spire|spire|dust|a9a7b8|4a4470|ff5fb0|8a88a0
 Les Cristaux roses|Pink Crystals|crystal|crystal|dust|9a90b0|54406e|ff7ad0|ff6ac0
-La Serre lunaire|The Lunar Greenhouse|dome|flower|fly|8aa890|4a6458|8aff9a|4ac86a
-Le Garage à rovers|The Rover Garage|gears|barrels|dust|8a8c98|50545e|ffb03a|b0b4c0
-Le Centre de contrôle|Mission Control|arcade|dish|data|5a6480|343c58|4ae0ff|3a5a8a
-Le Champ d'antennes|The Antenna Field|dish|lantern|data|b0b0be|5a5870|ff4a5a|e8e8f0
-La Forêt argentée|The Silver Forest|tree|crystal|dust|a0a8b4|566070|c8f0ff|c0ccd8
-Les Os de l'espace|Space Bones|bones|spire|dust|9a94a0|48424e|a0ff7a|e8e4f0
 Les Champignons lumineux|Glowing Mushrooms|mushroom|mushroom|fly|5a5480|38305a|5affd8|6a5aff
-Le Vaisseau échoué|The Crashed Ship|rocket|pipes|ember|8a8490|4a4450|ff6a3a|c8c8d4
-Le Glacier lunaire|The Moon Glacier|ice|ice|snow|d0d8ec|7a88b0|7ad8ff|b8d8ff
 Le Laboratoire des slimes|The Slime Lab|tank|tank|bubble|6a7488|3e4860|8aff4a|6aff6a
-Le Fromage géant|The Giant Cheese|hive|barrels|sprinkle|f0cc5a|c8963a|fff08a|ffd84a
-La Bibliothèque des étoiles|Library of Stars|books|lantern|data|4a4270|302a54|ffe07a|5a4a8a
 Le Trône lunaire|The Moon Throne|knight|candle|dust|8078a0|443c68|ffd04a|c0b8e0
-La Face cachée|The Dark Side|pillar|crystal|dust|34303e|1c1826|b46aff|2e2a3a
-Les Geysers|The Geysers|pipes|ice|snow|8a9aa8|4a5a6a|5affff|7a8a9a
-Le Jardin zen|The Zen Garden|bamboo|spire|petal|c8c4d0|6a607a|ff9ac8|a8d8b0
-Les Nuages roses|The Pink Clouds|cloud|candy|sprinkle|f0c0e0|a878b8|fff0ff|ffc8ec
-La Tour de l'horloge|The Clock Tower|gears|candle|data|746a7e|463e54|ffc85a|c8a05a
-Le Cratère de lave|The Lava Crater|spire|crystal|ember|5a4650|34242e|ff4a4a|3e3038
-Les Totems aliens|The Alien Totems|totem|mushroom|fly|6a8078|3a4e4c|5aff8a|5a9a7a
-Le Marché des aliens|The Alien Market|lantern|fruit|sprinkle|8a608a|4e3458|7affea|e05ac8
-Le Village des astronautes|Astronaut Village|house|dish|dust|b4b4c0|62627a|ffa04a|e8e8f0
-L'Œil de la Lune|The Eye of the Moon|chess|crystal|data|a09ac0|3a3460|ffea5a|e0dcff
-Les Mines de quartz|The Quartz Mines|drill|crystal|dust|a098a8|544c5c|ffd0f0|d0c8dc
-La Pluie d'étoiles|The Starfall|crystal|lantern|ember|4a4a78|2a2a50|ffe88a|ffd86a
-Le Désert gris|The Grey Desert|desert|bones|sand|b0aca4|6e6a64|ffcf8a|a8a49c
-Le Corail spatial|Space Coral|deep|crystal|bubble|5a6a9a|34406c|ff8ad0|b47aff
-La Salle des machines|The Engine Room|pipes|gears|ember|5e6470|3a3e4a|ff9a3a|8a92a0
-La Fête lunaire|The Moon Party|speaker|gift|sprinkle|5a3a7a|382252|5affff|4a3a6a
-Le Cimetière de satellites|Satellite Graveyard|dish|pipes|dust|78788a|3e3e50|ff5a5a|9a9aac
-Les Fleurs de lune|Moonflowers|flower|flower|petal|7a84a8|464e74|d8e8ff|c8d8ff
-Le Palais de verre|The Glass Palace|ice|knight|dust|c0d4e8|6a7aa0|ffb8f0|d8f0ff
-La Prison spatiale|The Space Jail|pillar|barrels|rain|5a5c68|32343e|ff3a3a|6a6c7a
-Les Toiles géantes|The Giant Webs|bare|bones|dust|686070|38323e|e0ffe0|d8d4e0
-La Base secrète|The Secret Base|neon|tank|data|2e3448|1e2234|7aff4a|7aff4a
-La Forêt de glace|The Ice Forest|pine|ice|snow|c8d4e4|7888a8|8affea|a8c8e8
+Le Fromage géant|The Giant Cheese|hive|barrels|sprinkle|f0cc5a|c8963a|fff08a|ffd84a
+Le Vaisseau échoué|The Crashed Ship|rocket|pipes|ember|8a8490|4a4450|ff6a3a|c8c8d4
 Le Casino des étoiles|The Star Casino|arcade|chess|sprinkle|7a2a4a|4a1a34|ffd84a|c83a5a
-Le Portail cassé|The Broken Portal|ruin|crystal|data|6a6090|3a3260|ff5aff|a89ad0
-Les Bulles de verre|Glass Bubbles|dome|deep|bubble|6a98a8|3a5a70|b8ffff|5ab8c8
-Le Champ de cactus blancs|White Cactus Field|cactus|flower|sand|bab4c4|6a6078|ff9a6a|e0e4e8
-Les Jouets perdus|The Lost Toys|blocks|gears|dust|b8a8c8|6a5480|ffe04a|ff6a9a
-Le Ballet des fusées|The Rocket Yard|rocket|barrels|ember|9a9ca8|545866|4ab8ff|4a8aff
-Le Temple de la Terre|The Temple of Earth|totem|tree|petal|6a8aa8|3a5478|6affa0|4a8ac8
-La Cuisine spatiale|The Space Kitchen|fruit|tank|bubble|d8d0c8|8a7a8a|ff6a4a|7ad84a
-Les Bougies éternelles|The Eternal Candles|candle|candle|ember|4e4460|2c2440|ffb85a|d8d0e8
 Le Labyrinthe de néon|The Neon Maze|neon|neon|data|241c38|181028|ff3ad0|ff3ad0
-Les Palmiers violets|The Purple Palms|palm|mushroom|fly|8a78a8|50406c|ffb0ff|9a5ae0
 La Rampe vers Mars|The Road to Mars|dish|rocket|ember|a8788a|5c3448|ff6a3a|e8c8c0`;
 
 const MARS = `

@@ -315,19 +315,21 @@ export function skinLabel(token: number): `type.${MeebitType | "girl" | "boy"}` 
   return `type.${GIRLS.has(token) ? "girl" : BOYS.has(token) ? "boy" : meebitType(token)}`;
 }
 
-export const LEVELS_PER_WORLD = 5;
 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
 /**
- * The Tower is counted from level 1 to infinity (that number is what is saved and shared), and shown as a planet
- * and a level on it: Earth 1 to 50, the Moon 1 to 50, then Mars. Monsters get tougher by groups of five levels,
- * a guardian on the last one; the groups are never shown. Each level's look is in themes.ts.
+ * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, then Mars. There used to be five times
+ * as many levels, and games saved then (here, online, on the leaderboard) still count that way. So the number
+ * stored and shared, the "floor", goes up five at a time: 1, 6, 11… Any number in between means the same level.
  */
-const LEVELS_PER_PLANET = 50;
-export const MOON_FLOOR = LEVELS_PER_PLANET + 1;
-export const MARS_FLOOR = 2 * LEVELS_PER_PLANET + 1;
+export const LEVEL_STEP = 5;
+const LEVELS_PER_PLANET = 10;
+export const MOON_FLOOR = LEVELS_PER_PLANET * LEVEL_STEP + 1;
+export const MARS_FLOOR = 2 * LEVELS_PER_PLANET * LEVEL_STEP + 1;
 const MOON_WORLD = 11, MARS_WORLD = 21;
+/** A guardian waits every so many levels. */
+export const GUARDIAN_EVERY = 5;
 
 const EARTH_MONSTERS: MonsterKind[][] = [
   ["slime", "goblin"], ["slime", "bat", "goblin"], ["goblin", "bat", "golem", "shaman"], ["slime", "golem", "shaman", "bat"],
@@ -358,12 +360,12 @@ export function visitedPlanets(unlocked: number, been: { moon?: boolean; mars?: 
 }
 /** The levels of a planet's Tower, from its first to its last (Mars never ends). */
 export function floorsOn(planet: Planet): [number, number] {
-  return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - 1] : [1, MOON_FLOOR - 1];
+  return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - LEVEL_STEP] : [1, MOON_FLOOR - LEVEL_STEP];
 }
 
 /** A level's number on its planet, from 1. */
 export function levelOn(floor: number): number {
-  return floor - floorsOn(planetOf(floor))[0] + 1;
+  return worldOf(floor) - worldOf(floorsOn(planetOf(floor))[0]) + 1;
 }
 /** Every level has its own look. */
 export function themeOf(floor: number): Theme {
@@ -372,29 +374,30 @@ export function themeOf(floor: number): Theme {
 }
 /** Is a guardian waiting there? */
 export function hasGuardian(floor: number): boolean {
-  return levelInWorld(floor) === LEVELS_PER_WORLD;
+  return worldOf(floor) % GUARDIAN_EVERY === 0;
 }
 
-/** The group of five levels a level belongs to: how tough its monsters are. */
+/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21). */
 export function worldOf(floor: number): number {
-  return Math.floor((floor - 1) / LEVELS_PER_WORLD) + 1;
+  return Math.floor((floor - 1) / LEVEL_STEP) + 1;
 }
-export function levelInWorld(floor: number): number {
-  return ((floor - 1) % LEVELS_PER_WORLD) + 1;
+/** The number a level is stored under, from any number that means it. */
+export function floorId(floor: number): number {
+  return (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1;
 }
-/** Which of the monsters' colours a world uses (the sixth set is the moon's, then come worlds 6 to 10, then Mars). */
+/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, then Mars). */
 export function paletteOf(world: number): number {
   return world >= MARS_WORLD ? 11 : world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
 }
-/** The first worlds are each a big step up in difficulty. */
+/** The first levels are each a big step up in difficulty. */
 const STEEP_WORLDS = 5;
 /**
- * How much tougher monsters are on a floor (their health). Each of the first five worlds is a big step up;
+ * How much tougher monsters are on a floor (their health). Each of the first five levels is a big step up;
  * past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
  */
 export function difficulty(floor: number): number {
   const w = worldOf(floor), n = STEEP_WORLDS;
-  return (Math.pow(1.7, Math.min(w, n) - 1) + 1.5 * Math.max(0, w - n)) * (1 + 0.15 * (levelInWorld(floor) - 1));
+  return Math.pow(1.7, Math.min(w, n) - 1) + 1.5 * Math.max(0, w - n);
 }
 /**
  * How much harder monsters hit. It grows more slowly than their health, and stops: with full health and all
@@ -402,7 +405,7 @@ export function difficulty(floor: number): number {
  */
 export function damageScale(floor: number): number {
   const w = worldOf(floor), n = STEEP_WORLDS;
-  return Math.min(8.5, (Math.pow(1.4, Math.min(w, n) - 1) + 0.5 * Math.max(0, w - n)) * (1 + 0.1 * (levelInWorld(floor) - 1)));
+  return Math.min(8.5, Math.pow(1.4, Math.min(w, n) - 1) + 0.5 * Math.max(0, w - n));
 }
 
 /**
@@ -410,7 +413,7 @@ export function damageScale(floor: number): number {
  * being helped by) a friend higher up gives coins but skips nothing.
  */
 export function nextUnlocked(unlocked: number, floor: number): number {
-  return floor === unlocked ? floor + 1 : unlocked;
+  return floor === unlocked ? floor + LEVEL_STEP : unlocked;
 }
 
 /** How much harder things hit on each planet, where monsters have more and more health. */
@@ -493,12 +496,13 @@ export const DANCE_LIST: { id: string; emoji: string; name: Text }[] = [
   { id: "dance-run-ninja", emoji: "💨", name: { fr: "La course ninja", en: "Ninja run" } },
   { id: "dance-kamehameha", emoji: "☄️", name: { fr: "La boule d'énergie", en: "Energy blast" } },
 ];
-/** The dance won by beating a level for the first time, as long as there are some left (the first dance is there from the start). */
-export const danceFor = (floor: number) => DANCE_LIST[floor] as (typeof DANCE_LIST)[number] | undefined;
+const DANCES_PER_LEVEL = 2;
+/** The dances won by beating a level for the first time, as long as there are some left (the first one is there from the start). */
+export const dancesFor = (floor: number) => DANCE_LIST.slice(1 + (worldOf(floor) - 1) * DANCES_PER_LEVEL, 1 + worldOf(floor) * DANCES_PER_LEVEL);
 /** The level that unlocks a dance. */
-export const danceLevel = (id: string): number => DANCE_LIST.findIndex((d) => d.id === id);
+export const danceLevel = (id: string): number => Math.floor((DANCE_LIST.findIndex((d) => d.id === id) - 1) / DANCES_PER_LEVEL) * LEVEL_STEP + 1;
 /** The dances of someone whose next level to beat is `next`, with any they already had. */
 export function dancesAt(next: number, had: readonly string[] = []): string[] {
-  const won = DANCE_LIST.slice(0, Math.max(1, next)).map((d) => d.id);
+  const won = DANCE_LIST.slice(0, 1 + (worldOf(next) - 1) * DANCES_PER_LEVEL).map((d) => d.id);
   return [...had, ...won.filter((id) => !had.includes(id))];
 }

@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.47.0", date: "2026-12-22", emoji: "🔟", title: { fr: "10 niveaux par planète", en: "10 levels per planet" }, items: [
+    { fr: "La Terre et la Lune ont maintenant 10 niveaux chacune au lieu de 50 : la Lune et Mars arrivent bien plus vite", en: "Earth and the Moon now have 10 levels each instead of 50, so you reach the Moon and Mars much sooner" },
+    { fr: "Ta progression est convertie : 5 anciens niveaux font 1 nouveau niveau, et tu gardes pièces, objets et danses", en: "Your progress is converted: 5 old levels make 1 new level, and you keep your coins, items and dances" },
+    { fr: "Un gardien aux niveaux 5 et 10", en: "A guardian on levels 5 and 10" },
+    { fr: "Chaque nouveau niveau rapporte plus de pièces et 2 danses au lieu d'une", en: "Each new level gives more coins, and 2 dances instead of one" },
+    { fr: "La liste des niveaux a un onglet par planète", en: "The level list has one tab per planet" },
+  ] },
   { version: "0.46.1", date: "2026-12-22", emoji: "🗺️", title: { fr: "Tous tes niveaux dans une seule liste", en: "All your levels in one list" }, items: [
     { fr: "Depuis la Terre, la Lune ou Mars, tu peux rejouer les niveaux de toutes les planètes où tu es déjà allé", en: "From Earth, the Moon or Mars, you can replay the levels of every planet you've been to" },
     { fr: "Un bouton « Rentrer sur Terre » dans cette liste, en plus du portail bleu dehors", en: "A \"Go back to Earth\" button in that list, as well as the blue portal outside" },

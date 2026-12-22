@@ -1,3 +1,4 @@
+import { floorId } from "./catalog";
 import { MateLevel, teamLevel } from "./teamplay";
 import { Vector3 } from "three";
 import type { Game } from "./game";
@@ -281,7 +282,8 @@ export class Multiplayer {
     const area = this.areaKey();
     return [...this.remotes.values()]
       .filter((r) => r.state && this.net.isMate(r.id) && performance.now() - r.lastSeen < 15_000 && (!here || r.state.area === area))
-      .map((r) => ({ name: r.state!.name, best: r.state!.bf, at: Number(/^floor:(\d+)$/.exec(r.state!.area)?.[1] ?? 0) }));
+      .map((r) => ({ name: r.state!.name, best: r.state!.bf && floorId(r.state!.bf), at: Number(/^floor:(\d+)$/.exec(r.state!.area)?.[1] ?? 0) }))
+      .map((m) => ({ ...m, at: m.at && floorId(m.at) }));
   }
 
   /** Monsters' targets: me, and teammates on this floor who are still standing. */

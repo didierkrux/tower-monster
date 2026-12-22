@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.47.0 · 🔟 10 levels per planet
+
+_2026-12-22_
+
+- Earth and the Moon now have 10 levels each instead of 50, so you reach the Moon and Mars much sooner
+- Your progress is converted: 5 old levels make 1 new level, and you keep your coins, items and dances
+- A guardian on levels 5 and 10
+- Each new level gives more coins, and 2 dances instead of one
+- The level list has one tab per planet
+
 ## 0.46.1 · 🗺️ All your levels in one list
 
 _2026-12-22_

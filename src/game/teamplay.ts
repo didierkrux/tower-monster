@@ -1,3 +1,4 @@
+import { LEVEL_STEP } from "./catalog";
 // Which level a team plays. Nobody leads: by default it's the level of whoever is least far, so that every
 // level cleared together counts for everyone, and the portal out of a level takes them all to the same one.
 
@@ -22,6 +23,6 @@ export function teamLevel(own: number, mates: MateLevel[]): { floor: number; nam
  * very level has just cleared it too.
  */
 export function nextLevel(floor: number, own: number, here: MateLevel[]): number {
-  const up = (best: number) => (best === floor ? floor + 1 : best);
-  return Math.min(floor + 1, up(own), ...here.filter((m) => m.best > 0).map((m) => up(m.best)));
+  const up = (best: number) => (best === floor ? floor + LEVEL_STEP : best);
+  return Math.min(floor + LEVEL_STEP, up(own), ...here.filter((m) => m.best > 0).map((m) => up(m.best)));
 }

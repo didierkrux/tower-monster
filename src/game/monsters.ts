@@ -1,5 +1,5 @@
 import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-import { damageScale, difficulty, levelInWorld, LEVELS_PER_WORLD, MonsterKind, paletteOf, worldOf } from "./catalog";
+import { damageScale, difficulty, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
@@ -470,8 +470,12 @@ export function guardianOf(kinds: MonsterKind[]): MonsterKind {
 }
 /** How many monsters a level has (the guardian included). */
 export function monsterCount(floor: number): number {
-  const level = levelInWorld(floor);
-  return level === LEVELS_PER_WORLD ? 3 : Math.min(9, 2 + level + Math.floor(worldOf(floor) / 2));
+  return hasGuardian(floor) ? 3 : Math.min(9, 2 + worldOf(floor));
+}
+/** Coins for beating a level the first time: enough to get ready for the next one, which is a good deal harder. */
+export function firstWinCoins(floor: number, kinds: MonsterKind[]): number {
+  const each = kinds.reduce((sum, k) => sum + monsterInfo(k, floor).coins, 0) / kinds.length;
+  return Math.round(4 * (each * (4 + monsterCount(floor)) + 10 * difficulty(floor)));
 }
 
 /** Monsters for a floor: more each level, and a guardian every five levels. */

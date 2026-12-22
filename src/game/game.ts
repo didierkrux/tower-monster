@@ -3,13 +3,13 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
-  skinPrice, DANCE_LIST, danceFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
-import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
+import { guardianOf, Monster, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
@@ -1482,7 +1482,8 @@ export class Game {
     return levelTitle(floor);
   }
 
-  private makeFloor(floor: number): Area {
+  private makeFloor(level: number): Area {
+    const floor = floorId(level);
     this.floor = floor;
     this.home = planetOf(floor);
     this.cleared = false;
@@ -1556,7 +1557,7 @@ export class Game {
   private async welcome(): Promise<void> {
     this.input.reset();
     await this.ui.dialog(t("reception.title"), [
-      t("reception.p1"), t("reception.p2", { n: LEVELS_PER_WORLD }), t("reception.p3"), t("reception.p4"),
+      t("reception.p1"), t("reception.p2", { n: GUARDIAN_EVERY }), t("reception.p3"), t("reception.p4"),
     ], [t("reception.ok")], t("reception.speaker"));
   }
 
@@ -1808,13 +1809,13 @@ export class Game {
     // One suggestion at a time: in a team, it's the team's level.
     const alone = !team.length;
     const level = (f: number): Card => {
-      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f), dance = danceFor(f);
+      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f), dances = dancesFor(f).filter((d) => !this.save.dances.includes(d.id));
       return {
         thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
         title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(theme.accent),
         stats: [
           ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
-          ...(dance && !this.save.dances.includes(dance.id) ? [t("levels.dance", { name: `${dance.emoji} ${tr(dance.name)}` })] : []),
+          ...(dances.length ? [t("levels.dance", { name: dances.map((d) => `${d.emoji} ${tr(d.name)}`).join(", ") })] : []),
         ],
         badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
         actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone && f === this.save.floor, onClick: () => {
@@ -1823,22 +1824,19 @@ export class Game {
         } }],
       };
     };
-    // First page: what to do now. Then ten levels a page, the latest first, from one planet to the next.
-    const tens = (f: number) => {
-      const a = Math.floor((levelOn(f) - 1) / 10) * 10 + 1;
-      return t("levels.world", { icon: PLANET_ICON[planetOf(f)], a, b: a + 9 });
-    };
+    // First page: what to do now. Then a page for each planet, its latest level first.
+    const page = (f: number) => `${PLANET_ICON[planetOf(f)]} ${t(`planet.${planetOf(f)}`)}`;
     const now = t("levels.now"), next = this.save.floor, onNow = open.includes(planetOf(next));
     const all = open.flatMap((p) => {
       const [first, last] = floorsOn(p), top = Math.min(n, last);
-      return Array.from({ length: top - first + 1 }, (_, i) => top - i);
+      return Array.from({ length: (top - first) / LEVEL_STEP + 1 }, (_, i) => top - i * LEVEL_STEP);
     });
     this.ui.firstTab(t("levels.title"));
     this.ui.panel(t("levels.title"), t("levels.sub"), () => [
       ...team.map((c): Card => ({ ...c, tab: now })),
       ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
       ...away.map((c): Card => ({ ...c, tab: now })),
-      ...all.map((f): Card => ({ ...level(f), tab: tens(f) })),
+      ...all.map((f): Card => ({ ...level(f), tab: page(f) })),
     ], () => {
       this.player.frozen = false;
       this.mode = "play";
@@ -1884,23 +1882,23 @@ export class Game {
   private floorCleared(): void {
     this.cleared = true;
     const floor = this.floor;
-    const bonus = Math.round(10 * difficulty(floor));
-    this.save.coins += bonus;
     const was = this.unlockedFloors(), isNew = this.unlockAfter(floor);
+    const bonus = isNew ? firstWinCoins(floor, monsterKinds(floor)) : Math.round(10 * difficulty(floor));
+    this.save.coins += bonus;
     writeSave(this.save);
     this.healPlayer(this.maxHp - this.player.hp); // level won: all your health back
     audio.play("levelup");
-    // Every level has its own dance to win; the Meebit dances it at once.
-    const won = danceFor(floor), fresh = isNew && won && !this.save.dances.includes(won.id) ? won : null;
+    // Every level has its own dances to win; the Meebit dances one at once.
+    const won = isNew ? dancesFor(floor).filter((d) => !this.save.dances.includes(d.id)) : [], fresh = won[0];
     if (fresh) {
-      this.save.dances.push(fresh.id);
+      this.save.dances.push(...won.map((d) => d.id));
       writeSave(this.save);
-      setTimeout(() => this.ui.toast(t("dance.unlocked", { name: `${fresh.emoji} ${tr(fresh.name)}` }), t("dance.unlocked.sub"), 3.5), 3200);
+      setTimeout(() => this.ui.toast(t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => `${d.emoji} ${tr(d.name)}`).join(" + ") }), t("dance.unlocked.sub"), 3.5), 3200);
     }
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     if (floor > was) {
       this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.helped", { n: bonus, floor: this.floorTitle(was) }), 4);
-    } else if (planetOf(floor + 1) !== planetOf(floor)) {
+    } else if (planetOf(floor + LEVEL_STEP) !== planetOf(floor)) {
       this.ui.toast(t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }), t("toast.cleared.sub", { n: bonus }), 4);
     } else if (hasGuardian(floor)) {
       this.ui.toast(t("toast.guardianDone"), t("toast.cleared.sub", { n: bonus }), 4);
@@ -1908,12 +1906,12 @@ export class Game {
       this.ui.toast(t("toast.cleared", { l: levelOn(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
     }
     // The moon's last guardian: after the dance, off to Mars, without looking for the portal.
-    if (floor === MARS_FLOOR - 1 && (isNew || this.nextFloor() === MARS_FLOOR)) this.leaveForMars(5500);
+    if (floor === MARS_FLOOR - LEVEL_STEP && (isNew || this.nextFloor() === MARS_FLOOR)) this.leaveForMars(5500);
   }
 
   private leaveForMars(ms: number): void {
     setTimeout(() => {
-      if (this.area?.kind !== "floor" || this.floor !== MARS_FLOOR - 1 || !this.cleared) return; // already gone
+      if (this.area?.kind !== "floor" || this.floor !== MARS_FLOOR - LEVEL_STEP || !this.cleared) return; // already gone
       if (this.mode !== "play" || this.ui.isPanelOpen || this.player.dead) return this.leaveForMars(700); // busy: a bit later
       void this.fly("mars");
     }, ms);

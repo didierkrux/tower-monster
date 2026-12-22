@@ -1,4 +1,4 @@
-import { DANCE_LIST, dancesAt, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
+import { DANCE_LIST, dancesAt, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 import type { FriendLink } from "./cloud";
 import { cleanTeam } from "./identity";
@@ -232,7 +232,9 @@ export function loadSave(id = current): SaveData {
   for (let h = MAX_HEARTS; h < data.hearts; h++) lastRefund += heartPrice(h);
   data.hearts = Math.min(data.hearts, MAX_HEARTS);
   data.coins += lastRefund;
-  // Each level beaten gives its dance, also those beaten before that dance existed.
+  data.floor = floorId(data.floor);
+  data.bestFloor = floorId(data.bestFloor);
+  // Each level beaten gives its dances, also those beaten before these dances existed.
   data.dances = dancesAt(data.bestFloor, saved?.dances ?? []);
   return data;
 }

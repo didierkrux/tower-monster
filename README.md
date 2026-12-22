@@ -20,11 +20,11 @@ ever seen, one floor of monsters at a time.
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
 - **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
   green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting. If you fall, you lose nothing.
-- **Levels** are shown as a planet and a number (`levels.ts`): Earth 1 to 50, the Moon 1 to 50, then Mars, which never ends. Each of
-  the first 150 has its own theme: a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
-- **The Moon**: after Earth's 50 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
+- **Levels** are shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars, which never ends. Each
+  has its own theme (50 on Mars): a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
+- **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
-- **Mars**: beating the moon's last guardian (level 50) starts a film (`rocket.ts`): the Meebit walks into a rocket by
+- **Mars**: beating the moon's last guardian (level 10) starts a film (`rocket.ts`): the Meebit walks into a rocket by
   itself, takes off, and lands in front of the Tower of Mars (`mars.ts`). Red ground, robots
   marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
@@ -67,7 +67,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 - **My Meebits**: connect an Ethereum wallet (Reown AppKit: extensions, phone wallets or a QR code) to wear the Meebits it
   holds, and those delegated to it on delegate.xyz (v2 and v1). Read only: never a signature or a transaction. The public
   project ID is in `wallet.ts` (or `VITE_WALLET_CONNECT_PROJECT_ID`); new domains must be allowed in the Reown dashboard.
-- **Dances**: 53, a different one to win on each level (all of Earth, then the first two of the Moon).
+- **Dances**: 53, two different ones to win on each level, up to Mars level 6.
 - **Play time**: an optional age per account. Under 18, the game stops for a 10-minute break after 15 to 60 minutes in one go
   (`playtime.ts`). A 4-digit parent code protects the setting; the age stays in the encrypted save.
 - **Sound**: effects made in code, and WarpSound's *Meebits Turn On*, streamed from IPFS. Both can be turned off.
@@ -188,7 +188,7 @@ public/motions    Bailey's motions from meebits-kit
 ```
 
 Balance (prices, damage, kinds of monsters) is all in `src/game/catalog.ts`. The Tower is endless: after
-level 25 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
+level 5 the monsters' health keeps growing slowly, and their blows stop growing, so a fully equipped player
 always survives one hit. Monsters, buildings and
 weapons are original blocky models built in code; the only external art is the Meebits themselves.
 

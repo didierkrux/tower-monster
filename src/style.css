@@ -550,3 +550,30 @@ body.touch.has-boss #toast { top: calc(84px + var(--sat)); }
   background: radial-gradient(ellipse at center, transparent 35%, rgb(90 0 20 / 0.55) 75%, rgb(20 0 10 / 0.85)); }
 body.dying #dying { opacity: 1; transition: opacity 1.4s; }
 body.dying #slots, body.dying #mouse-hint, body.dying #prompt, body.dying .tb, body.dying .stick { visibility: hidden; }
+
+/* Pages of a panel */
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; flex: none; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; padding: 9px 14px; font-size: 14px; background: rgb(255 255 255 / 0.07); }
+.tabs button.on { background: #7c4dff; }
+body.touch .tabs button { min-height: 42px; }
+.card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; padding: 18px; background: rgb(124 77 255 / 0.2); border-color: #7c4dff; }
+.card.wide .thumb { flex: none; width: 150px; height: 130px; }
+.card.wide .thumb img { width: 126px; height: 126px; }
+.card.wide .title { font-size: 22px; }
+.card.wide .actions button { font-size: 18px; padding: 14px; }
+@media (max-height: 480px) {
+  .tabs { margin-bottom: 7px; }
+  .card.wide { padding: 10px 12px; gap: 12px; }
+  .card.wide .thumb { width: 96px; height: 96px; }
+  .card.wide .thumb img { width: 90px; height: 90px; }
+  .card.wide .title { font-size: 18px; }
+  .card.wide .actions button { font-size: 16px; padding: 8px; }
+}
+
+/* Where to go next */
+#guide { position: fixed; top: 0; left: 0; z-index: 2; pointer-events: none; }
+#guide i { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; font-style: normal; font-size: 28px; font-weight: 900; color: #fff;
+  background: rgb(36 160 84 / 0.92); border: 3px solid #d8ffe0; box-shadow: 0 0 18px #3dff7a; animation: guide 0.8s ease-in-out infinite alternate; }
+@keyframes guide { from { transform: translateY(-7px); } to { transform: translateY(5px); } }
+.lb-wait { font-size: 13px; opacity: 0.7; }

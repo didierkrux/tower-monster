@@ -139,6 +139,22 @@ export async function getScores(limit = 20): Promise<Score[]> {
   }
 }
 
+const SCORES_KEY = "tower-monster-scores";
+/** The leaderboard as last seen on this device, to show while the relays answer. */
+export function savedScores(): Score[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(SCORES_KEY) ?? "[]") as Score[];
+    return Array.isArray(list) ? list.filter((s) => typeof s?.id === "string" && typeof s.name === "string" && Number(s.floor) >= 1 && Number(s.floor) <= MAX_SCORE) : [];
+  } catch {
+    return [];
+  }
+}
+export function saveScores(list: Score[]): void {
+  try {
+    localStorage.setItem(SCORES_KEY, JSON.stringify(list.slice(0, 200)));
+  } catch { /* storage off or full */ }
+}
+
 /** What the leaderboard has for this account (its newest line), or null. */
 export async function getMyScore(token: string): Promise<Score | null> {
   try {

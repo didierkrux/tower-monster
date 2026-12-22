@@ -22,7 +22,7 @@ import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
-import { Multiplayer } from "./multiplayer";
+import { knownSkin, Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
 import { HandView } from "./handview";
@@ -30,7 +30,7 @@ import { askAddress, readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
 import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, savedScores, saveScores, type Score, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
 import { cleanTeam, sameTeam } from "./identity";
 import type { FriendState, FriendsView } from "./cloud";
 import { box, keepMaterial } from "./voxel";
@@ -64,6 +64,7 @@ const DEFAULT_TOKEN = SKINS[0].token;
 export type View = "classic" | "behind" | "first" | "top" | "far";
 const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
 /** v2: everyone starts once in the view from behind (the new default), then their choice is kept. */
+const _guide = new Vector3();
 const VIEW_KEY = "tower-monster-view-v2";
 /** The version last played here, to say what came since. */
 const NEWS_KEY = "tower-monster-news-seen";
@@ -846,7 +847,7 @@ export class Game {
   private teamCard(): Card {
     const n = this.mp.net;
     if (!n.team) return {
-      title: t("team.card"), icon: "#7d5cff", desc: t("team.card.desc"),
+      title: t("team.card"), icon: "#7d5cff", thumb: emojiThumb("👥", "#7d5cff"), desc: t("team.card.desc"),
       input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
       actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
         const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
@@ -858,7 +859,7 @@ export class Game {
     };
     const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name));
     return {
-      title: t("team.code", { code: n.team }), icon: "#7d5cff", desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
+      title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: emojiThumb("👥", "#7d5cff"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
       badge: names.length > 1 ? t("team.count", { n: names.length }) : undefined,
       actions: [
         { label: t("team.copy"), onClick: () => void (navigator.clipboard?.writeText(this.mp.link()) ?? Promise.reject()).then(
@@ -907,11 +908,14 @@ export class Game {
     if (this.mode !== "play" || !token || !this.myId) return;
     this.mode = "busy";
     this.input.reset();
-    this.ui.loading(t("fr.loading"));
-    const [, scores] = await Promise.all([this.fetchFriends(), getScores(200)]);
-    this.ui.loading(null);
+    // What this device knows at once, then what the relays answer.
+    this.knownFriends();
     this.ui.setFriendBadge(0);
-    const level = new Map(scores.map((x) => [x.id, x.floor]));
+    let level = new Map(savedScores().map((x) => [x.id, x.floor]));
+    const face = (id: string): Card["thumb"] => {
+      const skin = online.get(id)?.skin || knownSkin(id);
+      return skin ? () => meebitThumb(skin) : () => emojiThumb("👤", "#8a8aa8");
+    };
     let online = this.mp.online();
     // Act, then reopen the list so it shows the change.
     const act = (job: () => Promise<unknown>) => async () => {
@@ -934,7 +938,7 @@ export class Game {
       const list: Card[] = [];
       // My code (after the friends), big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
-      const mine: Card = { title: t("fr.myCodeTitle"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
+      const mine: Card = { title: t("fr.myCodeTitle"), thumb: emojiThumb("🔑", "#ffd23f"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
         { label: t("fr.copyCode"), primary: true, onClick: () => {
           const byHand = () => this.ui.toast(myCode, t("fr.copyByHand"), 4);
           if (!navigator.clipboard) return byHand();
@@ -946,7 +950,7 @@ export class Game {
       }
       list.push(this.teamCard());
       for (const p of view.incoming) {
-        list.push({ title: p.name, badge: t("fr.wants"), icon: "#ffb347", actions: [
+        list.push({ title: p.name, thumb: face(p.id), badge: t("fr.wants"), icon: "#ffb347", actions: [
           { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
           { label: t("fr.refuse"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
@@ -970,19 +974,19 @@ export class Game {
         }
         actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
-        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
+        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
       };
       const friends = [...view.friends].sort((a, b) => a.name.localeCompare(b.name));
       friends.filter((p) => online.has(p.id)).forEach(friendCard);
       // Anyone playing now can be added with one button; those in the same place first.
       const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id)), here = this.mp.areaKey();
       [...online].filter(([id]) => !known.has(id) && id !== this.myId).sort(([, a], [, b]) => Number(b.area === here) - Number(a.area === here)).slice(0, 8)
-        .forEach(([id, r]) => list.push({ title: r.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
+        .forEach(([id, r]) => list.push({ title: r.name, thumb: face(id), desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
           { label: t("fr.addThem"), primary: true, onClick: () => void this.changeFriend(id, "request", r.name).then(() => this.ui.redrawPanel()) },
         ] }));
       friends.filter((p) => !online.has(p.id)).forEach(friendCard);
       for (const p of view.outgoing) {
-        list.push({ title: p.name, badge: t("fr.pending"), icon: "#8a8aa8", actions: [
+        list.push({ title: p.name, thumb: face(p.id), badge: t("fr.pending"), icon: "#8a8aa8", actions: [
           { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
@@ -1016,6 +1020,12 @@ export class Game {
       const next = now();
       if (next !== shown && this.ui.redrawPanel()) shown = next;
     }, 1000);
+    void Promise.all([this.fetchFriends(), getScores(200)]).then(([, scores]) => {
+      if (!scores.length) return;
+      saveScores(scores);
+      level = new Map(scores.map((x) => [x.id, x.floor]));
+      shown = ""; // draw again with everybody's level
+    });
   }
 
   /** Invitations and friend requests, waiting for the player to be free (not in a menu or a shop). */
@@ -1642,19 +1652,27 @@ export class Game {
     });
     // One suggestion at a time: in a team, it's the team's level.
     const alone = !team.length;
-    this.ui.panel(t("levels.title"), t("levels.sub"), () => team.concat(toMoon, Array.from({ length: count }, (_, i): Card => {
-      const f = top - i;
-      const w = worldDef(worldOf(f));
+    const level = (f: number): Card => {
+      const w = worldDef(worldOf(f)), boss = levelInWorld(f) === LEVELS_PER_WORLD;
       return {
+        thumb: () => monsterThumb(boss ? guardianOf(w.monsters) : w.monsters[(levelInWorld(f) - 1) % w.monsters.length], f),
         title: this.floorTitle(f), desc: `${tr(w.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(w.accent),
         stats: this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
         badge: f === this.save.floor ? t("levels.next") : levelInWorld(f) === LEVELS_PER_WORLD ? t("levels.boss") : undefined,
-        actions: [{ label: t("levels.go"), primary: alone && f === this.save.floor, onClick: () => {
+        actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone && f === this.save.floor, onClick: () => {
           pick = f;
           this.ui.closePanel();
         } }],
       };
-    })), () => {
+    };
+    // First page: what to do now. Then one page for each world, the latest first.
+    const now = t("levels.now"), next = this.save.floor, onNow = !toMoon.some((c) => c.badge) && next <= top && next > top - count;
+    this.ui.firstTab(t("levels.title"));
+    this.ui.panel(t("levels.title"), t("levels.sub"), () => [
+      ...[...team, ...toMoon].map((c): Card => ({ ...c, tab: now })),
+      ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
+      ...Array.from({ length: count }, (_, i): Card => ({ ...level(top - i), tab: t("levels.world", { w: worldOf(top - i) }) })),
+    ], () => {
       this.player.frozen = false;
       this.mode = "play";
       this.input.reset();
@@ -2446,17 +2464,27 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    this.ui.loading(t("lb.loading"));
-    await this.publishScore();
-    const acc = currentAccount();
-    const [scores, me] = await Promise.all([getScores(20), acc?.token ? scoreId(acc.token) : Promise.resolve("")]);
-    this.ui.loading(null);
+    // The list from last time at once, then the latest when the relays have answered.
+    const acc = currentAccount(), me = acc?.token ? await scoreId(acc.token) : "";
     const medal = ["🥇", "🥈", "🥉"];
     const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const rows = scores.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank">${medal[i] ?? i + 1}</td>
-      <td class="who">${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("");
-    const html = scores.length ? `<table class="lb">${rows}</table>` : `<p>${esc(t("lb.empty"))}</p>`;
-    await this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, html);
+    const table = (list: Score[], fresh: boolean) => {
+      const mine = Math.max(this.save.bestFloor, this.save.floor), at = list.find((x) => x.id === me);
+      if (at) at.floor = Math.max(at.floor, mine);
+      else if (me && list.length) list.push({ id: me, name: this.playerName, floor: mine });
+      list.sort((a, b) => b.floor - a.floor || a.name.localeCompare(b.name));
+      // The first twenty, and yourself with your rank when you're further down.
+      const rank = list.findIndex((x) => x.id === me), top = list.slice(0, 20);
+      if (rank >= 20) top.push(list[rank]);
+      return `<div id="lb-list">${fresh ? "" : `<p class="lb-wait">${esc(t(top.length ? "lb.updating" : "lb.loading"))}</p>`}${top.length ? `<table class="lb">${top.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank">${medal[i] ?? (sc.id === me ? rank : i) + 1}</td>
+        <td class="who">${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("")}</table>` : fresh ? `<p>${esc(t("lb.empty"))}</p>` : ""}</div>`;
+    };
+    void Promise.all([getScores(200), this.publishScore()]).then(([list]) => {
+      if (list.length) saveScores(list);
+      const el = document.getElementById("lb-list");
+      if (el) el.outerHTML = table(list.length ? list : savedScores(), true);
+    });
+    await this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, table(savedScores(), false));
     this.mode = "play";
     this.input.reset();
   }
@@ -2474,7 +2502,7 @@ export class Game {
         const level = s.weapons[w.id];
         const on = s.weapon === w.id;
         cards.push({
-          title: tr(w.name), icon: hex(w.color), thumb: itemThumb(w.id), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
+          tab: t("inv.weapons"), title: tr(w.name), icon: hex(w.color), thumb: () => itemThumb(w.id), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
           desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level),
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;
@@ -2488,7 +2516,7 @@ export class Game {
         if (!sp) return;
         const on = s.spell === id;
         cards.push({
-          title: tr(sp.name), icon: hex(sp.color), thumb: itemThumb(sp.id), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
+          tab: t("inv.spells"), title: tr(sp.name), icon: hex(sp.color), thumb: () => itemThumb(sp.id), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
           stats: [t("stat.mana", { n: sp.mana })],
           actions: [{ label: on ? "✓" : t("shop.choose"), primary: !on, disabled: on, onClick: () => {
             s.spell = id;
@@ -2497,26 +2525,26 @@ export class Game {
         });
       });
       cards.push(
-        { title: tr(ITEMS[0].name), thumb: itemThumb(ITEMS[0].id), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
+        { tab: t("inv.items"), title: tr(ITEMS[0].name), thumb: itemThumb(ITEMS[0].id), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
           actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.hp || this.player.hp >= this.maxHp, onClick: () => this.usePotion("hp") }] },
-        { title: tr(ITEMS[1].name), thumb: itemThumb(ITEMS[1].id), icon: "#5a8aff", badge: `×${s.potions.mana}`,
+        { tab: t("inv.items"), title: tr(ITEMS[1].name), thumb: itemThumb(ITEMS[1].id), icon: "#5a8aff", badge: `×${s.potions.mana}`,
           actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || this.player.mana >= this.player.maxMana, onClick: () => this.usePotion("mana") }] },
-        { title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
-        ...(s.nukes ? [{ title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
+        { tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
+        ...(s.nukes ? [{ tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
       );
       const worn = wornArmor(s.gear);
       for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
-        cards.push({ title: tr(g.name), desc: tr(g.desc), thumb: itemThumb(g.id), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
+        cards.push({ tab: t("inv.outfit"), title: tr(g.name), desc: tr(g.desc), thumb: itemThumb(g.id), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
       }
-      for (const c of CLOTHES) if (s.clothes.includes(c.id)) cards.push(this.clothesCard(c));
+      for (const c of CLOTHES) if (s.clothes.includes(c.id)) cards.push({ ...this.clothesCard(c), tab: t("inv.outfit") });
       // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
       DANCE_LIST.forEach((d) => {
         const at = s.dances.indexOf(d.id);
         if (at < 0) {
-          cards.push({ title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
+          cards.push({ tab: t("inv.dances"), title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc"), icon: "#3a3450", actions: [] });
           return;
         }
-        cards.push({ title: tr(d.name), thumb: emojiThumb(d.emoji, "#ff6fd8"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
+        cards.push({ tab: t("inv.dances"), title: tr(d.name), thumb: emojiThumb(d.emoji, "#ff6fd8"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
           actions: [{ label: t("dance.play"), primary: true, onClick: () => {
             this.ui.closePanel();
             setTimeout(() => this.danceNumber(at), 50);
@@ -2681,6 +2709,8 @@ export class Game {
 
       this.updateHud();
       this.updateCamera(dt);
+      const away = Math.hypot(p.position.x, p.position.z);
+      this.ui.guide(area.kind === "floor" && this.cleared && playing && !p.dead && away > 2.5 ? _guide.set(0, away > 7 ? 3 : 2.2, 0) : null, this.stage.camera);
     }
 
     area.update(dt, p ? p.position : new Vector3(0, 0, 30), this.stage.camera.position);

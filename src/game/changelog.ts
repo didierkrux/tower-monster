@@ -5,6 +5,12 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.41.0", date: "2026-12-22", emoji: "🗂️", title: { fr: "On s'y retrouve mieux", en: "Easier to find your way" }, items: [
+    { fr: "Le sac est rangé en onglets : armes, sorts, objets, tenue et danses", en: "The bag has tabs: weapons, spells, items, outfit and dances" },
+    { fr: "Les niveaux sont rangés par monde, avec un grand bouton Continuer", en: "Levels are sorted by world, with a big Continue button" },
+    { fr: "Une flèche montre le portail quand le niveau est terminé", en: "An arrow points to the portal once the level is cleared" },
+    { fr: "Le classement et les amis s'ouvrent tout de suite, avec le Meebit de tes amis", en: "The leaderboard and friends open at once, with your friends' Meebits" },
+  ] },
   { version: "0.40.0", date: "2026-12-22", emoji: "📱", title: { fr: "Plus confortable", en: "More comfortable" }, items: [
     { fr: "Sur téléphone : des boutons plus grands, et des cartes où l'on achète sans faire défiler", en: "On phones: bigger buttons, and cards you can buy from without scrolling" },
     { fr: "Une aide pour jouer avec les doigts, dans ☰ > Commandes", en: "Help for playing with your fingers, in ☰ > Controls" },

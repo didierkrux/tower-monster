@@ -1,3 +1,4 @@
+import type { Camera, Vector3 } from "three";
 // All the HTML on top of the 3D view, in French or English.
 
 /** The account token in a pasted link, or a typed code (dashes, spaces and capitals allowed). */
@@ -43,7 +44,11 @@ export interface Card {
   image?: string | Promise<string>;
   icon?: string;
   /** a small picture of an item, on a glow of the icon's colour */
-  thumb?: string;
+  thumb?: string | (() => string | Promise<string>);
+  /** the page of the panel it is on; with several, buttons switch between them */
+  tab?: string;
+  /** the one to go for: across the whole panel */
+  wide?: boolean;
   /** a number field, its value is passed to the actions */
   input?: { placeholder: string; min: number; max: number };
   actions: CardAction[];
@@ -411,6 +416,34 @@ export class Ui {
     $("#mouse-hint").classList.toggle("hidden", !show);
   }
 
+  /**
+   * An arrow over a place to go to; at the edge of the screen, turned towards it, when it's out of view.
+   * null: no arrow.
+   */
+  guide(at: Vector3 | null, camera: Camera): void {
+    const el = $("#guide");
+    el.classList.toggle("hidden", !at);
+    if (!at) return;
+    const v = at.clone().project(camera), behind = v.z > 1;
+    let x = behind ? -v.x : v.x, y = behind ? -v.y : v.y;
+    const mx = 1 - 130 / innerWidth, top = 1 - 190 / innerHeight, low = -1 + 240 / innerHeight;
+    const seen = !behind && Math.abs(x) < mx && y < top && y > low;
+    let turn = 0;
+    if (!seen) {
+      // Behind the camera, up and down mean nothing: point left or right, low down.
+      if (behind) y = -0.35;
+      turn = Math.atan2(-y * innerHeight, x * innerWidth) - Math.PI / 2;
+      const k = Math.min(mx / Math.max(1e-3, Math.abs(x)), (y > 0 ? top : -low) / Math.max(1e-3, Math.abs(y)));
+      if (k < 1 || behind) {
+        x *= k;
+        y *= k;
+      }
+      // On a phone, above the thumb buttons and the Meebit.
+      if (document.body.classList.contains("touch")) y = Math.max(y, 0.3);
+    }
+    el.style.transform = `translate(-50%, -50%) translate(${((x + 1) / 2) * innerWidth}px, ${((1 - y) / 2) * innerHeight}px) rotate(${turn}rad)`;
+  }
+
   /** A big message in the middle of the screen for a few seconds. */
   toast(title: string, sub = "", seconds = 2.6): void {
     const el = $("#toast");
@@ -528,6 +561,13 @@ export class Ui {
     window.removeEventListener("keydown", this.breakKeys, true);
   }
 
+  /** the page last looked at, for each panel */
+  private readonly panelTab = new Map<string, string>();
+  /** Open a panel on its first page next time. */
+  firstTab(title: string): void {
+    this.panelTab.delete(title);
+  }
+
   /** Draw the open panel again with fresh content. False if it had to wait. */
   redrawPanel: () => boolean = () => true;
 
@@ -538,14 +578,18 @@ export class Ui {
     const el = $("#panel");
     let drawn = false;
     const draw = () => {
-      const cards = render();
+      const all = render(), tabs = [...new Set(all.flatMap((c) => c.tab ?? []))];
+      let tab = this.panelTab.get(title);
+      if (!tab || !tabs.includes(tab)) tab = tabs[0];
+      const cards = all.filter((c) => c.tab === undefined || c.tab === tab);
       const scroll = el.querySelector(".cards")?.scrollTop ?? 0;
       el.innerHTML = `<div class="box">
         <div class="head"><div><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
           <div class="coins"><span class="coin"></span>${coins()}</div>
           <button class="close" title="${esc(t("close"))}">✕</button></div>
-        <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
-          ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" src="${c.thumb}" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
+        ${tabs.length > 1 ? `<div class="tabs">${tabs.map((x, i) => `<button data-t="${i}" class="${x === tab ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
+        <div class="cards">${cards.map((c, i) => `<div class="card${c.wide ? " wide" : ""}" data-i="${i}">
+          ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" ${typeof c.thumb === "string" ? `src="${c.thumb}"` : ""} /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
           ${tierTag(c.tier)}${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
@@ -555,12 +599,24 @@ export class Ui {
       if (drawn) el.querySelector(".cards")!.scrollTop = scroll; // stay where we were
       drawn = true;
       el.querySelector<HTMLButtonElement>(".close")!.onclick = close;
+      el.querySelectorAll<HTMLButtonElement>(".tabs button").forEach((b) => (b.onclick = () => {
+        this.panelTab.set(title, tabs[Number(b.dataset.t)]);
+        drawn = false; // a new page starts at the top
+        const x = b.parentElement!.scrollLeft;
+        draw();
+        el.querySelector(".tabs")!.scrollLeft = x;
+      }));
+      if (tabs.length > 1) el.querySelector(".tabs .on")!.scrollIntoView({ block: "nearest", inline: "nearest" });
       el.querySelectorAll<HTMLDivElement>(".card").forEach((cardEl) => {
         const c = cards[Number(cardEl.dataset.i)];
         const img = cardEl.querySelector("img");
         if (img && c.image) {
           if (typeof c.image === "string") img.src = c.image;
           else c.image.then((src) => (img.src = src)).catch(() => img.remove());
+        } else if (img && typeof c.thumb === "function") {
+          const got = c.thumb();
+          if (typeof got === "string") img.src = got;
+          else got.then((src) => (img.src = src)).catch(() => img.remove());
         }
         cardEl.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
           b.onclick = () => {

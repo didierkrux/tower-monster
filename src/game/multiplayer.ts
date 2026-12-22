@@ -135,9 +135,12 @@ export class Multiplayer {
     for (const pk of this.farFriends()) {
       const f = this.far.get(pk)!;
       map.set(pk, { name: f.name, area: f.area, otherTeam: f.others && f.tag !== this.net.teamTag, mate: !!f.tag && f.tag === this.net.teamTag,
-        cutOff: performance.now() - f.since > 20_000 }); // the direct link takes a few seconds
+        skin: knownSkin(pk), cutOff: performance.now() - f.since > 20_000 }); // the direct link takes a few seconds
     }
-    for (const [pk, r] of onlineById(this)) map.set(pk, { name: r.state!.name, area: r.state!.area, otherTeam: this.busyElsewhere(r.id), mate: this.net.isMate(r.id), cutOff: false });
+    for (const [pk, r] of onlineById(this)) {
+      if (this.game.isFriend(pk)) rememberSkin(pk, r.state!.skin);
+      map.set(pk, { name: r.state!.name, skin: r.state!.skin, area: r.state!.area, otherTeam: this.busyElsewhere(r.id), mate: this.net.isMate(r.id), cutOff: false });
+    }
     return map;
   }
 
@@ -154,7 +157,7 @@ export class Multiplayer {
       if (d < r && this.shown.has(o.id) && this.net.accountOf(o.id)) [best, r] = [o, d];
     }
     if (!best) return null;
-    return { id: this.net.accountOf(best.id), name: best.state!.name, area: best.state!.area, otherTeam: this.busyElsewhere(best.id), mate: this.net.isMate(best.id), cutOff: false };
+    return { id: this.net.accountOf(best.id), name: best.state!.name, area: best.state!.area, otherTeam: this.busyElsewhere(best.id), mate: this.net.isMate(best.id), cutOff: false, skin: best.state!.skin };
   }
 
   /** Friend news for someone playing now, so they don't wait for their next look. */
@@ -470,6 +473,31 @@ export interface OnlinePlayer {
   /** in my team */
   mate: boolean;
   cutOff: boolean;
+  /** the Meebit they wear, 0 if not known */
+  skin: number;
+}
+
+const SKINS_KEY = "tower-monster-friend-skins";
+let skins: Record<string, number> | null = null;
+/** The Meebit someone was last seen wearing from this device, or 0. */
+export function knownSkin(pk: string): number {
+  if (!skins) {
+    try {
+      skins = JSON.parse(localStorage.getItem(SKINS_KEY) ?? "{}") as Record<string, number>;
+    } catch { /* storage off */ }
+    skins ??= {};
+  }
+  const n = Number(skins[pk]);
+  return Number.isInteger(n) && n >= 1 && n <= 20000 ? n : 0;
+}
+function rememberSkin(pk: string, skin: number): void {
+  if (knownSkin(pk) === skin) return;
+  delete skins![pk]; // the latest go last
+  skins![pk] = skin;
+  skins = Object.fromEntries(Object.entries(skins!).slice(-60));
+  try {
+    localStorage.setItem(SKINS_KEY, JSON.stringify(skins));
+  } catch { /* storage off or full */ }
 }
 
 /** Players this device exchanges moves with (directly or through the relays), by account id. */

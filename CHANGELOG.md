@@ -2,6 +2,15 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.41.0 · 🗂️ Easier to find your way
+
+_2026-12-22_
+
+- The bag has tabs: weapons, spells, items, outfit and dances
+- Levels are sorted by world, with a big Continue button
+- An arrow points to the portal once the level is cleared
+- The leaderboard and friends open at once, with your friends' Meebits
+
 ## 0.40.0 · 📱 More comfortable
 
 _2026-12-22_

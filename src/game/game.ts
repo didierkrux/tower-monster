@@ -183,6 +183,7 @@ export class Game {
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
     document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
     document.getElementById("btn-time")!.onclick = () => void this.openPlayTime();
+    document.getElementById("btn-logout")!.onclick = () => void this.logOut();
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
@@ -370,6 +371,23 @@ export class Game {
     this.leftBefore = Infinity;
     keepPlay();
     this.checkPlayTime(0);
+  }
+
+  /** ☰ > Log out: back to the account list. The game is saved; its latest state goes online first. */
+  private async logOut(): Promise<void> {
+    if (this.mode !== "play" || this.ui.isPanelOpen) return;
+    this.mode = "busy";
+    const c = await this.ui.dialog(t("out.ask", { name: this.playerName }), [t("out.text")], [t("menu.logout"), t("acc.no")]);
+    if (c === 0) {
+      this.ui.loading(t("out.saving"));
+      writeSave(this.save);
+      keepPlay();
+      await Promise.race([uploadNow(), new Promise((r) => setTimeout(r, 2500))]); // no answer: it is saved here anyway
+      location.href = location.pathname;
+      return;
+    }
+    this.mode = "play";
+    this.input.reset();
   }
 
   /** ☰ > Play time: the age, the parent code, more time. */

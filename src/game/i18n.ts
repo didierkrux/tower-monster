@@ -56,6 +56,13 @@ const STRINGS = {
   "fr.askTitle": { fr: "{name} aimerait rejoindre ton équipe", en: "{name} would like to join your team" },
   "fr.askYes": { fr: "Accepter", en: "Accept" },
   "title.loading": { fr: "Chargement…", en: "Loading…" },
+  "menu.logout": { fr: "🚪 Se déconnecter", en: "🚪 Log out" },
+  "out.ask": { fr: "Se déconnecter de {name} ?", en: "Log out of {name}?" },
+  "out.text": {
+    fr: "Ta partie est enregistrée. Pour la reprendre, choisis ton pseudo sur l'écran de départ.",
+    en: "Your game is saved. To carry on, pick your nickname on the start screen.",
+  },
+  "out.saving": { fr: "Enregistrement…", en: "Saving…" },
   "pt.button": { fr: "👪 Temps de jeu", en: "👪 Play time" },
   "pt.agePh": { fr: "Âge (facultatif)", en: "Age (optional)" },
   "pt.ageWhy": { fr: "Pour rappeler aux moins de 18 ans de faire des pauses", en: "To remind under-18s to take breaks" },

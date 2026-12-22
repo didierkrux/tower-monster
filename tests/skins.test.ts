@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { SKINS, SKINS_ON_SHOW, skinPrice, TYPE_PRICE } from "../src/game/catalog";
+import { BOYS, GIRLS, SKINS, SKINS_ON_SHOW, skinPrice, TYPE_PRICE } from "../src/game/catalog";
 import { meebitType, TYPE_COUNT, type MeebitType } from "../src/game/meebitTypes";
 
 test("the type list matches the official totals", () => {
@@ -18,4 +18,11 @@ test("the rarer, the dearer", () => {
 test("every type stands in the shop, and no Meebit is listed twice", () => {
   expect(new Set(SKINS.slice(0, SKINS_ON_SHOW).map((s) => meebitType(s.token))).size).toBe(7);
   expect(new Set(SKINS.map((s) => s.token)).size).toBe(SKINS.length);
+});
+
+test("as many girls as boys, in the shop and on show, and all of them human", () => {
+  const count = (list: typeof SKINS, set: Set<number>) => list.filter((s) => set.has(s.token)).length;
+  for (const list of [SKINS, SKINS.slice(0, SKINS_ON_SHOW)]) expect(count(list, GIRLS)).toBe(count(list, BOYS));
+  expect(count(SKINS, GIRLS)).toBe(GIRLS.size);
+  for (const s of SKINS) expect(GIRLS.has(s.token) || BOYS.has(s.token)).toBe(meebitType(s.token) === "human");
 });

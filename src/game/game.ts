@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, GIRLS, THROW_POWER,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, skinLabel, THROW_POWER,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -1968,7 +1968,7 @@ export class Game {
             const price = skinPrice(token), type = meebitType(token);
             const owned = s.skins.includes(token) || wallet.includes(token);
             return {
-              title: `${t(GIRLS.has(token) ? "type.girl" : `type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
+              title: `${t(skinLabel(token))} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
               tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
               stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],

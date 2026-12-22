@@ -2,8 +2,8 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { GEAR, GIRLS, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
-import { meebitType, TIER_COLOR } from "./meebitTypes";
+import { GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
+import { TIER_COLOR } from "./meebitTypes";
 import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
@@ -296,7 +296,7 @@ function itemName(kind: ShopKind, i: number): string {
     case "armory": return tr(WEAPONS[i].name);
     case "magic": return tr(SPELLS[i].name);
     case "heal": return tr(ITEMS[i].name);
-    case "skins": return `${t(GIRLS.has(SKINS[i].token) ? "type.girl" : `type.${meebitType(SKINS[i].token)}`)} #${SKINS[i].token}`;
+    case "skins": return `${t(skinLabel(SKINS[i].token))} #${SKINS[i].token}`;
     case "gear": return tr(GEAR[i].name);
   }
 }

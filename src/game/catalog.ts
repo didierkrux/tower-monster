@@ -243,28 +243,28 @@ export const skinPrice = (token: number): number => SKINS.find((s) => s.token ==
 const rare = (...tokens: number[]) => tokens.map((token) => ({ token, price: TYPE_PRICE[meebitType(token)] }));
 /** A thrown spear hits a little harder than a stab. */
 export const THROW_POWER = 1.3;
+/** The girls and the boys among the human skins (by the Meebit's skeleton): as many of each. */
+export const GIRLS = new Set([2000, 17128, 3133, 11219, 8878, 8256, 12610, 956, 16506, 15573, 1725, 3, 9999]);
+export const BOYS = new Set([10, 7487, 1414, 18519, 14951, 9975, 16195, 12152, 4688, 5457, 18830, 15000, 7000]);
 /** Meebits the player can wear. The first one is free; the first SKINS_ON_SHOW stand in the shop, the rest are in its list. */
 export const SKINS: { token: number; price: number }[] = [
-  { token: 2000, price: 0 },
-  { token: 3, price: 60 },
-  { token: 10, price: 150 },
-  { token: 9999, price: 250 },
-  // The most stylish girls, at the front of the two middle rows.
-  { token: 17128, price: 400 }, { token: 3133, price: 350 },
-  ...rare(8506, 45),
-  { token: 11219, price: 300 }, { token: 8878, price: 280 },
-  ...rare(105, 178, 564, 155, 1990, 8369),
+  // The four rows of stands, front to back: girls and boys in turn, and one of each rarer type.
+  { token: 2000, price: 0 }, { token: 10, price: 150 }, ...rare(8506, 105),
+  { token: 17128, price: 400 }, { token: 7487, price: 400 }, { token: 3133, price: 350 }, ...rare(564),
+  { token: 1414, price: 350 }, { token: 11219, price: 300 }, { token: 18519, price: 300 }, ...rare(155),
+  { token: 14951, price: 280 }, { token: 8878, price: 280 }, ...rare(1990, 8369),
   // The rest is in the list only.
-  { token: 15000, price: 350 },
-  { token: 7000, price: 450 },
-  { token: 8256, price: 320 }, { token: 12610, price: 320 }, { token: 956, price: 300 }, { token: 16506, price: 260 }, { token: 15573, price: 240 }, { token: 1725, price: 220 },
-  { token: 814, price: 80 }, { token: 13518, price: 120 }, { token: 4387, price: 180 }, { token: 11136, price: 220 },
-  { token: 17091, price: 100 }, { token: 10739, price: 140 }, { token: 3196, price: 160 }, { token: 8754, price: 200 },
-  ...rare(2785, 108, 7, 1445, 517, 256, 776, 10761),
+  { token: 3, price: 60 }, { token: 9999, price: 250 }, { token: 15000, price: 350 }, { token: 7000, price: 450 },
+  { token: 8256, price: 320 }, { token: 9975, price: 320 }, { token: 12610, price: 320 }, { token: 16195, price: 320 },
+  { token: 956, price: 300 }, { token: 12152, price: 300 }, { token: 16506, price: 260 }, { token: 4688, price: 260 },
+  { token: 15573, price: 240 }, { token: 5457, price: 240 }, { token: 1725, price: 220 }, { token: 18830, price: 220 },
+  ...rare(45, 178, 2785, 108, 7, 1445, 517, 256, 776, 10761),
 ];
 export const SKINS_ON_SHOW = 16;
-/** The girls among SKINS (the Meebits with the female skeleton). */
-export const GIRLS = new Set([17128, 3133, 11219, 8878, 8256, 12610, 956, 16506, 15573, 1725, 2000, 3, 9999, 814, 13518, 4387, 11136, 17091, 10739, 3196, 8754]);
+/** Which name to show for a Meebit: girl, boy, or its type (an i18n key). */
+export function skinLabel(token: number): `type.${MeebitType | "girl" | "boy"}` {
+  return `type.${GIRLS.has(token) ? "girl" : BOYS.has(token) ? "boy" : meebitType(token)}`;
+}
 
 export const LEVELS_PER_WORLD = 5;
 

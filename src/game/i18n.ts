@@ -297,6 +297,7 @@ const STRINGS = {
   "shop.wear": { fr: "Porter", en: "Wear" },
   "shop.yours": { fr: "À toi", en: "Yours" },
   "type.human": { fr: "Humain", en: "Human" },
+  "type.boy": { fr: "Garçon", en: "Boy" },
   "type.girl": { fr: "Fille", en: "Girl" },
   "type.pig": { fr: "Cochon", en: "Pig" },
   "type.elephant": { fr: "Éléphant", en: "Elephant" },

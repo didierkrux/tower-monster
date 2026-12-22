@@ -3,6 +3,18 @@
 
 export type MeebitType = "human" | "pig" | "elephant" | "robot" | "skeleton" | "visitor" | "dissected";
 
+export type Tier = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic" | "divine";
+/** The rarity rank of each type, with its colour. */
+export const TIERS: Record<MeebitType, { tier: Tier; color: string }> = {
+  human: { tier: "common", color: "#b8bcc8" },
+  pig: { tier: "uncommon", color: "#5ad66a" },
+  elephant: { tier: "rare", color: "#4aa8ff" },
+  robot: { tier: "epic", color: "#b67aff" },
+  skeleton: { tier: "legendary", color: "#ffb020" },
+  visitor: { tier: "mythic", color: "#ff5a7a" },
+  dissected: { tier: "divine", color: "#5ff0ff" },
+};
+
 /** Token numbers in order, each written as the gap from the one before, in base 36. */
 const PACKED: Record<Exclude<MeebitType, "human">, string> = {
   pig: "19 c 2 b 12 8 37 15 a 15 10 5 f j 1g e 2 1h n n 19 i s g 1u b 2 25 w 1r 1d 7 2 s 3 16 1 5 3v 1q 3 c q l q z 10 b k 1q 12 1 l 2 c 13 b d 14 9 1 7 3 23 2 l d j x 1e 1t m 1 2p h b k j 4 3 9 13 9 p h f 1v 1v 16 l 17 9 u i 17 j h 11 y t d 21 m 6 k h k a 3 1l 10 16 1w v 9 1x b e n 2 6 p e u 1f 17 19 r 2n 18 n 48 7 5 4 q 23 z 8 12 e b 9 b b 1q f 8 1 p o 19 i h q v 1f 22 2 m l 13 f 7 e 14 1b 2 6 45 2d a 2q b y 5 6 3 24 h 24 b 2 7 g 19 11 15 4v 4 2 1 7 2 3e f 9 q t o b 1s 5 b 4 1k 15 i j g m 13 1u 11 l a k 2e q 5 a 1 j 6 2 1c l 1 f d 2 8 5 t 1z 3 v 5 p 1a g 3 c 2w 6 2 11 9 1 8 2 1b 1w w 1m 1e c 21 h c u 2o 8 l 3 4 3 j 3 7 l i 5 z g e r 6 e 3 19 f 15 i 15 10 i 1 q b d 1t c n 1i s 1r l 24 p 1 a e t 8 f a 9 y 6 9 e 9 t 3 1g 5 1p 1u q 8 l 7 2t 7 b 3 t 1z 34 b p 12 p 3 g 1p 6 y u 23 3 9 9 5 2 d i 1x z a e a q 21 3 5 s 3 p 4 1 1f 10 5 b u 9 j 8 y 2 o 1 i j 15 3 2n 2c q p d 6 2 2 c 7 3 9 4 e m 11 q d e 1m g 6 d 2 1m d 1 1 1j k 25 x v g y t t l 12 d 1e 2n 15 h 18 3 2a 18 d b r 16 7 l p 1b a 19 1c 2 2 k y i 32 3 s 16 8 5 8 a h 4o e 2l e c h 9 5 b 1u n 18 1i 10 18 1a 1b f 9 2 33 e f n 2r j r 4 11 b a i 17 y 1s 1 o 1l 22 g g 1f j l g g o 1f a n a b u 2u n s n n 2 q 18 6 4 1b v 12 4 p 7 s 1 12 1 a o 31 10 5 1f 29 2 4 b d 1f a m 1d z 7 t h 5 8 b r 9 7 6 4 11 1z 7 1m 1n z a 3 d 22 1l 13 e 1d 6 1y o r e l 12 26 20 9 2m 9 1t 1g 2 1 14 n f 26 x h 6 2 q 3 k 3 g 5 s 16 2k 7 v 1c 2o 9 c 6 1h i j 6 2o d 1z 4 h t 4 f 2p 8 6 l 1x 1 h s c h 8 1q 9 9 1d 9 4 1h 2 1a 1s 3 3j 2 y b g 1o f 2j 6 1d 18 y y 11 7 o 25 c e i f 6 2x s 1i 10 4 1 17 1 4 17 f w i 2 18 x 6 23 1i m z 1l 8 y 4 3 37 4x 1o 1c n 1g h 11 w e 2 9 c a h 2f b 3 d l 5 n b h",

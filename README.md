@@ -22,7 +22,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
   - **Gear**: vest, helmet and shield (really worn; they cut damage), bombs, running boots, lucky clover.
   - **Skins**: other Meebits to wear (you start as Meebit #2000): humans, pigs, elephants, robots, skeletons,
-    visitors and dissected. The rarer the type, the more it costs; type any number to see its type and price.
+    visitors and dissected. Each type has a rank, from Common to Divine; the rarer, the more it costs; type any number to see its type and price.
     The list of types comes from the traits on meebits.app, compiled by
     [find-the-meebits](https://github.com/shoheitanahara/find-the-meebits).
   - **Training rooms**, in two homes (sign over the door): **archery** (targets at several distances, two
@@ -74,7 +74,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |
 | R / T / B | health potion / mana potion / bomb |
 | I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
-| E | buy, talk, the hall portal (doors and other portals: automatic) |
+| E | buy, talk, the hall portal and the exit on a floor (other doors and portals: automatic) |
 | G, Shift + 1-9 (or 💃) | dance an unlocked dance |
 | Enter or 💬 | chat with your team and friends |
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |

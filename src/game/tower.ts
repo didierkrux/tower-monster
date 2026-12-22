@@ -317,8 +317,8 @@ export function buildFloor(world: WorldDef, title: () => string, actions: FloorA
 
   const interactables: Interactable[] = [
     { x: 0, z: 0, r: 1.0, label: "", action: actions.climb, enabled: actions.isCleared, auto: true },
-    { x: 0, z: R - 0.5, r: 1.1, label: "", action: actions.leave, auto: true },
-    // Not automatic: running past it in a fight shouldn't take you out of the floor.
+    // Not automatic: running past them in a fight shouldn't take you out of the floor.
+    { x: 0, z: R - 0.5, r: 1.6, label: "", action: actions.leave },
     { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.4, label: "", action: actions.hall },
   ];
   Object.defineProperty(interactables[2], "label", { get: () => t("prompt.hall") });

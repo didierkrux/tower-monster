@@ -7,7 +7,7 @@ import {
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
-import { meebitType, TYPE_COUNT } from "./meebitTypes";
+import { meebitType, TIERS, TYPE_COUNT } from "./meebitTypes";
 import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
@@ -1697,6 +1697,7 @@ export class Game {
             return {
               title: `${t(`type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
+              tier: { label: t(`tier.${TIERS[type].tier}`), color: TIERS[type].color }, desc: t(`type.${type}.desc`),
               stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
               actions: [owned
                 ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }

@@ -20,6 +20,8 @@ const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySe
 /** chat lines kept per account */
 const CHAT_KEEP = 100;
 
+const tierTag = (r: Card["tier"]): string => (r ? `<div class="tier" style="--t:${r.color}">${esc(r.label)}</div>` : "");
+
 export interface CardAction {
   label: string;
   disabled?: boolean;
@@ -31,6 +33,8 @@ export interface Card {
   title: string;
   desc?: string;
   stats?: string[];
+  /** how rare it is, on a coloured tag */
+  tier?: { label: string; color: string };
   badge?: string;
   /** show the badge large and selectable (e.g. a code to copy) */
   bigBadge?: boolean;
@@ -385,12 +389,12 @@ export class Ui {
   }
 
   /** What can be done here. `key`: show the E key (doors, people); portals just need walking in. */
-  prompt(text: string | null, key = true, detail?: { desc?: string; stats?: string[] } | null): void {
+  prompt(text: string | null, key = true, detail?: Pick<Card, "desc" | "stats" | "tier"> | null): void {
     const el = $("#prompt");
     el.classList.toggle("hidden", !text);
     document.body.classList.toggle("can-use", !!text && key);
     el.classList.toggle("soft", !key);
-    const more = text && detail ? `${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
+    const more = text && detail ? `${tierTag(detail.tier)}${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
     el.classList.toggle("detailed", !!more);
     if (text) el.innerHTML = (key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`) + more;
   }
@@ -476,7 +480,7 @@ export class Ui {
         <div class="cards">${cards.map((c, i) => `<div class="card" data-i="${i}">
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
           <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
-          ${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
+          ${tierTag(c.tier)}${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
           ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}
           <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>

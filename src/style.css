@@ -415,3 +415,38 @@ body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius:
 .tier { align-self: flex-start; display: inline-block; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 6px;
   color: #16121f; background: var(--t); box-shadow: 0 0 10px var(--t); }
 #prompt .tier { display: block; width: fit-content; margin: 5px auto 0; }
+
+/* ---- Play time (under 18) ---------------------------------------------- */
+#playtime { font-size: 16px; font-weight: 800; text-shadow: 0 2px 3px #000; font-variant-numeric: tabular-nums; }
+#playtime.low { color: #ff7a6b; }
+#timeup { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 32; display: grid; place-items: center; background: rgb(14 11 28 / 0.94); color: #fff; }
+#timeup.hidden { display: none; }
+#timeup .box { text-align: center; max-width: 440px; padding: 12px 20px; }
+#timeup .moon { font-size: 46px; line-height: 1; }
+#timeup h2 { margin: 8px 0; }
+#timeup p { margin: 6px 0; line-height: 1.4; }
+#timeup .again b { display: block; font-size: 38px; font-variant-numeric: tabular-nums; color: var(--gold); }
+#timeup form { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+#timeup input, .pt-form input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 2px solid #fff; background: #fff; color: var(--ink); width: 130px; }
+#timeup .error { color: #ff8a8a; font-weight: 700; min-height: 1.3em; }
+#timeup .switch { background: rgb(255 255 255 / 0.15); }
+.pt-form { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+.pt-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+.pt-table { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+#dialog .pt-why { font-size: 12px; opacity: 0.85; }
+#accounts form.acc-new { flex-wrap: wrap; justify-content: center; }
+#accounts form.acc-new .age { width: 165px; }
+#accounts form.acc-new .code { width: 130px; }
+@media (max-height: 520px) {
+  #timeup .moon { font-size: 28px; }
+  #timeup .again b { font-size: 28px; }
+  #playtime { font-size: 13px; }
+}
+@media (max-height: 520px) {
+  #accounts { box-sizing: border-box; overflow-x: hidden; }
+  #accounts > *, #accounts .acc-list { width: 100%; box-sizing: border-box; }
+  #accounts form.acc-new { flex-wrap: nowrap; align-items: stretch; }
+  #accounts form.acc-new input { box-sizing: border-box; }
+  #accounts .acc-row .acc { min-width: 0; flex: 1; flex-direction: column; gap: 0; padding: 6px 8px !important; }
+  #accounts .acc-row .acc-del { width: auto !important; }
+}

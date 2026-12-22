@@ -1,5 +1,6 @@
 import { DANCE_LIST, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
+import { Guard, limitOf, mergeSessions, runningSession, Session } from "./playtime";
 import type { WalletMeebits } from "./wallet";
 
 // Accounts live on this computer (localStorage): a nickname each, and a saved game each.
@@ -44,6 +45,10 @@ export interface SaveData {
   wallet?: WalletMeebits | null;
   /** dances unlocked (motion names), in the order they were unlocked */
   dances: string[];
+  /** age and parent code, for the play time */
+  guard?: Guard;
+  /** the session being played, so it follows the account to other devices */
+  play?: Session;
 }
 
 export function newSave(): SaveData {
@@ -103,7 +108,7 @@ export function lastAccountId(): string | null {
 export type AccountError = "empty" | "taken";
 
 /** Make an account. Nicknames are 1 to 16 characters and unique on this computer. */
-export function createAccount(rawName: string): Account | AccountError {
+export function createAccount(rawName: string, guard?: Guard): Account | AccountError {
   const name = rawName.trim().replace(/\s+/g, " ").slice(0, 16);
   if (!name) return "empty";
   const accounts = listAccounts();
@@ -118,6 +123,10 @@ export function createAccount(rawName: string): Account | AccountError {
     } catch {
       /* ignore */
     }
+  }
+  if (guard) {
+    write(saveKey(account.id), { ...loadSave(account.id), guard });
+    write(`${saveKey(account.id)}:t`, Date.now());
   }
   write(ACCOUNTS, [...accounts, account]);
   return account;
@@ -141,7 +150,7 @@ export function renameAccount(id: string, rawName: string): Account | AccountErr
 export function deleteAccount(id: string): void {
   write(ACCOUNTS, listAccounts().filter((a) => a.id !== id));
   try {
-    for (const k of ["", ":t", ":base", ":common"]) localStorage.removeItem(saveKey(id) + k);
+    for (const k of ["", ":t", ":base", ":common", ":play"]) localStorage.removeItem(saveKey(id) + k);
   } catch {
     /* ignore */
   }
@@ -190,6 +199,43 @@ export function loadSave(id = current): SaveData {
   return data;
 }
 
+// ---- Play time (see playtime.ts) -----------------------------------------------------------
+//
+// The seconds played are kept beside the save (":play") and copied into it when it is written
+// anyway, or when leaving: an open game with nobody playing never looks newer than it is.
+
+/** Parent codes of the accounts on this device. */
+export const parentCodes = (): string[] =>
+  listAccounts().map((a) => read<SaveData>(saveKey(a.id))?.guard?.code).filter((c): c is string => !!c);
+
+export const parentCodeOf = (id: string): string | undefined => read<SaveData>(saveKey(id))?.guard?.code;
+
+export function playSession(id = current, now = Date.now()): Session {
+  if (!id) return runningSession(null, now);
+  return runningSession(mergeSessions(read<Session>(`${saveKey(id)}:play`), read<SaveData>(saveKey(id))?.play), now);
+}
+
+/** Count `sec` more seconds played, or `extra` ones offered by a parent. */
+export function addPlay(sec: number, extra = 0, now = Date.now()): void {
+  if (!current) return;
+  const s = playSession(current, now);
+  // Extra time doesn't count as playing, but it ends the break: the session goes on from here.
+  write(`${saveKey(current)}:play`, { sec: s.sec + sec, extra: s.extra + extra, at: now });
+}
+
+/** Put the time played in the save, for the account's other devices. */
+export function keepPlay(): void {
+  if (!current) return;
+  const key = saveKey(current);
+  const save = read<SaveData>(key);
+  if (!save || limitOf(save.guard, Date.now()) === null) return;
+  const s = playSession();
+  if (s.sec === 0 || (save.play && save.play.extra === s.extra && Math.abs(s.sec - save.play.sec) < 20)) return;
+  write(key, { ...save, play: s });
+  write(`${key}:t`, Date.now());
+  scheduleSync();
+}
+
 /** A peek at an account's progress, for the account list. */
 export function peekFloor(id: string): number {
   return read<SaveData>(saveKey(id))?.floor ?? 1;
@@ -199,8 +245,10 @@ export function writeSave(data: SaveData): void {
   if (!current) return;
   const key = saveKey(current);
   // Nothing changed (e.g. the game was just opened): don't make this copy look newer than it is.
-  if (canon(read(key)) === canon(data)) return;
-  write(key, data);
+  const old = read<SaveData>(key);
+  if (canon({ ...old, play: 0 }) === canon({ ...data, play: 0 }) && old) return;
+  const play = limitOf(data.guard, Date.now()) === null ? old?.play : playSession();
+  write(key, { ...data, play });
   write(`${key}:t`, Date.now());
   scheduleSync();
 }
@@ -250,6 +298,9 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     ...(newer.dances || older.dances ? { dances: union(newer.dances, older.dances) } : {}),
     hearts: Math.max(newer.hearts ?? 0, older.hearts ?? 0),
     bestFloor: Math.max(newer.bestFloor ?? 1, older.bestFloor ?? 1),
+    // the age and code typed in last, whichever game is newer
+    ...(newer.guard || older.guard ? { guard: (older.guard?.at ?? 0) > (newer.guard?.at ?? 0) ? older.guard : newer.guard } : {}),
+    ...(newer.play || older.play ? { play: mergeSessions(newer.play, older.play) } : {}),
     seenWelcome: !!(newer.seenWelcome || older.seenWelcome),
     training: best(newer.training as Record<string, number>, older.training as Record<string, number>),
   } as SaveData;
@@ -337,7 +388,10 @@ function scheduleRetry(): void {
 
 // Leaving the page (or the phone going to sleep): send the latest. Coming back, and every minute
 // while playing: fetch what another device did.
-document.addEventListener("visibilitychange", () => void uploadNow());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") keepPlay();
+  void uploadNow();
+});
 setInterval(() => {
   if (document.visibilityState === "visible") void uploadNow();
 }, 60_000);

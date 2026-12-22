@@ -12,7 +12,8 @@ import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFo
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
-import { accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
+import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave } from "./save";
+import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { meebitThumb, monsterThumb } from "./thumbs";
@@ -181,6 +182,7 @@ export class Game {
     this.ui.onInventoryButton(() => this.openInventory());
     this.ui.onLeaderboardButton(() => void this.showLeaderboard());
     document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
+    document.getElementById("btn-time")!.onclick = () => void this.openPlayTime();
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
     onLangChange(() => this.languageChanged());
@@ -278,6 +280,150 @@ export class Game {
     this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
+    this.checkPlayTime(0);
+    let lastTick = performance.now();
+    setInterval(() => {
+      const now = performance.now(), sec = Math.min(2, (now - lastTick) / 1000);
+      lastTick = now;
+      this.checkPlayTime(document.visibilityState === "visible" ? sec : 0);
+    }, 1000);
+  }
+
+  // ---- Play time (under 18) ------------------------------------------------------
+
+  /** the time is up: a break */
+  private timeUp = false;
+  /** seconds counted but not written yet */
+  private playedSec = 0;
+  private lastFight = -Infinity;
+  private leftBefore = Infinity;
+
+  /** Every second: count the time, warn, and stop the game for the break. */
+  private checkPlayTime(sec: number): void {
+    const now = Date.now(), limit = limitOf(this.save.guard, now);
+    const badge = document.getElementById("playtime")!;
+    badge.classList.toggle("hidden", limit === null);
+    if (limit === null) {
+      this.playedSec = 0;
+      this.leftBefore = Infinity;
+      if (this.timeUp) this.endBreak();
+      return;
+    }
+    if (!this.timeUp) {
+      this.playedSec += sec;
+      if (this.playedSec >= 5) {
+        addPlay(this.playedSec);
+        this.playedSec = 0;
+      }
+    }
+    const s = playSession();
+    const left = limit + s.extra - s.sec - this.playedSec;
+    badge.textContent = `⏳ ${clock(left)}`;
+    badge.classList.toggle("low", left < 300);
+
+    if (left > 0) {
+      if (this.timeUp) this.endBreak();
+      const mark = [1, 5, 10].find((m) => left <= m * 60 && this.leftBefore > m * 60);
+      if (mark && this.leftBefore !== Infinity) this.ui.toast(t("pt.warn", { n: mark }), t("pt.warn.sub"), 4);
+      this.leftBefore = left;
+      return;
+    }
+    if (this.timeUp) return this.ui.breakClock(clock(breakLeft(s, now)));
+    // In the middle of a fight: a few minutes to finish it, then a moment to enjoy the victory.
+    if (this.area?.kind === "floor" && !this.cleared && !this.player.dead) this.lastFight = performance.now();
+    if (left > -GRACE_SEC && performance.now() - this.lastFight < 8000) {
+      if (this.leftBefore > 0) this.ui.toast(t("pt.finish"), t("pt.finish.sub"), 5);
+      this.leftBefore = left;
+      return;
+    }
+    this.startBreak();
+  }
+
+  private startBreak(): void {
+    this.timeUp = true;
+    if (this.playedSec > 0) addPlay(this.playedSec);
+    this.playedSec = 0;
+    keepPlay();
+    void uploadNow();
+    this.input.reset();
+    if (this.area?.kind === "floor" && !this.player.dead) this.goVillage();
+    this.ui.showBreak(clock(breakLeft(playSession(), Date.now())), !!this.save.guard?.code, (code) => {
+      if (code !== this.save.guard?.code) return false;
+      this.addTime();
+      return true;
+    });
+  }
+
+  private endBreak(): void {
+    this.timeUp = false;
+    this.leftBefore = Infinity;
+    this.lastFight = -Infinity;
+    this.ui.hideBreak();
+    this.input.reset();
+  }
+
+  /** A parent gives more time, counted from now even when the grace time was used. */
+  private addTime(): void {
+    const s = playSession(), limit = limitOf(this.save.guard, Date.now()) ?? 0;
+    addPlay(this.playedSec, EXTRA_MIN * 60 + Math.max(0, Math.ceil(s.sec + this.playedSec - limit - s.extra)));
+    this.playedSec = 0;
+    this.leftBefore = Infinity;
+    keepPlay();
+    this.checkPlayTime(0);
+  }
+
+  /** ☰ > Play time: the age, the parent code, more time. */
+  private async openPlayTime(): Promise<void> {
+    if (this.mode !== "play" || this.ui.isPanelOpen) return;
+    this.mode = "busy";
+    const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    const field = (label: string, attrs: string) => `<label>${esc(label)}<input ${attrs} inputmode="numeric" autocomplete="off"></label>`;
+    let error = "";
+    const err = () => (error ? `<p class="error">${esc(error)}</p>` : "");
+    const done = () => {
+      this.mode = "play";
+      this.input.reset();
+      this.checkPlayTime(0);
+    };
+    while (this.save.guard?.code) {
+      const c = await this.ui.dialog(t("pt.button"), [], [t("pt.ok"), t("team.close")], undefined,
+        `<form class="pt-form" onsubmit="return false">${field(t("pt.codeAsk"), 'data-enter="0" type="password" maxlength="4"')}</form>${err()}`);
+      if (c !== 0) return done();
+      if (this.ui.dialogValue === this.save.guard.code) break;
+      error = t("pt.codeBad");
+    }
+    error = "";
+    let typed: string[] | null = null;
+    for (;;) {
+      const g = this.save.guard, now = Date.now(), limit = limitOf(g, now), s = playSession();
+      const [age, code] = typed ?? [String(ageNow(g, now) ?? ""), g?.code ?? ""];
+      const buttons = [t("pt.save"), ...(limit !== null ? [t("pt.more", { n: EXTRA_MIN })] : []), t("team.close")];
+      const table = LIMITS.map((l) => `<span>${esc(t("pt.under", { a: l.under }))} <b>${l.min} min</b></span>`).join("");
+      const c = await this.ui.dialog(t("pt.button"), [t("pt.intro", { b: BREAK_MIN }),
+        limit === null ? t("pt.none") : t("pt.now", { n: limit / 60, left: clock(limit + s.extra - s.sec) })], buttons, undefined,
+        `<div class="pt-table">${table}</div><form class="pt-form" onsubmit="return false">
+          ${field(t("pt.ageLabel"), `data-enter="0" type="number" min="1" max="120" value="${esc(age)}"`)}
+          ${field(t("pt.codeLabel"), `data-enter="0" type="text" maxlength="4" value="${esc(code)}"`)}</form>
+          <p class="pt-why">${esc(t("pt.codeWhy"))}</p>${err()}`);
+      if (c === buttons.length - 1) return done();
+      if (c === 1) {
+        this.addTime();
+        return done();
+      }
+      typed = this.ui.dialogValues;
+      const newAge = parseAge(typed[0]), newCode = typed[1].trim();
+      if (newAge === "bad") error = t("pt.ageBad");
+      else if (newCode && !/^\d{4}$/.test(newCode)) error = t("pt.codeFormat");
+      else {
+        // The same age saved again keeps its date, so birthdays aren't pushed back.
+        const same = g && newAge === ageNow(g, now) && newCode === (g.code ?? "");
+        if (!same) this.save.guard = { age: newAge, at: now, ...(newCode ? { code: newCode } : {}) };
+        writeSave(this.save);
+        this.leftBefore = Infinity;
+        this.ui.toast(t("pt.saved"), "", 2.5);
+        return done();
+      }
+    }
   }
 
   /** The Meebit to start with; if the Meebits server doesn't answer, offer to try again. */
@@ -1965,7 +2111,7 @@ export class Game {
 
     if (p) {
       this.playerSounds(p);
-      const playing = this.mode === "play" && !this.ui.isPanelOpen;
+      const playing = this.mode === "play" && !this.ui.isPanelOpen && !this.timeUp;
       const input = this.input;
       p.frozen = !playing || p.dead;
       if (playing && !p.falling && !p.dead) {
@@ -2036,7 +2182,7 @@ export class Game {
       if (near && !near.auto && input.wasPressed("KeyE")) near.action();
 
       // Monsters.
-      const targets = this.mp.targets(!p.dead && this.mode === "play", p.position);
+      const targets = this.mp.targets(!p.dead && this.mode === "play" && !this.timeUp, p.position);
       const ctx = {
         targets, playerAlive: targets.length > 0,
         others: this.monsters, colliders: area.colliders, bound: area.bound,

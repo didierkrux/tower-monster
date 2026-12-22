@@ -12,7 +12,8 @@ export function accountCode(token: string): string {
   return token.match(/.{1,4}/g)!.join("-").toUpperCase();
 }
 import { getLang, Lang, setLang, t } from "./i18n";
-import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor } from "./save";
+import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, parentCodeOf, parentCodes } from "./save";
+import { EXTRA_MIN, parseAge } from "./playtime";
 import { levelInWorld, worldOf } from "./catalog";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -423,6 +424,9 @@ export class Ui {
   /** What was typed in the last dialog's text field, if it had one. */
   dialogValue = "";
 
+  /** what was typed in each field of the last dialog */
+  dialogValues: string[] = [];
+
   dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string, html = ""): Promise<number> {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -435,7 +439,8 @@ export class Ui {
     el.classList.remove("hidden");
     return new Promise((done) => {
       const close = (i: number) => {
-        this.dialogValue = el.querySelector<HTMLInputElement>("input")?.value ?? "";
+        this.dialogValues = [...el.querySelectorAll<HTMLInputElement>("input")].map((i) => i.value);
+        this.dialogValue = this.dialogValues[0] ?? "";
         el.classList.add("hidden");
         window.removeEventListener("keydown", onKey, true);
         this.panelOpen = false;
@@ -462,6 +467,40 @@ export class Ui {
       el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
       el.querySelector<HTMLButtonElement>("button")?.focus();
     });
+  }
+
+  /** The break screen, over everything. `more` checks the parent code and gives extra time. */
+  showBreak(left: string, hasCode: boolean, more: (code: string) => boolean): void {
+    if (document.pointerLockElement) document.exitPointerLock();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const el = $("#timeup");
+    el.innerHTML = `<div class="box"><div class="moon">🌙</div><h2>${esc(t("pt.up"))}</h2><p>${esc(t("pt.upText"))}</p>
+      <p class="again">${esc(t("pt.again"))}<b id="break-clock">${left}</b></p>
+      ${hasCode ? `<form><input type="password" inputmode="numeric" maxlength="4" placeholder="${esc(t("pt.codePh"))}" autocomplete="off">
+        <button type="submit">${esc(t("pt.parentMore", { n: EXTRA_MIN }))}</button></form><div class="error"></div>` : ""}
+      <button type="button" class="switch">${esc(t("acc.switch"))}</button></div>`;
+    el.classList.remove("hidden");
+    window.addEventListener("keydown", this.breakKeys, true);
+    el.querySelector<HTMLButtonElement>(".switch")!.onclick = () => (location.href = location.pathname);
+    const form = el.querySelector("form");
+    if (form) form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!more(form.querySelector("input")!.value)) el.querySelector(".error")!.textContent = t("pt.codeBad");
+    };
+  }
+
+  /** During the break, keys only type in the break screen. */
+  private breakKeys = (e: KeyboardEvent) => {
+    e.stopImmediatePropagation();
+  };
+
+  breakClock(left: string): void {
+    $("#break-clock").textContent = left;
+  }
+
+  hideBreak(): void {
+    $("#timeup").classList.add("hidden");
+    window.removeEventListener("keydown", this.breakKeys, true);
   }
 
   /** A shop. `render` is called again after every click, so cards show the new state. */
@@ -544,6 +583,8 @@ export class Ui {
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
       <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <input class="age" type="number" inputmode="numeric" min="1" max="120" placeholder="${esc(t("pt.agePh"))}" title="${esc(t("pt.ageWhy"))}" />
+        ${parentCodes().length ? `<input class="code" type="password" inputmode="numeric" maxlength="4" placeholder="${esc(t("pt.codePh"))}" autocomplete="off" />` : ""}
         <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
       ${this.recovering
         ? `<form class="acc-link"><div class="acc-help">${esc(t("acc.recoverHelp"))}</div>
@@ -557,6 +598,12 @@ export class Ui {
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
     el.querySelectorAll<HTMLButtonElement>("button[data-del]").forEach((b) => (b.onclick = () => {
       const acc = accounts.find((a) => a.id === b.dataset.del);
+      const code = acc && parentCodeOf(acc.id);
+      if (code && prompt(t("pt.codeAsk")) !== code) {
+        this.accountError = t("pt.codeBad");
+        this.drawAccounts();
+        return;
+      }
       if (acc && confirm(t("acc.deleteQ", { name: acc.name }))) {
         deleteAccount(acc.id);
         this.drawAccounts();
@@ -616,12 +663,21 @@ export class Ui {
     const form = el.querySelector<HTMLFormElement>("form.acc-new")!;
     form.onsubmit = (e) => {
       e.preventDefault();
-      const made = createAccount(form.querySelector("input")!.value);
-      if (typeof made === "string") {
-        this.accountError = t(made === "empty" ? "acc.errEmpty" : "acc.errTaken");
+      const name = form.querySelector("input")!.value, rawAge = form.querySelector<HTMLInputElement>(".age")!.value;
+      const fail = (error: string) => {
+        this.accountError = error;
         this.drawAccounts();
-        return;
-      }
+        const f = el.querySelector<HTMLFormElement>("form.acc-new")!; // keep what was typed
+        f.querySelector("input")!.value = name;
+        f.querySelector<HTMLInputElement>(".age")!.value = rawAge;
+      };
+      const age = parseAge(rawAge);
+      const codes = parentCodes(), code = form.querySelector<HTMLInputElement>(".code")?.value;
+      if (codes.length && !codes.includes(code ?? "")) return fail(t("pt.codeBad"));
+      if (age === "bad") return fail(t("pt.ageBad"));
+      // Made with the parent code: the new account is kept by the same one.
+      const made = createAccount(name, age !== null || code ? { age, at: Date.now(), ...(code ? { code } : {}) } : undefined);
+      if (typeof made === "string") return fail(t(made === "empty" ? "acc.errEmpty" : "acc.errTaken"));
       this.accountError = "";
       this.accountPick?.(made.id);
     };

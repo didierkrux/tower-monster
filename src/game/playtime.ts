@@ -21,7 +21,7 @@ export interface Session {
   at: number;
 }
 
-export const BREAK_MIN = 30;
+export const BREAK_MIN = 10;
 const BREAK_MS = BREAK_MIN * 60_000;
 export const EXTRA_MIN = 15;
 /** time to finish a fight once the time is up */
@@ -30,7 +30,7 @@ const YEAR_MS = 365.25 * 86_400_000;
 
 /** Minutes in one go, up to (not including) each age. From 18, or without an age: no limit. */
 export const LIMITS: readonly { under: number; min: number }[] = [
-  { under: 6, min: 20 }, { under: 9, min: 30 }, { under: 12, min: 45 }, { under: 15, min: 60 }, { under: 18, min: 90 },
+  { under: 6, min: 15 }, { under: 9, min: 20 }, { under: 12, min: 30 }, { under: 15, min: 40 }, { under: 18, min: 60 },
 ];
 
 export function ageNow(g: Guard | null | undefined, now: number): number | null {

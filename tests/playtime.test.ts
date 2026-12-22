@@ -13,7 +13,7 @@ beforeEach(() => store.clear());
 
 test("limits by age; none from 18 or without an age", () => {
   const min = (age: number | null) => (limitOf({ age, at: now }, now) ?? 0) / 60;
-  expect([5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 40, null].map(min)).toEqual([20, 30, 30, 45, 45, 60, 60, 90, 90, 0, 0, 0]);
+  expect([5, 6, 8, 9, 11, 12, 14, 15, 17, 18, 40, null].map(min)).toEqual([15, 20, 20, 30, 30, 40, 40, 60, 60, 0, 0, 0]);
   expect(ageNow({ age: 8, at: now }, now + 366 * 86_400_000)).toBe(9);
   expect([parseAge(""), parseAge("10"), parseAge("0"), parseAge("9.5")]).toEqual([null, 10, "bad", "bad"]);
   expect(clock(65)).toBe("1:05");
@@ -24,10 +24,10 @@ test("a session goes on after a short pause and starts again after a break", () 
   if (typeof a === "string") throw new Error(a);
   useAccount(a.id);
   addPlay(600, 0, now);
-  addPlay(60, 0, now + 10 * MIN);
-  expect(playSession(a.id, now + 20 * MIN).sec).toBe(660);
-  expect(breakLeft(playSession(a.id, now + 20 * MIN), now + 20 * MIN)).toBe(20 * 60);
-  expect(playSession(a.id, now + 40 * MIN).sec).toBe(0);
+  addPlay(60, 0, now + 5 * MIN);
+  expect(playSession(a.id, now + 10 * MIN).sec).toBe(660);
+  expect(breakLeft(playSession(a.id, now + 10 * MIN), now + 10 * MIN)).toBe(5 * 60);
+  expect(playSession(a.id, now + 15 * MIN).sec).toBe(0);
   expect(parentCodes()).toEqual(["1234"]);
   deleteAccount(a.id);
   expect([...store.keys()].some((k) => k.includes(a.id))).toBe(false);
@@ -36,7 +36,7 @@ test("a session goes on after a short pause and starts again after a break", () 
 test("the session and the latest age follow the account", () => {
   const s = (sec: number, at: number) => ({ sec, extra: 0, at });
   expect(mergeSessions(s(900, now), s(300, now + 5 * MIN))).toMatchObject({ sec: 900, at: now + 5 * MIN });
-  expect(mergeSessions(s(900, now), s(5, now + 31 * MIN))!.sec).toBe(5);
+  expect(mergeSessions(s(900, now), s(5, now + 11 * MIN))!.sec).toBe(5);
   const old = { ...newSave(), guard: { age: 40, at: 1 } }, set = { ...newSave(), guard: { age: 9, at: 2 } };
   expect(mergeSaves(old, set).guard!.age).toBe(9);
   expect(mergeSaves(set, old).guard!.age).toBe(9);

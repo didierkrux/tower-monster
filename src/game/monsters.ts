@@ -375,6 +375,11 @@ export class Monster {
     this.drawBar();
   }
 
+  /** Only the closest ones carry their name and numbers: in a crowd they would cover each other. */
+  set labelled(on: boolean) {
+    this.bar.classList.toggle("plain", !on);
+  }
+
   /** The health bar, with the health left in numbers. */
   private drawBar(): void {
     const hp = Math.ceil(this.hp);

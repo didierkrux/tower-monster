@@ -419,25 +419,33 @@ export class Ui {
     el.classList.remove("show");
     void el.offsetWidth;
     el.classList.add("show");
+    document.body.classList.add("toasting");
     clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => el.classList.add("hidden"), seconds * 1000);
+    this.toastTimer = window.setTimeout(() => {
+      el.classList.add("hidden");
+      document.body.classList.remove("toasting");
+    }, seconds * 1000);
   }
 
   // ---- Modals ----------------------------------------------------------
 
-  /** A message box. Resolves with the index of the button pressed. */
-  /** `html`: extra trusted markup under the text (e.g. a QR code image). */
   /** What was typed in the last dialog's text field, if it had one. */
   dialogValue = "";
 
   /** what was typed in each field of the last dialog */
   dialogValues: string[] = [];
 
-  dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string, html = ""): Promise<number> {
+  /**
+   * A message box. Resolves with the index of the button pressed. `html`: extra trusted markup under the text
+   * (e.g. a QR code). Enter or E presses the first button, Escape the last (the one that closes or changes nothing).
+   * `careful`: the first button does something that can't be undone at once, so no key pressed while playing sets it off.
+   * `choose`: every button matters, so Escape does nothing.
+   */
+  dialog(title: string, paragraphs: string[], buttons: string[] = ["OK"], speaker?: string, html = "", keys: { careful?: boolean; choose?: boolean } = {}): Promise<number> {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#dialog");
-    el.innerHTML = `<div class="box">
+    el.innerHTML = `<div class="box" tabindex="-1">
       ${speaker ? `<div class="speaker">${esc(speaker)}</div>` : ""}
       <h2>${esc(title)}</h2>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${html}
       <div class="buttons">${buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? "primary" : ""}">${esc(b)}</button>`).join("")}</div>
@@ -454,6 +462,13 @@ export class Ui {
       };
       const onKey = (e: KeyboardEvent) => {
         const field = e.target instanceof HTMLInputElement ? e.target : null;
+        if (e.code === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!keys.choose) close(buttons.length - 1);
+          return;
+        }
+        if (e.target instanceof HTMLButtonElement && el.contains(e.target)) return; // reached with Tab: its own keys
         if (field) {
           // typing in a text field: only Enter does something (the field says which button)
           if (e.code === "Enter" && field.value.trim()) {
@@ -463,15 +478,19 @@ export class Ui {
           }
           return;
         }
+        // Space jumps: someone hopping about when a message comes up must not answer it.
         if (e.code === "Enter" || e.code === "Space" || e.code === "KeyE") {
           e.preventDefault();
           e.stopPropagation();
-          close(0);
+          if (e.code === "Enter" || (e.code === "KeyE" && !keys.careful)) close(0);
         }
       };
       setTimeout(() => window.addEventListener("keydown", onKey, true), 150);
       el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
-      el.querySelector<HTMLButtonElement>("button")?.focus();
+      // Open at the top (focusing a button would scroll down to it).
+      const box = el.querySelector<HTMLElement>(".box")!;
+      box.focus({ preventScroll: true });
+      box.scrollTop = 0;
     });
   }
 

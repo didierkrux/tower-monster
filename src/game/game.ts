@@ -391,7 +391,7 @@ export class Game {
   private async logOut(): Promise<void> {
     if (this.mode !== "play" || this.ui.isPanelOpen) return;
     this.mode = "busy";
-    const c = await this.ui.dialog(t("out.ask", { name: this.playerName }), [t("out.text")], [t("menu.logout"), t("acc.no")]);
+    const c = await this.ui.dialog(t("out.ask", { name: this.playerName }), [t("out.text")], [t("menu.logout"), t("acc.no")], undefined, "", { careful: true });
     if (c === 0) {
       this.ui.loading(t("out.saving"));
       writeSave(this.save);
@@ -747,7 +747,7 @@ export class Game {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t("help")}</div><p class="credits-small">${t("title.credits")} · v${__APP_VERSION__}</p>`);
+    await this.ui.dialog(t("menu.help"), [], ["OK"], undefined, `<div class="help-text">${t(document.body.classList.contains("touch") ? "help.touch" : "help")}</div><p class="credits-small">${t("title.credits")} · v${__APP_VERSION__}</p>`);
     this.mode = "play";
     this.input.reset();
   }
@@ -1057,7 +1057,7 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     const yes = (await this.ui.dialog(t(friend ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t(friend ? "fr.askText" : "fr.inviteText")],
-      [t(friend ? "fr.accept" : "fr.inviteYes"), t(friend ? "fr.later" : "fr.inviteNo")])) === 0;
+      [t(friend ? "fr.accept" : "fr.inviteYes"), t(friend ? "fr.later" : "fr.inviteNo")], undefined, "", { careful: true })) === 0;
     this.mode = "play";
     this.input.reset();
     if (!yes) return;
@@ -2073,7 +2073,7 @@ export class Game {
     audio.play("death");
     writeSave(this.save);
     const floor = this.floor;
-    const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")]);
+    const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")], undefined, "", { careful: true, choose: true });
     this.player.revive();
     this.player.hp = this.maxHp;
     this.player.mana = this.player.maxMana;
@@ -2641,6 +2641,8 @@ export class Game {
           this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color),
       };
       for (const m of this.monsters) m.update(dt, ctx, this.stage.camera);
+      if (this.monsters.length > 3) this.monsters.map((m) => ({ m, d: m.position.distanceToSquared(p.position) })).sort((a, b) => a.d - b.d).forEach(({ m }, i) => (m.labelled = i < 3));
+      else for (const m of this.monsters) m.labelled = true;
       this.monsters = this.monsters.filter((m) => {
         if (m.gone) m.dispose();
         return !m.gone;

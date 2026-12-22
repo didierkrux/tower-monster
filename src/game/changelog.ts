@@ -5,6 +5,12 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.40.0", date: "2026-12-22", emoji: "📱", title: { fr: "Plus confortable", en: "More comfortable" }, items: [
+    { fr: "Sur téléphone : des boutons plus grands, et des cartes où l'on achète sans faire défiler", en: "On phones: bigger buttons, and cards you can buy from without scrolling" },
+    { fr: "Une aide pour jouer avec les doigts, dans ☰ > Commandes", en: "Help for playing with your fingers, in ☰ > Controls" },
+    { fr: "Échap ferme toutes les fenêtres, et sauter ne valide plus rien par erreur", en: "Esc closes every window, and jumping no longer answers a message by mistake" },
+    { fr: "Le nom des monstres ne s'affiche que pour les 3 plus proches", en: "Monster names only show for the 3 closest" },
+  ] },
   { version: "0.39.0", date: "2026-12-22", emoji: "📰", title: { fr: "Journal des nouveautés", en: "What's new" }, items: [
     { fr: "Tout ce qui a changé depuis le début, dans ☰ > Nouveautés", en: "Everything that changed since the start, in ☰ > What's new" },
     { fr: "Après une mise à jour, le jeu te dit ce qui est nouveau", en: "After an update, the game tells you what's new" },

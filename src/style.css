@@ -494,3 +494,53 @@ body.touch .slot .name { display: none; }
 .news small { opacity: 0.65; }
 .news ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.4; }
 @media (max-height: 480px) { .news { max-height: 42vh; margin-bottom: 6px; } }
+
+/* Monsters further away: just a thin bar */
+.hpbar.plain { height: 5px; width: 44px; }
+.hpbar.plain > span, .hpbar.plain > b { display: none; }
+
+/* Messages near the top, clear of the player and the fight */
+#toast { top: 15%; }
+#toast .t { font-size: 36px; }
+#toast .s { font-size: 17px; }
+body.touch #toast { top: calc(48px + var(--sat)); }
+body.touch #toast .t { font-size: 23px; line-height: 1.15; }
+body.touch #toast .s { font-size: 14px; margin-top: 2px; }
+body.touch.toasting #prompt { margin-top: 74px; }
+
+/* Message boxes: the buttons stay in sight, however long the text */
+#dialog .box:focus { outline: none; }
+#dialog .box { padding-bottom: 0; }
+#dialog .buttons { position: sticky; bottom: 0; z-index: 1; padding: 14px 0 16px; margin-top: 4px; background: linear-gradient(transparent, #211d2c 14px); }
+
+/* Action bar: whole names on computers, counts readable over the pictures */
+body:not(.touch) .slot { width: 88px; height: 74px; }
+body:not(.touch) .slot .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 10px; }
+.slot .count { z-index: 1; background: rgb(0 0 0 / 0.7); border-radius: 6px; padding: 1px 4px; top: 2px; right: 2px; }
+
+#panel .close, #menu .close { min-width: 42px; min-height: 40px; }
+
+/* Fingers need room */
+body.touch #top-buttons button { min-height: 42px; min-width: 48px; }
+body.touch .modal .close, body.touch #menu .back { min-height: 44px; min-width: 48px; }
+body.touch .card .actions button, body.touch #dialog .buttons button { min-height: 42px; }
+body.touch #lang-switch button { min-height: 38px; min-width: 46px; }
+body.touch #accounts button { min-height: 42px; }
+body.touch .menu-links a { display: inline-block; padding: 10px 12px; }
+
+/* Short screens (phones on their side): picture beside the text, so the buttons fit without scrolling */
+@media (max-height: 480px) {
+  .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { flex-direction: row; gap: 10px; }
+  .card .thumb, .card .img { flex: none; width: 62px; height: 62px; }
+  .card .img { width: 76px; height: 92px; }
+  .card .thumb img { width: 58px; height: 58px; }
+  .card .icon { flex: none; width: 30px; height: 30px; }
+  .card .body { min-width: 0; gap: 4px; }
+  .card .title { font-size: 15px; gap: 5px; }
+  .card .desc { font-size: 12px; line-height: 1.25; }
+  .card .stats span { font-size: 10.5px; padding: 1px 6px; }
+  .card input { min-width: 0; width: 100%; box-sizing: border-box; }
+  #panel .head { margin-bottom: 6px; }
+}
+body.touch.has-boss #toast { top: calc(84px + var(--sat)); }

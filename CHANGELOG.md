@@ -2,6 +2,15 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.40.0 · 📱 More comfortable
+
+_2026-12-22_
+
+- On phones: bigger buttons, and cards you can buy from without scrolling
+- Help for playing with your fingers, in ☰ > Controls
+- Esc closes every window, and jumping no longer answers a message by mistake
+- Monster names only show for the 3 closest
+
 ## 0.39.0 · 📰 What's new
 
 _2026-12-22_

@@ -5,7 +5,8 @@ import type { Input } from "./input";
 import { Collider, resolve } from "./physics";
 import { collapse, limp } from "./dying";
 import { attachGear } from "./gear";
-import { isLunar } from "./lunar";
+import type { Planet } from "./catalog";
+import { look } from "./look";
 import { buildWeapon } from "./weapons";
 
 const ARMS_DOWN = armsDownFrame();
@@ -99,10 +100,12 @@ export class Player {
   mana = 100;
   maxMana = 100;
   falling = false;
-  /** 1 on Earth; lower on the moon */
+  /** 1 on Earth; lower on the moon and Mars */
   gravity = 1;
   /** can't move or act (menus, transitions, dead) */
   frozen = false;
+  /** a film moves the Meebit itself, with this motion (see rocket.ts) */
+  puppet: MotionName | null = null;
   dead = false;
 
   private vy = 0;
@@ -232,13 +235,13 @@ export class Player {
     this.setGear(this.gearOwned);
   }
 
-  /** dressed for the moon (see lunar.ts) */
-  gearLunar = false;
+  /** the planet it is dressed for (see look.ts) */
+  gearLook: Planet = "earth";
 
   /** Wear what's in `owned`: armour, and the clothes put on. */
   setGear(owned: string[]): void {
     this.gearOwned = [...owned];
-    this.gearLunar = isLunar();
+    this.gearLook = look();
     this.undress?.();
     const { parts, off } = attachGear(this.meebit.rig, owned);
     this.gearParts = parts;
@@ -394,7 +397,10 @@ export class Player {
     this.hurtFor = Math.max(0, this.hurtFor - dt);
     m.tint(0xff2020, this.hurtFor > 0 ? 0.8 : 0);
 
-    if (this.falling) {
+    if (this.puppet) {
+      this.walking = false;
+      this.play(this.puppet);
+    } else if (this.falling) {
       this.vy = Math.max(this.vy - GRAVITY * this.gravity * dt, -30 * Math.sqrt(this.gravity));
       this.position.y += this.vy * dt;
       this.yaw += dt * 1.5;

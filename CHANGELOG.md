@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.44.0 · 🚀 By rocket to Mars
+
+_2026-12-22_
+
+- Beat the moon's last guardian (world 20, level 5): your Meebit walks into a rocket by itself and takes off for Mars
+- The Mars World: everything is red, with exploring NASA robots, a greenhouse and sometimes a few drops of rain
+- Martian weapons, armour, clothes, shops and monsters. You hit 6 times harder there
+
 ## 0.43.1 · 🌕 Moons for money
 
 _2026-12-22_

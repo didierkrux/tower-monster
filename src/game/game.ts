@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MOON_POWER, onMoon, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -16,7 +16,7 @@ import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAcco
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
-import { isLunar, setLunar } from "./lunar";
+import { look, setLook } from "./look";
 import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
@@ -39,7 +39,9 @@ import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
 import { DEATH_TIME, Soul } from "./dying";
 import { currentSeason } from "./season";
-import { buildMoon, moonShopDoor } from "./moon";
+import { baseShopDoor, buildMoon, MOON_SHOPS } from "./moon";
+import { buildMars, MARS_SHOPS } from "./mars";
+import { RocketFilm, RocketFlight } from "./rocket";
 import { SpaceTrip } from "./space";
 import { nextLevel, teamLevel } from "./teamplay";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
@@ -219,7 +221,7 @@ export class Game {
     const keep = p ? { at: p.position.clone(), yaw: p.yaw } : null;
     const fresh = this.mode === "title"
       ? buildVillage({ openShop: () => {}, enterTower: () => {} })
-      : area.kind === "village" ? this.makeVillage() : area.kind === "moon" ? this.makeMoon() : area.kind === "shop" ? this.makeShopRoom(this.shopKind)
+      : area.kind === "village" ? this.makeVillage() : area.kind === "moon" ? this.makeMoon() : area.kind === "mars" ? this.makeMars() : area.kind === "shop" ? this.makeShopRoom(this.shopKind)
       : area.kind === "training" ? this.makeTraining(this.trainingKind) : this.makeLobby();
     this.setArea(fresh);
     if (p && keep) {
@@ -942,7 +944,7 @@ export class Game {
       const r = online.get(id);
       if (!r) return t("fr.offline");
       const a = r.area;
-      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
+      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
     };
     const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
@@ -1145,6 +1147,7 @@ export class Game {
       this.ui.toast(t("moon.landed"), t("moon.landed.sub"), 4.5);
       return;
     }
+    if (this.area?.kind === "mars") return this.ui.toast(t("mars.landed"), t("mars.landed.sub"), 5);
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
     this.ui.toast(t("landed.title"), t(currentSeason() === "christmas" ? "landed.christmas" : "landed.sub"), 3.5);
@@ -1192,7 +1195,7 @@ export class Game {
       this.player.gravity = area.gravity ?? 1;
       this.player.place(area.spawn, area.spawnYaw);
       if (this.player.meebit) this.player.setWeapon(this.weaponInHand()); // a training room may lend another one
-      if (this.player.meebit && this.player.gearLunar !== isLunar()) this.player.setGear(this.dressed());
+      if (this.player.meebit && this.player.gearLook !== look()) this.player.setGear(this.dressed());
     }
     this.camLook.copy(area.spawn);
   }
@@ -1227,7 +1230,7 @@ export class Game {
   }
 
   private makeVillage(): Area {
-    this.home = "village";
+    this.home = "earth";
     return buildVillage({
       openShop: (kind) => this.enterShop(kind),
       enterTraining: (kind) => this.go(() => this.makeTraining(kind)),
@@ -1241,21 +1244,21 @@ export class Game {
     });
   }
 
-  /** where the tower's doors lead out: the village, or the moon */
-  private homeNow: "village" | "moon" = "village";
-  private get home(): "village" | "moon" {
+  /** the planet: where the tower's doors lead out */
+  private homeNow: Planet = "earth";
+  private get home(): Planet {
     return this.homeNow;
   }
   /** Moving there also changes the look and the strength of everything you own. */
-  private set home(h: "village" | "moon") {
+  private set home(h: Planet) {
     this.homeNow = h;
-    setLunar(h === "moon");
+    setLook(h);
     setMoney(h === "moon" ? { fr: "lunes", en: "moons" } : null);
-    document.body.dataset.planet = h === "moon" ? "moon" : "earth"; // the coins' picture (style.css)
+    document.body.dataset.planet = h; // the coins' picture (style.css)
   }
   /** how much harder everything hits here */
   private get power(): number {
-    return this.home === "moon" ? MOON_POWER : 1;
+    return POWER[this.home];
   }
   private weaponHit(w: WeaponDef, level: number): number {
     return weaponDamage(w, level) * this.power;
@@ -1264,35 +1267,50 @@ export class Game {
     return spellDamage(s, level) * this.power;
   }
 
-  private makeMoon(): Area {
+  private makeMoon(launch = false): Area {
     this.home = "moon";
     return buildMoon({
       openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
       backToEarth: () => this.fly("earth"),
+      toMars: () => this.fly("mars"),
+      canGoToMars: () => this.unlockedFloors() >= MARS_FLOOR,
+    }, launch);
+  }
+
+  private makeMars(): Area {
+    this.home = "mars";
+    return buildMars({
+      openShop: (kind) => this.enterShop(kind),
+      enterTower: () => this.go(() => this.makeLobby()),
+      backToEarth: () => this.fly("earth"),
+      backToMoon: () => this.fly("moon"),
     });
   }
 
   /** Out of the tower. */
   private goOut(): void {
-    if (this.home === "village") return this.goVillage();
-    this.goMoon(new Vector3(0, 0, 8.4), 0);
+    if (this.home === "earth") return this.goVillage();
+    this.goBase(new Vector3(0, 0, 8.4), 0);
   }
 
-  private goMoon(at: Vector3, yaw: number): void {
+  /** On the moon or Mars, at a door. */
+  private goBase(at: Vector3, yaw: number): void {
     this.go(() => {
-      const m = this.makeMoon();
+      const m = this.home === "mars" ? this.makeMars() : this.makeMoon();
       m.spawn.copy(at);
       (m as { spawnYaw: number }).spawnYaw = yaw;
       return m;
     });
   }
 
-  private trip: SpaceTrip | null = null;
+  private trip: SpaceTrip | RocketFlight | null = null;
+  private film: RocketFilm | null = null;
 
   /** Through the vortex to the moon (or back), then down from the sky. */
-  private async fly(to: "moon" | "earth"): Promise<void> {
+  private async fly(to: Planet): Promise<void> {
     if (this.mode !== "play") return;
+    if (to === "mars" || (to === "moon" && this.home === "mars")) return this.ride(to);
     this.mode = "busy";
     this.input.reset();
     const p = this.player, body = document.body;
@@ -1334,6 +1352,76 @@ export class Game {
     this.mode = "play";
   }
 
+  /** Between the moon and Mars: the Meebit walks into the rocket by itself, and out of it over there. */
+  private async ride(to: "mars" | "moon"): Promise<void> {
+    this.mode = "busy";
+    this.input.reset();
+    const p = this.player, body = document.body, from = to === "mars" ? "moon" : "mars";
+    let skipped = false;
+    const film = (leg: "leave" | "arrive", area: Area) => {
+      this.setArea(area);
+      this.film = new RocketFilm(leg, p, area.rocket!, this.effects, {
+        count: (n) => {
+          this.ui.toast(`${n}`, "", 0.7);
+          audio.play("click");
+        },
+        sound: (s) => audio.play(s),
+      });
+    };
+    // Once seen, it can be skipped.
+    const skip = document.createElement("button");
+    skip.id = "skip-trip";
+    skip.textContent = t("moon.skip");
+    skip.onclick = () => {
+      skipped = true;
+      skip.remove();
+      this.film?.skip();
+      this.trip?.skip();
+    };
+    if (this.save.mars) body.append(skip);
+    audio.play("portal");
+    await this.ui.fade(() => {
+      this.clearCombat();
+      p.setFirstPerson(false);
+      this.hand.hide();
+      p.falling = false;
+      body.classList.add("film");
+      film("leave", from === "moon" ? this.makeMoon(true) : this.makeMars());
+    });
+    await this.film!.done;
+    if (!skipped) {
+      await this.ui.fade(() => {
+        this.film!.end();
+        this.film = null;
+        this.trip = new RocketFlight(from, to);
+        body.classList.add("in-space");
+      });
+      await this.trip!.done;
+    }
+    await this.ui.fade(() => {
+      this.trip?.dispose();
+      this.trip = null;
+      this.film?.end();
+      body.classList.remove("in-space");
+      film("arrive", to === "mars" ? this.makeMars() : this.makeMoon(true));
+      if (skipped) this.film!.skip();
+      if (to === "mars" && !this.save.mars) {
+        this.save.mars = true;
+        writeSave(this.save);
+      }
+    });
+    await this.film!.done;
+    this.film!.end();
+    this.film = null;
+    skip.remove();
+    body.classList.remove("film");
+    this.camYaw = p.yaw + Math.PI + 0.9; // beside the rocket, not through it
+    this.camLook.copy(p.position).setY(1);
+    this.mode = "play";
+    if (to === "mars") this.landed();
+    else this.ui.toast(t("moon.back"), "", 3);
+  }
+
   /** Back to the village: by default out of the tower door, or at `at` (a shop's door). */
   private goVillage(at?: Vector3, yaw = 0): void {
     this.go(() => {
@@ -1352,7 +1440,7 @@ export class Game {
       leaderboard: () => void this.showLeaderboard(),
       climb: () => this.chooseFloor(),
       leave: () => this.goOut(),
-      leaveLabel: () => t(this.home === "moon" ? "moon.outside" : "prompt.leaveLobby"),
+      leaveLabel: () => t(this.home === "moon" ? "moon.outside" : this.home === "mars" ? "mars.outside" : "prompt.leaveLobby"),
       nextFloorLabel: () => (this.picksLevel() ? t("prompt.chooseLevel") : this.nextFloorLabel(1)),
     });
   }
@@ -1370,7 +1458,7 @@ export class Game {
 
   private makeFloor(floor: number): Area {
     this.floor = floor;
-    this.home = onMoon(floor) ? "moon" : "village";
+    this.home = planetOf(floor);
     this.cleared = false;
     this.fought = false;
     const world = worldDef(worldOf(floor));
@@ -1378,12 +1466,12 @@ export class Game {
       // Up from here: the next level after this one (even when replaying an old level), the same for the whole team.
       climb: () => {
         const next = this.nextFloor();
-        if (onMoon(next) && !onMoon(this.floor)) return void this.fly("moon"); // the tenth world is beaten
+        if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last world is beaten
         this.go(() => this.makeFloor(next), () => this.announceFloor());
       },
       leave: () => this.goOut(),
       hall: () => this.go(() => this.makeLobby()),
-      nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloorLabel(this.nextFloor())),
+      nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
       isCleared: () => this.cleared,
     }, floor);
     const level = levelInWorld(floor);
@@ -1669,18 +1757,21 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     this.player.frozen = true;
-    let pick = 0, fly = false;
-    // On Earth: its levels, and the way to the moon once they are all beaten. On the moon: the moon's.
-    const moon = this.home === "moon" && onMoon(n), top = moon ? n : Math.min(n, MOON_FLOOR - 1), count = moon ? n - MOON_FLOOR + 1 : top;
-    const toMoon: Card[] = !moon && onMoon(n) ? [{
-      title: `🌙 ${t("moon.go")}`, desc: t("moon.card"), icon: "#ff5fb0", badge: onMoon(this.save.floor) ? t("levels.next") : undefined,
+    let pick = 0, fly: Planet | null = null;
+    // This planet's levels, and the way to the ones further on once theirs are reached.
+    const home = planetOf(n) === "earth" || (this.home === "mars" && n < MARS_FLOOR) ? "earth" : this.home, [first, last] = floorsOn(home);
+    const top = Math.min(n, last), count = top - first + 1;
+    const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && first < from).map(([to]) => ({
+      title: to === "moon" ? `🌙 ${t("moon.go")}` : `🚀 ${t("mars.go")}`, desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
+      badge: planetOf(this.save.floor) === to ? t("levels.next") : undefined,
       actions: [{ label: t("moon.start"), primary: true, onClick: () => {
-        fly = true;
+        fly = to;
         this.ui.closePanel();
       } }],
-    }] : [];
+    }));
     const team = this.teamCards((f) => {
-      if (onMoon(f) && this.home !== "moon" && onMoon(n)) fly = true;
+      const to = planetOf(f);
+      if (to !== "earth" && to !== this.home && planetOf(n) !== "earth" && n >= floorsOn(to)[0]) fly = to;
       else pick = f;
       this.ui.closePanel();
     });
@@ -1700,17 +1791,17 @@ export class Game {
       };
     };
     // First page: what to do now. Then one page for each world, the latest first.
-    const now = t("levels.now"), next = this.save.floor, onNow = !toMoon.some((c) => c.badge) && next <= top && next > top - count;
+    const now = t("levels.now"), next = this.save.floor, onNow = next <= top && next >= first;
     this.ui.firstTab(t("levels.title"));
     this.ui.panel(t("levels.title"), t("levels.sub"), () => [
-      ...[...team, ...toMoon].map((c): Card => ({ ...c, tab: now })),
+      ...[...team, ...away].map((c): Card => ({ ...c, tab: now })),
       ...(onNow ? [{ ...level(next), tab: now, wide: alone }] : []),
       ...Array.from({ length: count }, (_, i): Card => ({ ...level(top - i), tab: t("levels.world", { w: worldOf(top - i) }) })),
     ], () => {
       this.player.frozen = false;
       this.mode = "play";
       this.input.reset();
-      if (fly) void this.fly("moon");
+      if (fly) void this.fly(fly);
       else if (pick) this.go(() => this.makeFloor(pick), () => this.announceFloor());
     }, () => this.save.coins);
   }
@@ -1772,6 +1863,16 @@ export class Game {
     } else {
       this.ui.toast(t("toast.cleared", { l: levelInWorld(floor) }), t("toast.cleared.sub", { n: bonus }), 3);
     }
+    // The moon's last guardian: after the dance, off to Mars, without looking for the portal.
+    if (floor === MARS_FLOOR - 1 && (isNew || this.nextFloor() === MARS_FLOOR)) this.leaveForMars(5500);
+  }
+
+  private leaveForMars(ms: number): void {
+    setTimeout(() => {
+      if (this.area?.kind !== "floor" || this.floor !== MARS_FLOOR - 1 || !this.cleared) return; // already gone
+      if (this.mode !== "play" || this.ui.isPanelOpen || this.player.dead) return this.leaveForMars(700); // busy: a bit later
+      void this.fly("mars");
+    }, ms);
   }
 
   private trySpell(): void {
@@ -2170,7 +2271,7 @@ export class Game {
       t("stat.rate", { n: (1 / w.cooldown).toFixed(1) }), t("stat.dps", { n: Math.round(n / w.cooldown) }),
       t("stat.range", { n: w.range }), t(w.ranged ? "width.arrow" : `width.${width}`), t("stat.push", { n: w.knockback }),
       ...(w.style === "spear" ? [t("stat.throw", { n: Math.round(n * THROW_POWER) })] : []),
-      ...(this.power > 1 ? [t("stat.moon", { n: this.power })] : []),
+      ...(this.home === "earth" ? [] : [t(this.home === "moon" ? "stat.moon" : "stat.mars", { n: this.power })]),
     ];
   }
 
@@ -2494,8 +2595,8 @@ export class Game {
     return buildShopRoom(kind, info.title, {
       talk: () => void this.talkToKeeper(kind),
       leave: () => {
-        const moon = this.home === "moon", d = moon ? moonShopDoor(kind) : shopDoor(kind);
-        if (moon) this.goMoon(d.at, d.yaw);
+        const base = this.home !== "earth", d = base ? baseShopDoor(this.home === "moon" ? MOON_SHOPS : MARS_SHOPS, kind) : shopDoor(kind);
+        if (base) this.goBase(d.at, d.yaw);
         else this.goVillage(d.at, d.yaw);
       },
       card: (i) => this.shopInfo(kind, false).cards()[i] ?? null,
@@ -2512,7 +2613,7 @@ export class Game {
         this.effects.burst(at.setY(1.2), 0xffd23f, 16, 3, 0.1, true);
         this.effects.text(at.setY(2.4), "✓", "gold");
       },
-    }, this.home === "moon");
+    });
   }
 
   /** The shopkeeper explains what they sell and how it works, then can show the full list. */
@@ -2698,6 +2799,7 @@ export class Game {
       if (this.mode !== "title" && !this.ui.isPanelOpen && input.wasPressed("KeyV")) this.cycleView();
       this.steerCamera(dt, playing);
       const first = this.inFirst;
+      this.film?.step(dt);
       p.update(dt, input, area.colliders, area.bound, this.camYaw, first ? this.camYaw + Math.PI : undefined);
       p.setFirstPerson(first);
       if (!first) this.hand.hide();
@@ -2889,14 +2991,21 @@ export class Game {
   /** Looking through the Meebit's eyes right now. */
   private get inFirst(): boolean {
     const p = this.player;
-    return this.view === "first" && !!p && !this.trying && !p.falling && !p.dead && !p.motion?.startsWith("dance-");
+    return this.view === "first" && !!p && !this.film && !this.trying && !p.falling && !p.dead && !p.motion?.startsWith("dance-");
   }
 
   private updateCamera(dt: number): void {
     const p = this.player;
     const cam = this.stage.camera;
     const area = this.area!;
-    const inTower = area.kind !== "village" && area.kind !== "moon";
+    if (this.film) {
+      this.film.shoot(cam, dt);
+      this.setFov(cam.aspect < 1 ? 58 : 44);
+      this.stage.followWithSun(area.rocket!.x, area.rocket!.z);
+      this.placeNameTag();
+      return;
+    }
+    const inTower = !["village", "moon", "mars"].includes(area.kind);
     const look = p.position.clone().setY(p.position.y + (p.dead ? 0.9 : 1));
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
     if (this.trying) p.yaw += dt * 0.8;

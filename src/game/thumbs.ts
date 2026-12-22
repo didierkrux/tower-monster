@@ -3,7 +3,7 @@ import {
 } from "three";
 import { Meebit } from "../meebits";
 import { CLOTHES, GEAR, ITEMS, MonsterKind, SPELLS, WEAPONS, paletteOf, worldDef, worldOf } from "./catalog";
-import { isLunar } from "./lunar";
+import { look } from "./look";
 import { Monster } from "./monsters";
 import { showpiece } from "./shopRoom";
 
@@ -44,7 +44,7 @@ const items = new Map<string, string>();
 
 /** A picture of anything sold in the shops, by its id. Drawn once, the first time it's asked for. */
 export function itemThumb(id: string): string {
-  const key = isLunar() ? `${id}@moon` : id; // the moon's own look
+  const key = `${id}@${look()}`; // each planet has its own look
   let url = items.get(key);
   if (url === undefined) {
     const spell = SPELLS.find((s) => s.id === id);

@@ -58,16 +58,16 @@ export function spaceSky(radius: number, glow = 1): Group {
 }
 
 /** A planet in big pixels, to go with the blocky world. */
-export function planet(kind: "moon" | "earth", radius: number, lit: boolean): Mesh {
+export function planet(kind: "moon" | "earth" | "mars", radius: number, lit: boolean): Mesh {
   const W = 96, H = 48, cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
-  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : 5);
+  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : kind === "mars" ? 8 : 5);
   const dot = (x: number, y: number, r: number, color: string) => {
     c.fillStyle = color;
     for (const k of [-W, 0, W]) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (i * i + j * j <= r * r) c.fillRect(Math.round(x + k + i), Math.round(y + j), 1, 1);
   };
-  c.fillStyle = kind === "moon" ? "#c9c7d2" : "#2f78d8";
+  c.fillStyle = kind === "moon" ? "#c9c7d2" : kind === "mars" ? "#c4532c" : "#2f78d8";
   c.fillRect(0, 0, W, H);
   if (kind === "moon") {
     for (let i = 0; i < 700; i++) dot(rand() * W, rand() * H, 0, rand() > 0.5 ? "#bbb9c6" : "#d8d6df");
@@ -76,6 +76,20 @@ export function planet(kind: "moon" | "earth", radius: number, lit: boolean): Me
       const x = rand() * W, y = 5 + rand() * 38, r = 1 + Math.floor(rand() * 3);
       dot(x, y, r + 1, "#e4e2ea");
       dot(x, y, r, "#8f8da2");
+    }
+  } else if (kind === "mars") {
+    for (let i = 0; i < 700; i++) dot(rand() * W, rand() * H, 0, rand() > 0.5 ? "#b54a26" : "#d2683c");
+    for (let i = 0; i < 8; i++) {
+      let x = rand() * W, y = 12 + rand() * 24;
+      for (let k = 0; k < 10; k++) dot((x += rand() * 7 - 2), (y += rand() * 3 - 1.5), 1 + rand() * 2, k % 3 ? "#8f3a22" : "#e08a58");
+    }
+    for (let i = 0; i < 16; i++) dot(rand() * W, 8 + rand() * 32, 1, "#7a3020");
+    // The great canyon, and ice at the poles.
+    for (let i = 0; i < 30; i++) dot(30 + i, 24 + Math.sin(i * 0.5) * 1.5, i % 4 ? 0 : 1, "#5f2418");
+    for (let x = 0; x < W; x++) {
+      c.fillStyle = "#fff4ea";
+      c.fillRect(x, 0, 1, 3 + Math.round(Math.sin(x * 0.4) + rand()));
+      c.fillRect(x, H - 2, 1, 2);
     }
   } else {
     for (let i = 0; i < 9; i++) {

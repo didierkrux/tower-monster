@@ -75,14 +75,20 @@ test("weapons: every rank is used, and within a family a stronger weapon ranks h
   }
 });
 
-test("the moon comes right after the tenth world", async () => {
-  const { MOON_FLOOR, onMoon, paletteOf, worldDef, worldOf } = await import("../src/game/catalog");
-  expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR)]).toEqual([10, 11]);
-  expect([onMoon(50), onMoon(51)]).toEqual([false, true]);
-  expect(worldDef(10).name.en).toBe("Robot City");
-  // Eleven looks: ten worlds and the moon, none twice.
-  const all = Array.from({ length: 11 }, (_, i) => i + 1);
-  expect(new Set(all.map((w) => worldDef(w).name.en)).size).toBe(11);
-  expect(new Set(all.map(paletteOf)).size).toBe(11);
-  for (const w of [11, 12, 40]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Moon World", 5]);
+test("the moon comes after the tenth world, and Mars after the twentieth", async () => {
+  const { floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, worldDef, worldOf } = await import("../src/game/catalog");
+  expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR), worldOf(MARS_FLOOR - 1), worldOf(MARS_FLOOR)]).toEqual([10, 11, 20, 21]);
+  expect([1, 50, 51, 100, 101, 500].map(planetOf)).toEqual(["earth", "earth", "moon", "moon", "mars", "mars"]);
+  expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars")]).toEqual([[1, 50], [51, 100], [101, Infinity]]);
+  // Twelve looks: ten worlds, the moon and Mars, none twice.
+  const all = [...Array.from({ length: 11 }, (_, i) => i + 1), 21];
+  expect(new Set(all.map((w) => worldDef(w).name.en)).size).toBe(12);
+  expect(new Set(all.map(paletteOf)).size).toBe(12);
+  for (const w of [11, 20]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Moon World", 5]);
+  for (const w of [21, 40]) expect([worldDef(w).name.en, paletteOf(w)]).toEqual(["The Mars World", 11]);
+  // Things hit harder in step with the monsters' health: arriving on Mars is about as hard as arriving on the moon.
+  const { difficulty } = await import("../src/game/catalog");
+  const hits = (f: number) => difficulty(f) / POWER[planetOf(f)];
+  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeGreaterThan(0.8);
+  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeLessThan(1.1);
 });

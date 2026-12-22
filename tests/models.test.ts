@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { changeClothes, CLOTHES, GEAR, WEAPONS, wornClothes } from "../src/game/catalog";
 import { buildClothes } from "../src/game/clothes";
 import { buildGear } from "../src/game/gear";
-import { setLunar } from "../src/game/lunar";
+import { setLook } from "../src/game/look";
 import { buildWeapon } from "../src/game/weapons";
 
 /** Pairs of faces of different colours lying in the same plane, facing the same way: they flicker. */
@@ -33,16 +33,16 @@ test.each(WEAPONS.map((w) => [w.id, w] as const))("no flickering faces on %s", (
   expect(flickers(model)).toEqual([]);
 });
 
-test.each([...GEAR.map((g) => [g.id, () => buildGear(g.id)] as const), ...WEAPONS.map((w) => [w.id, () => buildWeapon(w)] as const)])("no flickering faces on the moon's %s", (_, build) => {
+test.each((["moon", "mars"] as const).flatMap((p) => [...GEAR.map((g) => [p, g.id, () => buildGear(g.id)] as const), ...WEAPONS.map((w) => [p, w.id, () => buildWeapon(w)] as const)]))("no flickering faces on %s, on %s", (planet, _, build) => {
   const onEarth = build().children.length;
-  setLunar(true);
+  setLook(planet);
   try {
     const model = build();
     expect(model.children.length).not.toBe(0);
     expect(onEarth).toBeGreaterThan(0);
     expect(flickers(model)).toEqual([]);
   } finally {
-    setLunar(false);
+    setLook("earth");
   }
 });
 

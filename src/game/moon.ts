@@ -10,6 +10,7 @@ import { Npc } from "./npc";
 import type { Collider } from "./physics";
 import { disposeAll, planet, spaceSky } from "./space";
 import { portal } from "./tower";
+import { Rocket } from "./rocket";
 import { buildTower, fadeTower, ShopKind, TOWER_RADIUS } from "./village";
 import { box, seeded, sign, vary } from "./voxel";
 
@@ -17,6 +18,9 @@ export interface MoonActions {
   enterTower(): void;
   openShop(kind: ShopKind): void;
   backToEarth(): void;
+  /** the rocket to Mars, once its levels are reached */
+  toMars(): void;
+  canGoToMars(): boolean;
 }
 
 export const MOON_RADIUS = 32;
@@ -26,7 +30,8 @@ const DUST = 0x8a86a6, PINK = 0xff3f9f, ORANGE = 0xff7d1a;
 const EARTH_PORTAL = { x: -13, z: 9 };
 
 /** The same shops as in the village, in the moon base's own buildings. Their doors face the tower. */
-export const MOON_SHOPS: { kind: ShopKind; x: number; z: number; color: number }[] = [
+export type BaseShop = { kind: ShopKind; x: number; z: number; color: number };
+export const MOON_SHOPS: BaseShop[] = [
   { kind: "armory", x: -18, z: -2, color: ORANGE },
   { kind: "magic", x: -13, z: -16, color: 0x9b6bff },
   { kind: "heal", x: 13, z: -15, color: 0xff4a5a },
@@ -34,11 +39,11 @@ export const MOON_SHOPS: { kind: ShopKind; x: number; z: number; color: number }
   { kind: "gear", x: 18.5, z: 18, color: 0x3fd890 },
   { kind: "clothes", x: 7, z: -24, color: 0xffd23f },
 ];
-const shopYaw = (s: { x: number; z: number }): number => Math.atan2(-s.x, -s.z);
+export const shopYaw = (s: { x: number; z: number }): number => Math.atan2(-s.x, -s.z);
 
 /** Where one stands coming out of a shop, and the way one faces. */
-export function moonShopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
-  const s = MOON_SHOPS.find((x) => x.kind === kind)!, yaw = shopYaw(s);
+export function baseShopDoor(shops: BaseShop[], kind: ShopKind): { at: Vector3; yaw: number } {
+  const s = shops.find((x) => x.kind === kind)!, yaw = shopYaw(s);
   return { at: new Vector3(s.x + Math.sin(yaw) * 5, 0, s.z + Math.cos(yaw) * 5), yaw };
 }
 
@@ -51,34 +56,19 @@ const CREW: { token: number; x: number; z: number; yaw: number; motion: MotionNa
 ];
 
 /** A white suit with a round glass helmet and a pack on the back. */
-export function dressAsAstronaut(rig: MeebitRig): void {
+export function dressAsAstronaut(rig: MeebitRig, mars = false): void {
   const helmet = new Group();
-  const glass = new Mesh(new SphereGeometry(0.42, 18, 14), new MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
+  const glass = new Mesh(new SphereGeometry(0.42, 18, 14), new MeshStandardMaterial({ color: mars ? 0xffc890 : 0xcfe8ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
   glass.position.y = 0.16;
   helmet.add(glass);
   box(helmet, 0.6, 0.1, 0.56, 0xe9ecf2, 0, -0.16, 0);
   rig.attach(helmet, "head", new Vector3(0, 0, 0.02));
   const coat = new Group();
-  box(coat, 0.52, 0.5, 0.4, 0xf2f4f8, 0, 0.05, 0);
-  box(coat, 0.42, 0.52, 0.22, 0xc8ccd8, 0, 0.08, -0.3);
+  box(coat, 0.52, 0.5, 0.4, mars ? 0xc4552c : 0xf2f4f8, 0, 0.05, 0);
+  box(coat, 0.42, 0.52, 0.22, mars ? 0xf2cfa4 : 0xc8ccd8, 0, 0.08, -0.3);
   box(coat, 0.2, 0.14, 0.05, ORANGE, 0, 0.1, 0.21, { emissive: ORANGE, glow: 0.6 });
-  box(coat, 0.54, 0.08, 0.42, PINK, 0, -0.16, 0);
+  box(coat, 0.54, 0.08, 0.42, mars ? 0x43201a : PINK, 0, -0.16, 0);
   rig.attach(coat, "spine_03");
-}
-
-function rocket(g: Group, x: number, z: number): void {
-  const r = new Group();
-  r.position.set(x, 0, z);
-  for (const [w, h, y, c] of [[2.6, 1, 1.6, 0xd8dbe4], [2.8, 3.4, 3.6, 0xf4f5f9], [2.4, 1.4, 6, 0xf4f5f9], [1.8, 1, 7.2, PINK], [1.1, 0.9, 8.1, PINK], [0.4, 0.9, 8.9, ORANGE]] as const) box(r, w, h, w, c, 0, y, 0);
-  box(r, 1.1, 1.1, 0.1, 0x7ad8ff, 0, 4.4, 1.42, { emissive: 0x3aa8e8, glow: 0.8 });
-  box(r, 1.4, 1.4, 0.08, 0x8a90a4, 0, 4.4, 1.38);
-  box(r, 1.0, 1.7, 0.1, 0x9aa0b4, 0, 2.2, 1.42);
-  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    if (dz !== 1) box(r, dx ? 1.1 : 0.35, 2, dz ? 1.1 : 0.35, ORANGE, dx * 1.8, 1.4, dz * 1.8);
-    box(r, 0.3, 1.2, 0.3, 0x6a7084, dx * 1.7, 0.6, dz * 1.7);
-  }
-  box(r, 1.4, 0.6, 1.4, 0x4a4f60, 0, 0.9, 0);
-  g.add(r);
 }
 
 function rover(g: Group, x: number, z: number, yaw: number): void {
@@ -97,9 +87,17 @@ function rover(g: Group, x: number, z: number, yaw: number): void {
   g.add(r);
 }
 
-/** A module of the moon base: white walls, a coloured stripe, a glass dome with a light in it, and an airlock. */
-function module(parent: Group, s: (typeof MOON_SHOPS)[number]): void {
-  const g = new Group(), WHITE = 0xe9ebf2, GREY = 0x8a90a4;
+/** A shop's shape on the ground. Box colliders can't stand at an angle: circles fill it instead. */
+export function shopColliders(s: BaseShop): Collider[] {
+  const c = Math.cos(shopYaw(s)), n = Math.sin(shopYaw(s));
+  return [[0, 0, 2.7], [-1.75, -1.2, 1.6], [1.75, -1.2, 1.6], [-1.75, 1.2, 1.6], [1.75, 1.2, 1.6]]
+    .map(([u, v, r]) => ({ kind: "circle", x: s.x + u * c + v * n, z: s.z - u * n + v * c, r }));
+}
+
+const LUNAR_BASE = { wall: 0xe9ebf2, edge: 0x8a90a4, dome: 0xbfe4ff, door: 0x2a1e4a, sign: ["#1a1030", "#ffd6ec"] };
+/** A module of a space base: white walls, a coloured stripe, a glass dome with a light in it, and an airlock. */
+export function module(parent: Group, s: BaseShop, style = LUNAR_BASE): void {
+  const g = new Group(), WHITE = style.wall, GREY = style.edge;
   g.position.set(s.x, 0, s.z);
   g.rotation.y = shopYaw(s);
   box(g, 6.4, 0.5, 5.4, GREY, 0, 0.25, 0);
@@ -107,13 +105,13 @@ function module(parent: Group, s: (typeof MOON_SHOPS)[number]): void {
   box(g, 6.12, 0.3, 5.12, s.color, 0, 3.05, 0, { emissive: s.color, glow: 0.5 });
   box(g, 6.3, 0.3, 5.3, GREY, 0, 3.5, 0);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.5, 3.4, 0.5, GREY, sx * 2.95, 1.7, sz * 2.45);
-  const dome = new Mesh(new SphereGeometry(1.75, 20, 10, 0, 6.2832, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false }));
+  const dome = new Mesh(new SphereGeometry(1.75, 20, 10, 0, 6.2832, 0, Math.PI / 2), new MeshStandardMaterial({ color: style.dome, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false }));
   dome.position.y = 3.65;
   g.add(dome);
   box(g, 0.7, 0.9, 0.7, s.color, 0, 4.1, 0, { emissive: s.color, glow: 1.4, shadow: false });
   // The airlock, open and lit.
   box(g, 2.5, 2.75, 0.7, GREY, 0, 1.37, 2.65);
-  box(g, 1.7, 2.2, 0.1, 0x2a1e4a, 0, 1.12, 3.0, { emissive: s.color, glow: 0.55 });
+  box(g, 1.7, 2.2, 0.1, style.door, 0, 1.12, 3.0, { emissive: s.color, glow: 0.55 });
   for (const sx of [-1, 1]) {
     box(g, 0.16, 2.4, 0.14, s.color, sx * 0.98, 1.2, 3.02, { emissive: s.color, glow: 1.6, shadow: false });
     box(g, 1.1, 0.8, 0.1, 0x7ad8ff, sx * 2.05, 1.9, 2.53, { emissive: 0x3aa8e8, glow: 0.8 });
@@ -123,13 +121,14 @@ function module(parent: Group, s: (typeof MOON_SHOPS)[number]): void {
   box(g, 0.1, 1.8, 0.1, GREY, -2.4, 4.5, -1.8);
   box(g, 0.24, 0.24, 0.24, s.color, -2.4, 5.45, -1.8, { emissive: s.color, glow: 1.6, shadow: false });
   box(g, 1.7, 0.1, 1.3, 0x2f3f96, 2.1, 3.95, -1.6).rotation.x = 0.5;
-  const name = sign(t(`sign.${s.kind}` as Key), 3.4, "#1a1030", "#ffd6ec");
+  const name = sign(t(`sign.${s.kind}` as Key), 3.4, style.sign[0], style.sign[1]);
   name.position.set(0, 4.0, 2.72);
   g.add(name);
   parent.add(g);
 }
 
-export function buildMoon(actions: MoonActions): Area {
+/** `launch`: the rocket stands right in front of the Tower, for its film. */
+export function buildMoon(actions: MoonActions, launch = false): Area {
   const group = new Group();
   const colliders: Collider[] = [];
   const rand = seeded(11);
@@ -189,8 +188,6 @@ export function buildMoon(actions: MoonActions): Area {
     }
     colliders.push({ kind: "circle", x, z, r: 0.55 * s + 0.25 });
   }
-  rocket(group, 15.5, 7);
-  colliders.push({ kind: "circle", x: 15.5, z: 7, r: 2.3 });
   rover(group, 8.5, 17.5, -0.7);
   colliders.push({ kind: "circle", x: 8.5, z: 17.5, r: 1.6 });
   // A flag with a monster's face, planted where the first ones landed.
@@ -209,14 +206,14 @@ export function buildMoon(actions: MoonActions): Area {
 
   for (const s of MOON_SHOPS) {
     module(group, s);
-    // Box colliders can't stand at an angle: circles fill the building's shape instead.
-    const c = Math.cos(shopYaw(s)), n = Math.sin(shopYaw(s));
-    for (const [u, v, r] of [[0, 0, 2.7], [-1.75, -1.2, 1.6], [1.75, -1.2, 1.6], [-1.75, 1.2, 1.6], [1.75, 1.2, 1.6]]) {
-      colliders.push({ kind: "circle", x: s.x + u * c + v * n, z: s.z - u * n + v * c, r });
-    }
+    colliders.push(...shopColliders(s));
   }
 
   mergeStatic(group);
+
+  const rocket = launch ? new Rocket(group, 0, 21.5, Math.PI, PINK) : new Rocket(group, 15.5, 7, Math.atan2(-15.5, 7), PINK);
+  colliders.push(...rocket.colliders().slice(0, 1)); // its ramp is up
+  const boarding = rocket.at(0, 0, 3.4);
 
   const home = portal(0x4aa8ff, 1.5);
   home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
@@ -249,13 +246,14 @@ export function buildMoon(actions: MoonActions): Area {
     get name() {
       return t("moon.name");
     },
-    group, colliders,
+    group, colliders, rocket,
     bound: MOON_RADIUS,
     gravity: 0.35,
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...MOON_SHOPS.map((s) => at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind))),
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
+      { x: boarding.x, z: boarding.z, r: 1.9, get label() { return t("mars.go"); }, action: actions.toMars, enabled: actions.canGoToMars },
     ],
     spawn: MOON_LANDING.clone(),
     spawnYaw: 0,
@@ -264,6 +262,7 @@ export function buildMoon(actions: MoonActions): Area {
     update(dt, player, camera) {
       time += dt;
       fadeTower(tower, dt, player, camera);
+      rocket.fade(dt, player, camera);
       home.children[0].rotation.z = time;
       earth.rotation.y = time * 0.02;
       space.position.set(camera.x, 0, camera.z); // as far away wherever you walk

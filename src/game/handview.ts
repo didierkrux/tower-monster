@@ -1,6 +1,6 @@
 import { Group, MathUtils, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Vector3 } from "three";
 import type { WeaponDef } from "./catalog";
-import { isLunar } from "./lunar";
+import { look } from "./look";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
 import type { Player } from "./player";
@@ -39,7 +39,7 @@ export class HandView {
   private readonly spark: Mesh;
   private readonly sparkMat = keepMaterial(new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2 }));
   private weapon: WeaponDef | null = null;
-  private lunar = false;
+  private place = "earth";
   private walk = 0;
   private walkW = 0;
   private readonly last = new Vector3();
@@ -70,9 +70,9 @@ export class HandView {
   }
 
   update(dt: number, p: Player, w: WeaponDef, spellColor: number, cam: PerspectiveCamera, pitch: number): void {
-    if (w !== this.weapon || isLunar() !== this.lunar) {
+    if (w !== this.weapon || look() !== this.place) {
       this.weapon = w;
-      this.lunar = isLunar();
+      this.place = look();
       this.right.clear();
       const held = buildWeapon(w);
       if (w.style === "bow") held.rotation.z = Math.PI; // the belly away from the archer
@@ -162,8 +162,9 @@ export class HandView {
 /** A blocky gloved fist with a bit of sleeve, forearm running back along +Z. */
 function glove(g: Group): void {
   const at = new Group();
-  box(at, 0.13, 0.13, 0.15, isLunar() ? 0xf2f4f8 : 0x6b4a2b, 0, -0.01, 0, { shadow: false });
-  box(at, 0.15, 0.15, 0.06, isLunar() ? 0xff8a2a : 0x8a6538, 0, -0.03, 0.1, { shadow: false });
-  box(at, 0.13, 0.13, 0.9, isLunar() ? 0xd8dbe4 : 0x4a4a58, 0, -0.06, 0.56, { shadow: false });
+  const sleeve = { earth: [0x6b4a2b, 0x8a6538, 0x4a4a58], moon: [0xf2f4f8, 0xff8a2a, 0xd8dbe4], mars: [0x43201a, 0xf2cfa4, 0xc4552c] }[look()];
+  box(at, 0.13, 0.13, 0.15, sleeve[0], 0, -0.01, 0, { shadow: false });
+  box(at, 0.15, 0.15, 0.06, sleeve[1], 0, -0.03, 0.1, { shadow: false });
+  box(at, 0.13, 0.13, 0.9, sleeve[2], 0, -0.06, 0.56, { shadow: false });
   g.add(at);
 }

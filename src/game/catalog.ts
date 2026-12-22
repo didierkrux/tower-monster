@@ -348,7 +348,20 @@ export const WORLDS: WorldDef[] = [
 export const MOON_WORLD = 11;
 export const MOON_FLOOR = (MOON_WORLD - 1) * LEVELS_PER_WORLD + 1;
 const LUNAR: WorldDef = { name: { fr: "Le Monde lunaire", en: "The Moon World" }, floor: 0xa9a7b8, wall: 0x4a4470, sky: 0x120a1e, accent: 0xff5fb0, monsters: ["slime", "goblin", "bat", "golem", "shaman"] };
-export const onMoon = (floor: number): boolean => floor >= MOON_FLOOR;
+/** After the moon's ten worlds: Mars. */
+export const MARS_WORLD = 21;
+export const MARS_FLOOR = (MARS_WORLD - 1) * LEVELS_PER_WORLD + 1;
+const MARTIAN: WorldDef = { name: { fr: "Le Monde martien", en: "The Mars World" }, floor: 0xb8532f, wall: 0x7c3826, sky: 0x3c150e, accent: 0xff7a3a, monsters: ["goblin", "slime", "bat", "shaman", "golem"] };
+
+export type Planet = "earth" | "moon" | "mars";
+/** The planet whose Tower holds a level. */
+export function planetOf(floor: number): Planet {
+  return floor >= MARS_FLOOR ? "mars" : floor >= MOON_FLOOR ? "moon" : "earth";
+}
+/** The levels of a planet's Tower, from its first to its last (Mars never ends). */
+export function floorsOn(planet: Planet): [number, number] {
+  return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - 1] : [1, MOON_FLOOR - 1];
+}
 
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVELS_PER_WORLD) + 1;
@@ -356,13 +369,13 @@ export function worldOf(floor: number): number {
 export function levelInWorld(floor: number): number {
   return ((floor - 1) % LEVELS_PER_WORLD) + 1;
 }
-/** Ten worlds in the Tower, then the moon. */
+/** Ten worlds in the Tower, ten on the moon, then Mars. */
 export function worldDef(world: number): WorldDef {
-  return world >= MOON_WORLD ? LUNAR : WORLDS[Math.min(world, WORLDS.length) - 1];
+  return world >= MARS_WORLD ? MARTIAN : world >= MOON_WORLD ? LUNAR : WORLDS[Math.min(world, WORLDS.length) - 1];
 }
-/** Which of the monsters' colours a world uses (the sixth set is the moon's, then come worlds 6 to 10). */
+/** Which of the monsters' colours a world uses (the sixth set is the moon's, then come worlds 6 to 10, then Mars). */
 export function paletteOf(world: number): number {
-  return world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
+  return world >= MARS_WORLD ? 11 : world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
 }
 /** The first worlds are each a big step up in difficulty. */
 const STEEP_WORLDS = 5;
@@ -391,8 +404,8 @@ export function nextUnlocked(unlocked: number, floor: number): number {
   return floor === unlocked ? floor + 1 : unlocked;
 }
 
-/** Things from the moon hit this much harder there, where monsters have over 500 health. */
-export const MOON_POWER = 3;
+/** How much harder things hit on each planet, where monsters have more and more health. */
+export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6 };
 
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;

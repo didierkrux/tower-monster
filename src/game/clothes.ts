@@ -3,7 +3,9 @@ import {
 } from "three";
 import type { BodyType, MeebitRig } from "../meebits";
 import { CLOTHES, ClothesDef, ClothesId, wornClothes } from "./catalog";
-import { isLunar, LUNAR_CLOTHES } from "./lunar";
+import { look } from "./look";
+import { LUNAR_CLOTHES } from "./lunar";
+import { MARTIAN_CLOTHES } from "./martian";
 
 // Clothes for Meebits. The models come in layers (body, legs, head under upper, lower, shoes, hair, hat), and
 // every Meebit has one of three bodies. So a garment is a thin shell of small coloured squares cut to that body:
@@ -142,7 +144,7 @@ function build(id: ClothesId, f: Fit, skin: number | null = null): BufferGeometr
     }
     if (part === "legs") s.pair(f.leg, 0.003, bare);
   }
-  if (isLunar()) s.dye = LUNAR_CLOTHES[id]; // after the skin, which keeps its colour
+  if (look() !== "earth") s.dye = (look() === "moon" ? LUNAR_CLOTHES : MARTIAN_CLOTHES)[id]; // after the skin, which keeps its colour
   const [, ty0, , , ty1] = f.torso;
   /** Sleeves from the shoulder to `end`; `cuff` is the colour of the last squares. */
   const sleeves = (end: number, grow: number, paint: Paint) => {
@@ -242,7 +244,7 @@ function build(id: ClothesId, f: Fit, skin: number | null = null): BufferGeometr
       s.box([x0 + 0.03, y1 + 0.06, z0 + 0.03, x1 - 0.03, y1 + 0.12, z1 - 0.03], 0, (c) => (c.side === "bottom" ? null
         : c.side === "top" && Math.abs(c.x) < 0.03 && Math.abs(c.z - (z0 + z1) / 2) < 0.03 ? 0xf6f6f6 : pick(BLUE, c)));
       s.box([x0 + 0.02, BRIM - 0.004, z1 + 0.02, x1 - 0.02, BRIM + 0.026, z1 + 0.2], 0, (c) => (c.side === "bottom" ? 0x173070 : 0x1d3a86));
-      if (isLunar()) {
+      if (look() !== "earth") {
         // An aerial, to call the Earth.
         s.box([-0.012, y1 + 0.12, -0.04, 0.012, y1 + 0.26, -0.016], 0, () => 0x9aa0b4);
         s.box([-0.04, y1 + 0.25, -0.068, 0.04, y1 + 0.33, 0.012], 0, () => 0xffc93a);

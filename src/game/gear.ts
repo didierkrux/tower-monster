@@ -2,7 +2,9 @@ import { Group, Object3D, Vector3 } from "three";
 import type { MeebitRig } from "../meebits";
 import { wornArmor, wornClothes, type GearId } from "./catalog";
 import { dress } from "./clothes";
-import { isLunar, lunarGear } from "./lunar";
+import { look } from "./look";
+import { lunarGear } from "./lunar";
+import { martianGear } from "./martian";
 import { box } from "./voxel";
 
 // Blocky models of the gear shop's goods. Armour is also worn: attachGear puts it on the Meebit's
@@ -12,7 +14,7 @@ const VEST = 0x4a5a3a, STRAP = 0x2a2a22, STEEL = 0xb8c0c8, GOLD = 0xffc93a, RED 
 const SHINE = { emissive: 0x3ab8e8, glow: 0.7 };
 
 export function buildGear(id: GearId): Group {
-  if (isLunar()) return lunarGear(id);
+  if (look() !== "earth") return look() === "moon" ? lunarGear(id) : martianGear(id);
   const g = new Group();
   switch (id) {
     case "vest":

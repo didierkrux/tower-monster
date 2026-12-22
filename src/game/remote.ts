@@ -4,7 +4,7 @@ import { Meebit, MotionName } from "../meebits";
 import { WEAPONS } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { attachGear } from "./gear";
-import { isLunar } from "./lunar";
+import { look } from "./look";
 import { LEFT_ARM, RIGHT_ARM, ROLL_TIME, smooth, rollOver, swingArm, tuck } from "./player";
 import { STANDIN_HEIGHT, StandIn } from "./standin";
 import { buildWeapon } from "./weapons";
@@ -175,7 +175,7 @@ export class RemotePlayer {
       void m.play(s.m, { fade: 0.2 });
     }
     // Their things take the look of the place, like yours.
-    const look = isLunar() ? "@moon" : "", wk = s.w + look;
+    const place = `@${look()}`, wk = s.w + place;
     if (wk !== this.weaponKey) {
       this.weaponKey = wk;
       this.parts.find((p) => p.userData.weapon)?.removeFromParent();
@@ -187,7 +187,7 @@ export class RemotePlayer {
         this.parts.push(mesh);
       }
     }
-    const gk = s.g.join(",") + look;
+    const gk = s.g.join(",") + place;
     if (gk !== this.gearKey) {
       this.gearKey = gk;
       this.undress?.();

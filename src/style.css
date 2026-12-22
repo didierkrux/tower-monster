@@ -39,6 +39,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 .bar.mana { height: 16px; }
 .bar.mana > div { background: linear-gradient(#8ab0ff, #3a64e0); }
 body[data-planet="moon"] .coin { background-image: url("/coin-moon.svg"); }
+body[data-planet="mars"] .coin { background-image: url("/coin-mars.svg"); }
 #coins { font-size: 20px; font-weight: 900; text-shadow: 0 2px 3px #000; }
 #coins .coin { width: 24px; height: 24px; vertical-align: -5px; }
 #where { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 4px #000; }
@@ -473,6 +474,8 @@ body.has-spear #touch .throw { display: block; }
 }
 
 /* The trip through space: nothing but the view (and a way to skip it, once seen). */
+/* the rocket's film: only the message in the middle */
+body.film #hud, body.film #touch, body.film .nametag, body.film #btn-bag, body.film #btn-menu { display: none !important; }
 body.in-space #hud, body.in-space #touch, body.in-space .nametag, body.in-space .hpbar { display: none !important; }
 #skip-trip { position: fixed; right: calc(16px + var(--sar)); bottom: calc(16px + var(--sab)); z-index: 40; padding: 10px 16px; border: 0; border-radius: 12px; background: rgba(20, 8, 30, 0.6); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 

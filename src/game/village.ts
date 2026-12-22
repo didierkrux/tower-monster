@@ -334,14 +334,17 @@ function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
 }
 
 /** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
-export function buildTower(parent: Group, look: "" | "christmas" | "moon" = "") {
-  const xmas = look === "christmas", moon = look === "moon";
+export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mars" = "") {
+  const xmas = look === "christmas";
+  const c = look === "moon" ? { stone: 0x7d78a0, dark: 0x4a4470, light: 0xff8ac8, glow: 0xff4f9a, shine: 1.8, banners: [0xff5fb0, 0xff8a2a], cloud: 0xc46ad8, thick: 0.22 }
+    : look === "mars" ? { stone: 0xb5603e, dark: 0x6e3324, light: 0xffd08a, glow: 0xff9a2a, shine: 1.7, banners: [0xf2cfa4, 0x43201a], cloud: 0xf0a878, thick: 0.5 }
+    : { stone: 0xc4c4c0, dark: 0x8f8f8c, light: 0xffd27a, glow: 0xffb347, shine: 1.4, banners: [0xd8434a, 0x2f6ad8], cloud: 0xffffff, thick: 0.88 };
   const g = new Group();
   parent.add(g);
   const rand = seeded(99);
-  const stone = new MeshStandardMaterial({ color: moon ? 0x7d78a0 : 0xc4c4c0, roughness: 0.9 });
-  const dark = new MeshStandardMaterial({ color: moon ? 0x4a4470 : 0x8f8f8c, roughness: 0.9 });
-  const glow = new MeshStandardMaterial({ color: moon ? 0xff8ac8 : 0xffd27a, emissive: moon ? 0xff4f9a : 0xffb347, emissiveIntensity: moon ? 1.8 : 1.4 });
+  const stone = new MeshStandardMaterial({ color: c.stone, roughness: 0.9 });
+  const dark = new MeshStandardMaterial({ color: c.dark, roughness: 0.9 });
+  const glow = new MeshStandardMaterial({ color: c.light, emissive: c.glow, emissiveIntensity: c.shine });
   const materials = [stone, dark, glow];
   const S = TOWER_RADIUS * 2, H = 70;
   // Body, a wider plinth, ledges every few metres and thick corner pillars.
@@ -384,7 +387,7 @@ export function buildTower(parent: Group, look: "" | "christmas" | "moon" = "") 
   box(g, 4.4, 4.8, 0.62, 0, 0, 2.4, S / 2 + 0.3, { material: dark }); // the wall round the door, joining it to the tower
   g.add(s);
   // Banners: red and blue cloth with a yellow pointed edge, hung on every face.
-  const bannerColors = moon ? [0xff5fb0, 0xff8a2a] : [0xd8434a, 0x2f6ad8];
+  const bannerColors = c.banners;
   for (let side = 0; side < 4; side++) {
     for (const [u, y, ci] of [[-2.9, 12, 0], [2.9, 12, 1], [-2.9, 26, 1], [2.9, 26, 0]] as const) {
       const b = new Group();
@@ -439,7 +442,7 @@ export function buildTower(parent: Group, look: "" | "christmas" | "moon" = "") 
   }
   // A ring of voxel clouds hides the top.
   // Unlit white with a little transparency, so they read as clouds and not grey blocks.
-  const cloud = new MeshBasicMaterial({ color: moon ? 0xc46ad8 : 0xffffff, transparent: true, opacity: moon ? 0.22 : 0.88, depthWrite: false });
+  const cloud = new MeshBasicMaterial({ color: c.cloud, transparent: true, opacity: c.thick, depthWrite: false });
   for (let i = 0; i < 46; i++) {
     const a = rand() * Math.PI * 2, r = 2 + rand() * 16, y = 30 + rand() * 14;
     const puff = new Group();

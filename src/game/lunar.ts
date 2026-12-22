@@ -1,17 +1,8 @@
 // On the moon, and in its Tower, everything a Meebit wears, holds or buys takes a space look: laser blades,
-// astronaut suits, capsules... It is only a look: the same things, with the same strength and price.
+// astronaut suits, capsules... (see look.ts)
 import { Group, Mesh, MeshStandardMaterial, SphereGeometry } from "three";
 import type { ClothesId, GearId, WeaponDef } from "./catalog";
 import { box, keepMaterial } from "./voxel";
-
-let on = false;
-/** Follows where the player is (game.ts); models built from then on have that look. */
-export function setLunar(moon: boolean): void {
-  on = moon;
-}
-export function isLunar(): boolean {
-  return on;
-}
 
 const WHITE = 0xf2f4f8, GREY = 0xb4bac8, DARK = 0x2a2f3e, ORANGE = 0xff8a2a, PINK = 0xff5fb0, CYAN = 0x5ae0ff, ROCK = 0xa9a7b8, PIT = 0x7c7a90, GOLD = 0xffc93a;
 const lit = (color: number, glow = 1.2) => ({ emissive: color, glow });
@@ -82,10 +73,11 @@ export function lunarWeapon(w: WeaponDef): Group {
 }
 
 const ball = keepMaterial(new SphereGeometry(1, 18, 14));
-const glasses = [0xcfe8ff, 0xff9ad8].map((color) => keepMaterial(new MeshStandardMaterial({ color, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false })));
-/** A bubble of clear (or pink) glass. */
-function glass(g: Group, r: number, y: number, pink = false): void {
-  const m = new Mesh(ball, glasses[pink ? 1 : 0]);
+const glassy = (color: number, opacity = 0.28) => keepMaterial(new MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.1, depthWrite: false }));
+const GLASS = { clear: glassy(0xcfe8ff), pink: glassy(0xff9ad8), amber: glassy(0xffb060, 0.32), ice: glassy(0x8afff0) };
+/** A bubble of glass. */
+export function glass(g: Group, r: number, y: number, tint: keyof typeof GLASS = "clear"): void {
+  const m = new Mesh(ball, GLASS[tint]);
   m.scale.setScalar(r);
   m.position.y = y;
   g.add(m);
@@ -112,7 +104,7 @@ export function lunarGear(id: GearId): Group {
       break;
     case "helmet":
     case "crystal-helmet":
-      glass(g, 0.43, 0.3, crystal);
+      glass(g, 0.43, 0.3, crystal ? "pink" : "clear");
       box(g, 0.6, 0.1, 0.56, main, 0, -0.03, 0);
       box(g, 0.64, 0.04, 0.6, trim, 0, -0.01, 0);
       for (const s of [-1, 1]) {

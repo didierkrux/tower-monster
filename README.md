@@ -23,6 +23,9 @@ ever seen, one floor of monsters at a time.
   world (Plains, Caves, Volcano, Glacier, Void, Giant Jungle, Golden Desert, Deep Sea, Candy Land, Robot City; `scenery.ts`). If you fall, you lose nothing.
 - **The Moon**: after the tenth world, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of everything you own that hit 3 times harder (`lunar.ts`), a base
   with the same shops, and a lunar Tower with the levels from world 11 on.
+- **Mars**: beating the moon's last guardian (world 20, level 5) starts a film (`rocket.ts`): the Meebit walks into a rocket by
+  itself, takes off, and lands in front of the Tower of Mars (`mars.ts`), with the levels from world 21 on. Red ground, robots
+  marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.
 
@@ -44,7 +47,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the moon, in the hall and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the moon, on Mars, in the hall and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: type the same **team name** in ☰ > Friends & team, open a team link, or press the button on a friend's card. Any
   number of players. Each account stays in its team on that device until it leaves.

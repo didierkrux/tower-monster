@@ -3,11 +3,11 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
   skinPrice, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, worldDef, worldOf, WORLDS,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS,
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
-import { meebitType, TIERS, TYPE_COUNT } from "./meebitTypes";
+import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
 import { guardianOf, Monster, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
@@ -1553,6 +1553,10 @@ export class Game {
     return true;
   }
 
+  private tierTag(tier: Tier): Card["tier"] {
+    return { label: t(`tier.${tier}`), color: TIER_COLOR[tier] };
+  }
+
   /** Everything about a weapon in short: damage (and after the next upgrade), speed, reach, width, push. */
   private weaponStats(w: WeaponDef, level: number, next = false): string[] {
     const n = weaponDamage(w, level);
@@ -1603,7 +1607,7 @@ export class Game {
           return {
             title: tr(w.name), desc: tr(w.desc), icon: hex(w.color),
             badge: owned ? t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
-            stats: this.weaponStats(w, level ?? 1, owned),
+            tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level ?? 1, owned),
             actions,
           };
         }) };
@@ -1697,7 +1701,7 @@ export class Game {
             return {
               title: `${t(`type.${type}`)} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
               badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
-              tier: { label: t(`tier.${TIERS[type].tier}`), color: TIERS[type].color }, desc: t(`type.${type}.desc`),
+              tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
               stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
               actions: [owned
                 ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
@@ -1884,7 +1888,7 @@ export class Game {
         const on = s.weapon === w.id;
         cards.push({
           title: tr(w.name), icon: hex(w.color), badge: t("shop.levelOf", { l: level, max: WEAPON_MAX_LEVEL }) + (on ? " · " + t("shop.equipped") : ""),
-          desc: tr(w.desc), stats: this.weaponStats(w, level),
+          desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), stats: this.weaponStats(w, level),
           actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
             s.weapon = w.id;
             this.player.setWeapon(w);

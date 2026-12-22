@@ -4,15 +4,12 @@
 export type MeebitType = "human" | "pig" | "elephant" | "robot" | "skeleton" | "visitor" | "dissected";
 
 export type Tier = "common" | "uncommon" | "rare" | "epic" | "legendary" | "mythic" | "divine";
-/** The rarity rank of each type, with its colour. */
-export const TIERS: Record<MeebitType, { tier: Tier; color: string }> = {
-  human: { tier: "common", color: "#b8bcc8" },
-  pig: { tier: "uncommon", color: "#5ad66a" },
-  elephant: { tier: "rare", color: "#4aa8ff" },
-  robot: { tier: "epic", color: "#b67aff" },
-  skeleton: { tier: "legendary", color: "#ffb020" },
-  visitor: { tier: "mythic", color: "#ff5a7a" },
-  dissected: { tier: "divine", color: "#5ff0ff" },
+export const TIER_COLOR: Record<Tier, string> = {
+  common: "#b8bcc8", uncommon: "#5ad66a", rare: "#4aa8ff", epic: "#b67aff", legendary: "#ffb020", mythic: "#ff5a7a", divine: "#5ff0ff",
+};
+/** The rarity rank of each type of Meebit. */
+export const TYPE_TIER: Record<MeebitType, Tier> = {
+  human: "common", pig: "uncommon", elephant: "rare", robot: "epic", skeleton: "legendary", visitor: "mythic", dissected: "divine",
 };
 
 /** Token numbers in order, each written as the gap from the one before, in base 36. */

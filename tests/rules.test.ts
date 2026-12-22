@@ -48,3 +48,13 @@ test("the numbers shown for a level match the monsters that really come", async 
     for (const m of list) expect(kinds).toContain(m.kind);
   }
 });
+
+test("weapons: every rank is used, and within a family a stronger weapon ranks higher", async () => {
+  const { weaponTier } = await import("../src/game/catalog");
+  const { TIER_COLOR } = await import("../src/game/meebitTypes");
+  const order = Object.keys(TIER_COLOR);
+  expect(new Set(WEAPONS.map(weaponTier)).size).toBe(order.length);
+  for (let i = 1; i < WEAPONS.length; i++) {
+    if (i % 3) expect(order.indexOf(weaponTier(WEAPONS[i]))).toBeGreaterThan(order.indexOf(weaponTier(WEAPONS[i - 1])));
+  }
+});

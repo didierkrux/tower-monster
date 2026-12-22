@@ -15,7 +15,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the
   shopkeeper explains what they sell and the goods are on display: walk up and press E.
   - Every weapon upgrades up to **level 3** and every spell up to **level 5** (+30% a level).
-  - **Armory** (15 weapons, in aisles on gold stands): wooden and iron swords, crystal blade; bow, spear,
+  - **Armory** (15 weapons, in aisles on gold stands, ranked from Common to Divine): wooden and iron swords, crystal blade; bow, spear,
     war axe and Titan's hammer, each plain, iron/steel and crystal (which glows).
   - **Spells** (11): fireball, frost, heal, lightning, storm, blink, triple fire, magic shield, tornado,
     life drain, meteor shower.

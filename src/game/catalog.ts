@@ -1,4 +1,4 @@
-import { meebitType, type MeebitType } from "./meebitTypes";
+import { meebitType, type MeebitType, type Tier } from "./meebitTypes";
 import type { Text } from "./i18n";
 
 // Everything the player can own, and the worlds of the tower. All game balance lives here.
@@ -66,6 +66,12 @@ export const WEAPONS: WeaponDef[] = [
   { id: "crystal-hammer", name: { fr: "Marteau du Titan en cristal", en: "Crystal Titan's hammer" }, desc: { fr: "L'arme la plus puissante de la Tour.", en: "The mightiest weapon in the Tower." }, price: 2200,
     damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
 ];
+
+/** A weapon's rarity rank follows its price. */
+export function weaponTier(w: WeaponDef): Tier {
+  const steps: [number, Tier][] = [[0, "common"], [160, "uncommon"], [420, "rare"], [600, "epic"], [1100, "legendary"], [1300, "mythic"]];
+  return steps.find(([max]) => w.price <= max)?.[1] ?? "divine";
+}
 
 export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor";
 

@@ -2,8 +2,8 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { GEAR, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS } from "./catalog";
-import { meebitType } from "./meebitTypes";
+import { GEAR, ITEMS, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
+import { meebitType, TIER_COLOR } from "./meebitTypes";
 import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
@@ -90,15 +90,15 @@ function gridSlots(): Slot[] {
 
 const GOLD = 0xffb81c, GOLD_DARK = 0xc98a00, VELVET = 0x5a1a2a;
 
-/** A gold pedestal with red velvet and a glowing ring on the floor. Returns its height. */
-function goldStand(group: Group, x: number, z: number): number {
+/** A gold pedestal with red velvet and a glowing ring on the floor, in the colour of the weapon's rarity. Returns its height. */
+function goldStand(group: Group, x: number, z: number, glow: string): number {
   box(group, 1.4, 0.2, 1.4, GOLD_DARK, x, 0.1, z, { emissive: 0x8a5a00, glow: 0.7 });
   box(group, 1.0, 0.75, 1.0, VELVET, x, 0.55, z);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     box(group, 0.12, 0.85, 0.12, GOLD, x + dx * 0.5, 0.6, z + dz * 0.5, { emissive: 0xa86a00, glow: 0.8 });
   }
   box(group, 1.2, 0.1, 1.2, GOLD, x, 1.0, z, { emissive: 0xa86a00, glow: 0.9 });
-  const halo = new Mesh(new RingGeometry(0.85, 1.05, 32), new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.55, depthWrite: false }));
+  const halo = new Mesh(new RingGeometry(0.85, 1.15, 32), new MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.75, depthWrite: false }));
   halo.rotation.x = -Math.PI / 2;
   halo.position.set(x, 0.03, z);
   group.add(halo);
@@ -204,7 +204,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;
-    if (kind === "armory") ped = goldStand(group, x, z) - 0.12;
+    if (kind === "armory") ped = goldStand(group, x, z, TIER_COLOR[weaponTier(WEAPONS[i])]) - 0.12;
     else {
       box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
       box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);

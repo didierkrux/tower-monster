@@ -123,7 +123,6 @@ export class Game {
   private fpsPitch = 0;
   private mouseIdle = 0;
   /** zoom steps asked for with the on-screen buttons */
-  zoomButtons = 0;
   /** portals only fire once the player has stepped out of every portal */
   private portalArmed = true;
   private readonly lookShift = new Vector3();
@@ -139,26 +138,25 @@ export class Game {
     this.setArea(buildVillage({ openShop: () => {}, enterTower: () => {} })); // scenery behind the title
     this.stage.renderer.setAnimationLoop((t) => this.tick(t));
     this.ui.applyLanguage();
-    this.ui.onViewButton(() => this.cycleView());
+    this.ui.onViewButton(() => (this.cycleView(), this.settingLabels()));
     this.ui.onMenu(() => {
       if (this.mode !== "play") return false;
       this.mode = "busy";
       this.input.reset();
-      this.ui.setViewLabel(t(`view.${this.view}`));
-      this.ui.setSoundLabels(audio.musicOn, audio.sfxOn);
+      this.settingLabels();
       return true;
     }, () => {
       this.mode = "play";
       this.input.reset();
+      if (this.signsStale) this.languageChanged();
     });
     this.ui.onHelpButton(() => void this.showHelp());
     this.ui.onWalletButton(() => void this.openWallet());
     this.ui.onFriendsButton(() => void this.openFriends());
-    this.ui.onZoomButtons((steps) => (this.zoomButtons += steps));
     this.ui.onAccountButton(() => void this.switchAccount());
     this.mp = new Multiplayer(this);
     this.ui.onTeamButton(() => void this.teamMenu());
-    this.ui.onSoundButtons(() => audio.setMusic(!audio.musicOn), () => audio.setSfx(!audio.sfxOn));
+    this.ui.onSoundButtons(() => (audio.setMusic(!audio.musicOn), this.settingLabels()), () => (audio.setSfx(!audio.sfxOn), this.settingLabels()));
     this.openChat = this.ui.onChat((text) => {
       if (!this.mp.chatPeers().length) {
         this.ui.toast(t("chat.nobody"), "", 2.5);
@@ -195,9 +193,13 @@ export class Game {
     onLangChange(() => this.languageChanged());
   }
 
+  private signsStale = false;
+
   /** Redraw text: the HTML at once, and signs by rebuilding the village or hall around the player. */
   private languageChanged(): void {
     this.ui.applyLanguage();
+    this.settingLabels();
+    this.signsStale = this.mode === "busy"; // the menu is open: the signs follow when it closes
     const area = this.area;
     if (!area || area.kind === "floor" || this.mode === "busy") return;
     const p = this.player;
@@ -499,16 +501,13 @@ export class Game {
       : "";
     const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
       [online ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
-      online ? [t("team.copy"), t("acc.rename"), t("acc.switch"), t("team.close")] : [t("acc.rename"), t("acc.switch"), t("team.close")], undefined, html);
+      online ? [t("team.copy"), t("acc.rename"), t("team.close")] : [t("acc.rename"), t("team.close")], undefined, html);
     const choice = online ? c : c + 1;
     if (choice === 0) {
       await navigator.clipboard?.writeText(link).catch(() => {});
       this.ui.toast(t("team.copied"), "", 2);
     } else if (choice === 1) {
       await this.renameMe();
-    } else if (choice === 2) {
-      location.href = location.pathname; // back to the account list (no team / account in the link)
-      return;
     }
     this.mode = "play";
     this.input.reset();
@@ -770,6 +769,12 @@ export class Game {
     const fresh = view.incoming.filter((p) => !this.seenRequests.has(p.id));
     for (const p of fresh) this.seenRequests.add(p.id);
     if (fresh.length && this.mode === "play") this.ui.toast(t("fr.newRequest", { name: fresh[0].name }), t("fr.newRequest.sub"), 4);
+  }
+
+  /** What each setting is on, in the menu. */
+  private settingLabels(): void {
+    this.ui.setViewLabel(t(`view.${this.view}`));
+    this.ui.setSoundLabels(audio.musicOn, audio.sfxOn);
   }
 
   /** ☰ → Friends: requests received, friends (online or not), requests sent, and adding someone. */
@@ -2483,8 +2488,6 @@ export class Game {
     let steps = wheel;
     if (k.wasPressed("Equal") || k.wasPressed("NumpadAdd")) steps -= 1;
     if (k.wasPressed("Minus") || k.wasPressed("NumpadSubtract")) steps += 1;
-    steps += this.zoomButtons;
-    this.zoomButtons = 0;
     if (steps) this.zoom = MathUtils.clamp(this.zoom * Math.pow(1.15, steps), 0.35, 2.2);
     // Behind the player without the mouse: swing round behind them as they run.
     const p = this.player;

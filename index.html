@@ -53,26 +53,36 @@
     </div>
 
     <div id="menu" class="modal hidden"><div class="box">
-      <div class="menu-head"><h2 data-i18n="menu.title"></h2><button class="close">✕</button></div>
-      <div class="menu-grid">
-        <button id="btn-account"></button>
-        <button id="btn-wallet" data-i18n="wal.button"></button>
-        <button id="btn-friends" data-i18n="fr.button"></button>
-        <button id="btn-team" data-i18n="team.button"></button>
-        <button id="btn-lb" data-i18n="menu.lb"></button>
-        <button id="btn-monsters" data-i18n="menu.monsters"></button>
-        <button id="btn-time" data-i18n="pt.button"></button>
-        <button id="btn-view"></button>
-        <button id="btn-zoom-in" data-i18n="menu.zoomIn"></button>
-        <button id="btn-zoom-out" data-i18n="menu.zoomOut"></button>
-        <button id="btn-full" data-i18n="menu.full"></button>
-        <button id="btn-music"></button>
-        <button id="btn-sfx"></button>
-        <button id="btn-lang"></button>
-        <button id="btn-help" data-i18n="menu.help"></button>
-        <a href="https://meebits.studio/" target="_blank" rel="noopener">🕹️ Meebits Studio</a>
-        <a href="https://github.com/didierkrux/tower-monster" target="_blank" rel="noopener" data-i18n="menu.github"></a>
-        <button id="btn-logout" data-i18n="menu.logout"></button>
+      <div class="page" data-page="main">
+        <div class="menu-head"><button id="btn-account"></button><button class="close">✕</button></div>
+        <div class="tiles">
+          <button id="btn-friends"><i>🤝</i><span data-i18n="menu.friends"></span></button>
+          <button id="btn-team"><i>👥</i><span data-i18n="menu.team"></span></button>
+          <button id="btn-lb"><i>🏆</i><span data-i18n="menu.lb"></span></button>
+          <button id="btn-monsters"><i>👾</i><span data-i18n="menu.monsters"></span></button>
+          <button id="btn-wallet"><i>👛</i><span data-i18n="menu.meebits"></span></button>
+          <button id="btn-settings" data-stay data-go="settings"><i>⚙️</i><span data-i18n="menu.settings"></span></button>
+        </div>
+        <div class="menu-foot">
+          <button id="btn-help" data-i18n="menu.help"></button>
+          <button id="btn-logout" data-i18n="menu.logout"></button>
+        </div>
+      </div>
+      <div class="page hidden" data-page="settings">
+        <div class="menu-head"><button class="back" data-stay data-go="main">←</button><h2 data-i18n="menu.settings"></h2><button class="close">✕</button></div>
+        <!-- data-stay: the menu stays open, to see the change and go on. -->
+        <div class="settings">
+          <button id="btn-view" data-stay><span data-i18n="menu.view"></span><b></b></button>
+          <button id="btn-music" data-stay><span data-i18n="menu.music"></span><b></b></button>
+          <button id="btn-sfx" data-stay><span data-i18n="menu.sfx"></span><b></b></button>
+          <button id="btn-lang" data-stay><span data-i18n="menu.lang"></span><b></b></button>
+          <button id="btn-full"><span data-i18n="menu.full"></span><b>›</b></button>
+          <button id="btn-time"><span data-i18n="pt.button"></span><b>›</b></button>
+        </div>
+        <div class="menu-links">
+          <a href="https://meebits.studio/" target="_blank" rel="noopener">Meebits Studio</a>
+          <a href="https://github.com/didierkrux/tower-monster" target="_blank" rel="noopener" data-i18n="menu.github"></a>
+        </div>
       </div>
     </div></div>
     <div id="toast" class="hidden"></div>

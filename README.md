@@ -50,7 +50,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 - **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
   no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
   the music and the sounds off.
-- **Play time**: an optional age per account (start screen, or ☰ menu > Play time; accounts without one are asked when they start). Under 18, the game
+- **Play time**: an optional age per account (start screen, or ☰ menu > Settings > Play time; accounts without one are asked when they start). Under 18, the game
   stops for a 10-minute break after 15 to 60 minutes in one go, depending on the age
   (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
 - **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
@@ -87,7 +87,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
 | V | view: Behind (default), Classic, First person (your hand and weapon in front of you), Top, Far |
-| M or ☰ | menu: account, friends, team, leaderboard, view, zoom, full screen, music, sounds, language, controls, log out |
+| M or ☰ | menu: account, friends, team, leaderboard, monsters, My Meebits, controls, log out, and settings (view, music, sounds, language, full screen, play time) |
 
 **Phones and tablets**: joystick on the left, drag on the right to turn, pinch to zoom, action buttons
 on the right; all at the same time. ⛶ button for full screen (on iPhone: add the game to the home screen).

@@ -179,7 +179,6 @@ body.touch #toast .t { font-size: 30px; }
 }
 #touch { position: relative; z-index: 1; }
 #hud { z-index: 2; }
-body.touch #btn-zoom-in, body.touch #btn-zoom-out { display: none; }
 @media (max-width: 900px), (max-height: 520px) {
   #where { max-width: 38vw; }
   #objective { white-space: normal; line-height: 1.2; }
@@ -267,12 +266,6 @@ body.touch .slot .name { font-size: 8px; }
 /* ---- Tidy HUD: two buttons, everything else in the menu ---------------- */
 #help { display: none !important; }
 #top-buttons button { font-size: 20px; padding: 6px 12px; min-width: 44px; }
-#menu .box { width: min(560px, 94vw); }
-#menu .menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-#menu .menu-head h2 { margin: 0; }
-#menu .menu-head .close { padding: 6px 12px; }
-#menu .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-#menu .menu-grid :is(button, a) { padding: 12px 10px; font-size: 15px; text-align: left; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
 #dialog .help-text { line-height: 1.9; font-size: 15px; }
 #objective:empty { display: none; }
 /* Phones: action bar at the bottom between the joystick and the buttons. */
@@ -383,8 +376,6 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
   user-select: all; -webkit-user-select: all; }
 #touch .dance { right: calc(max(24px, var(--sar)) + 190px); bottom: calc(96px + var(--sab)); width: 50px; height: 50px; font-size: 22px; }
 #dialog .team-code.name-field input { text-transform: none; letter-spacing: 0; }
-#menu .menu-grid a { color: #fff; font-weight: 600; text-decoration: none; border-radius: 10px; }
-#menu .menu-grid a:hover { filter: brightness(1.2); }
 
 /* Phones: the guardian's bar and the prompts sit under the place's name, clear of the player and of each other. */
 body.touch #bossbar { top: calc(max(6px, var(--sat)) + 38px); width: min(340px, 40vw); }
@@ -392,12 +383,6 @@ body.touch #prompt { bottom: auto; top: calc(max(6px, var(--sat)) + 52px); paddi
 body.touch.has-boss #prompt { top: calc(max(6px, var(--sat)) + 84px); }
 body.touch #where #objective { font-size: 11px; line-height: 1.2; }
 #accounts .retry { width: 100%; margin-top: 10px; }
-@media (max-height: 520px) {
-  #menu .box { width: min(760px, 96vw); padding: 12px 16px; }
-  #menu .menu-head { margin-bottom: 8px; }
-  #menu .menu-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  #menu .menu-grid :is(button, a) { padding: 10px 8px; font-size: 13px; }
-}
 
 /* A weapon (or anything on show) up close: its description and numbers under the prompt. */
 #prompt.detailed { max-width: min(460px, 90vw); text-align: center; }
@@ -459,3 +444,28 @@ body.has-spear #touch .throw { display: block; }
 
 /* Which team this is, even when nobody else is online. */
 #team .code { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.85; color: #fff; text-shadow: 0 1px 2px #000; }
+
+/* ---- The menu: six tiles, and the settings on their own page ---- */
+#menu .box { width: min(520px, 94vw); padding: 16px; }
+#menu .page.hidden { display: none; }
+#menu .menu-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+#menu .menu-head h2 { flex: 1; margin: 0; font-size: 20px; }
+#menu .menu-head .close { margin-left: auto; padding: 8px 14px; }
+#menu .menu-head .back { padding: 8px 16px; }
+#menu #btn-account { font-size: 17px; font-weight: 800; padding: 8px 14px; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#menu .tiles button { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; font-size: 14px; font-weight: 700; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
+#menu .tiles i { font-style: normal; font-size: 30px; line-height: 1; }
+#menu .menu-foot { display: flex; gap: 10px; margin-top: 12px; }
+#menu .menu-foot button { flex: 1; font-size: 14px; padding: 9px 8px; background: none; border: 1px solid var(--line); }
+#menu .settings { display: grid; gap: 6px; }
+#menu .settings button { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px; font-size: 15px; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
+#menu .settings b { color: var(--gold); }
+#menu .settings .off b { color: #a9a4bd; }
+#menu .menu-links { display: flex; justify-content: center; gap: 22px; margin-top: 12px; font-size: 13px; }
+#menu .menu-links a { color: #b9b4cc; }
+@media (max-height: 520px) {
+  #menu .box { width: min(620px, 94vw); padding: 12px 16px; }
+  #menu .menu-head { margin-bottom: 10px; }
+  #menu .settings { grid-template-columns: 1fr 1fr; }
+}

@@ -104,14 +104,6 @@ export class Ui {
     b.onclick = f;
   }
 
-  onZoomButtons(f: (steps: number) => void): void {
-    for (const [id, steps] of [["#btn-zoom-in", -1], ["#btn-zoom-out", 1]] as const) {
-      const b = $(id);
-      b.addEventListener("mousedown", (e) => e.preventDefault());
-      b.onclick = () => f(steps);
-    }
-  }
-
   onLeaderboardButton(f: () => void): void {
     const b = $("#btn-lb");
     b.addEventListener("mousedown", (e) => e.preventDefault());
@@ -237,8 +229,10 @@ export class Ui {
   }
 
   setSoundLabels(music: boolean, sfx: boolean): void {
-    $("#btn-music").textContent = t(music ? "menu.musicOn" : "menu.musicOff");
-    $("#btn-sfx").textContent = t(sfx ? "menu.sfxOn" : "menu.sfxOff");
+    for (const [id, on] of [["#btn-music", music], ["#btn-sfx", sfx]] as const) {
+      $(`${id} b`).textContent = t(on ? "menu.on" : "menu.off");
+      $(id).classList.toggle("off", !on);
+    }
   }
 
   onSoundButtons(music: () => void, sfx: () => void): void {
@@ -271,10 +265,10 @@ export class Ui {
   }
 
   setViewLabel(name: string): void {
-    $("#btn-view").textContent = `🎥 ${name}`;
+    $("#btn-view b").textContent = name;
   }
 
-  /** The ☰ menu: opening it calls `onOpen`; any button inside closes it first (then does its job). */
+  /** The ☰ menu: opening it calls `onOpen`; a button inside closes it first (then does its job), unless it has `data-stay`. */
   onMenu(onOpen: () => boolean, onClose: () => void): void {
     const menu = $("#menu");
     const close = () => {
@@ -283,17 +277,21 @@ export class Ui {
       this.panelOpen = false;
       onClose();
     };
+    const page = (name: string) => menu.querySelectorAll<HTMLElement>(".page").forEach((p) => p.classList.toggle("hidden", p.dataset.page !== name));
+    menu.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => page(b.dataset.go!)));
     const btn = $("#btn-menu");
     btn.addEventListener("mousedown", (e) => e.preventDefault());
     btn.onclick = () => {
       if (!onOpen()) return;
       if (document.pointerLockElement) document.exitPointerLock();
       this.panelOpen = true;
+      page("main");
       menu.classList.remove("hidden");
     };
     // Capture: close the menu before the button's own action runs.
     menu.addEventListener("click", (e) => {
-      if (e.target === menu || (e.target as HTMLElement).closest("button")) close();
+      const b = (e.target as HTMLElement).closest("button");
+      if (e.target === menu || (b && !b.hasAttribute("data-stay"))) close();
     }, true);
     window.addEventListener("keydown", (e) => {
       if (e.code === "Escape" && !menu.classList.contains("hidden")) close();
@@ -332,7 +330,7 @@ export class Ui {
       el.innerHTML = t(el.dataset.i18n as Parameters<typeof t>[0]);
     });
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
-    $("#btn-lang").textContent = lang === "fr" ? "🌐 English" : "🌐 Français";
+    $("#btn-lang b").textContent = lang === "fr" ? "Français" : "English";
     $("#version").textContent = `v${__APP_VERSION__}`;
     if (this.accountPick) this.drawAccounts();
   }

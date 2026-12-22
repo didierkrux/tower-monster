@@ -16,13 +16,13 @@ export function buildGear(id: GearId): Group {
       box(g, 0.46, 0.44, 0.06, VEST, 0, 0.1, 0.16);
       box(g, 0.46, 0.44, 0.06, VEST, 0, 0.1, -0.16);
       for (const s of [-1, 1]) box(g, 0.06, 0.44, 0.32, VEST, s * 0.23, 0.1, 0);
-      box(g, 0.48, 0.06, 0.36, STRAP, 0, -0.05, 0);
+      box(g, 0.55, 0.06, 0.41, STRAP, 0, -0.05, 0);
       for (const x of [-0.12, 0.12]) box(g, 0.1, 0.12, 0.07, STRAP, x, 0.05, 0.19); // pockets
       break;
     case "helmet":
       box(g, 0.6, 0.14, 0.6, STEEL, 0, 0.52, 0);
-      box(g, 0.6, 0.3, 0.06, STEEL, 0, 0.38, -0.3);
-      for (const s of [-1, 1]) box(g, 0.06, 0.3, 0.6, STEEL, s * 0.3, 0.38, 0);
+      box(g, 0.66, 0.3, 0.06, STEEL, 0, 0.38, -0.3);
+      for (const s of [-1, 1]) box(g, 0.06, 0.3, 0.57, STEEL, s * 0.3, 0.38, 0.015);
       box(g, 0.08, 0.14, 0.46, RED, 0, 0.64, 0);
       break;
     case "shield":
@@ -40,13 +40,13 @@ export function buildGear(id: GearId): Group {
         box(g, 0.06, 0.44, 0.32, VIOLET, s * 0.23, 0.1, 0);
         box(g, 0.14, 0.12, 0.3, CRYSTAL, s * 0.2, 0.35, 0, SHINE); // shoulder shards
       }
-      box(g, 0.48, 0.06, 0.36, GOLD, 0, -0.1, 0);
+      box(g, 0.56, 0.06, 0.42, GOLD, 0, -0.1, 0);
       break;
     case "crystal-helmet":
       box(g, 0.62, 0.14, 0.62, CRYSTAL, 0, 0.52, 0, SHINE);
-      box(g, 0.6, 0.3, 0.06, CRYSTAL, 0, 0.38, -0.3, SHINE);
-      for (const s of [-1, 1]) box(g, 0.06, 0.3, 0.6, CRYSTAL, s * 0.3, 0.38, 0, SHINE);
-      box(g, 0.66, 0.05, 0.66, GOLD, 0, 0.45, 0);
+      box(g, 0.66, 0.3, 0.06, CRYSTAL, 0, 0.38, -0.3, SHINE);
+      for (const s of [-1, 1]) box(g, 0.06, 0.3, 0.57, CRYSTAL, s * 0.3, 0.38, 0.015, SHINE);
+      box(g, 0.7, 0.06, 0.7, GOLD, 0, 0.45, 0); // stands out from the sides: level with them, the two would flicker
       for (const [x, z, h] of [[0, 0.1, 0.34], [-0.17, 0, 0.22], [0.17, 0, 0.22], [0, -0.17, 0.22]]) {
         box(g, 0.1, h, 0.1, 0xc8f6ff, x, 0.58 + h / 2, z, SHINE); // a crown of shards
       }
@@ -54,8 +54,8 @@ export function buildGear(id: GearId): Group {
     case "crystal-shield":
       box(g, 0.5, 0.05, 0.54, CRYSTAL, 0, 0, 0, SHINE);
       for (const s of [-1, 1]) {
-        box(g, 0.56, 0.07, 0.06, GOLD, 0, 0.01, s * 0.27);
-        box(g, 0.06, 0.07, 0.56, GOLD, s * 0.27, 0.01, 0);
+        box(g, 0.56, 0.08, 0.06, GOLD, 0, 0.01, s * 0.27);
+        box(g, 0.06, 0.08, 0.56, GOLD, s * 0.27, 0.01, 0);
       }
       box(g, 0.2, 0.1, 0.2, VIOLET, 0, 0.03, 0).rotation.y = Math.PI / 4;
       box(g, 0.1, 0.14, 0.1, 0xc8f6ff, 0, 0.05, 0, SHINE);
@@ -80,7 +80,7 @@ export function buildGear(id: GearId): Group {
         box(g, 0.18, 0.3, 0.2, 0x8a4a2a, x, 0.15, 0);
         box(g, 0.18, 0.1, 0.34, 0x8a4a2a, x, 0.05, 0.07);
         box(g, 0.2, 0.05, 0.36, 0xffffff, x, 0.0, 0.07);
-        box(g, 0.06, 0.12, 0.06, GOLD, x + 0.1, 0.24, -0.02, { emissive: GOLD, glow: 0.6 }); // little wings
+        box(g, 0.06, 0.12, 0.06, GOLD, x + 0.1, 0.26, -0.02, { emissive: GOLD, glow: 0.6 }); // little wings
       }
       break;
     case "clover":

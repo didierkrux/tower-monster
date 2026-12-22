@@ -25,7 +25,7 @@ export function buildWeapon(w: WeaponDef): Group {
       box(g, 0.38, 0.08, 0.08, IRON, 0, 0, 0.12);
       box(g, 0.1, 0.1, 0.1, 0x9a0008, 0, 0, 0.12, red);
       for (const s of [-1, 1]) box(g, 0.05, 0.07, 0.18, IRON, s * 0.18, 0, 0.2); // horns
-      box(g, 0.16, 0.035, 0.86, BLACK, 0, 0, 0.6);
+      box(g, 0.16, 0.035, 0.88, BLACK, 0, 0, 0.59);
       box(g, 0.045, 0.045, 0.8, 0x9a0008, 0, 0, 0.57, red);
       for (const [x, z] of [[0.1, 0.34], [-0.1, 0.5], [0.1, 0.68], [-0.1, 0.84]]) box(g, 0.08, 0.03, 0.1, BLACK, x, 0, z); // teeth
       box(g, 0.1, 0.03, 0.12, BLACK, 0, 0, 1.08);
@@ -46,7 +46,7 @@ export function buildWeapon(w: WeaponDef): Group {
     case "hammer":
       box(g, 0.06, 0.06, 0.95, w.handle, 0, 0, 0.3);
       box(g, 0.46, 0.28, 0.3, w.color, 0, 0, 0.82, glow);
-      box(g, 0.5, 0.06, 0.34, 0xc9a24a, 0, 0, 0.82);
+      box(g, 0.5, 0.07, 0.34, 0xc9a24a, 0, 0, 0.82);
       break;
     case "bow": {
       // Limbs run along +Z (they stand upright when the arms come up to shoot); the belly bulges to -Y.

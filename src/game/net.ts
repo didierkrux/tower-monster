@@ -66,6 +66,10 @@ export class Net {
   private membersKey = "";
   private key: CryptoKey | null = null;
   private tag = "";
+  /** my team's public tag ("" for none) */
+  get teamTag(): string {
+    return this.tag;
+  }
   private secret: Uint8Array | null = null;
 
   on(t: string, f: (m: NetMsg) => void): void {

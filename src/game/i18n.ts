@@ -574,6 +574,7 @@ const STRINGS = {
   "fr.cancel": { fr: "Annuler", en: "Cancel" },
   "fr.remove": { fr: "Retirer", en: "Remove" },
   "fr.online": { fr: "En ligne · {where}", en: "Online · {where}" },
+  "fr.far": { fr: "(Pas de connexion directe : vous pouvez discuter, mais pas vous voir ni combattre ensemble.)", en: "(No direct connection: you can chat, but not see each other or fight together.)" },
   "fr.offline": { fr: "Hors ligne", en: "Offline" },
   "fr.inShop": { fr: "dans une boutique", en: "in a shop" },
   "fr.message": { fr: "💬 Message", en: "💬 Message" },

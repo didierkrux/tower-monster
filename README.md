@@ -55,6 +55,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   (`src/game/playtime.ts`). A 4-digit parent code protects the setting. The age stays in the encrypted save.
 - **Friends**: every account has a friend code. ☰ menu > Friends: send a request, accept, see who is
   online and where (live), invite them into your team. The list is also kept on the device, in case a relay loses it.
+  When two devices can't connect directly, presence, chat and invitations go through the relays, encrypted (`mailbox.ts`).
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
 - **Teams**: the 👥 button makes a team and gives a link to send, or lets you **type a team's code**. Each account stays in its team

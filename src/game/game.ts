@@ -31,7 +31,6 @@ import { accountCode, Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
 import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
 import type { FriendState, FriendsView } from "./cloud";
-import { onlineById } from "./multiplayer";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
@@ -158,7 +157,7 @@ export class Game {
     this.ui.onTeamButton(() => void this.teamMenu());
     this.ui.onSoundButtons(() => (audio.setMusic(!audio.musicOn), this.settingLabels()), () => (audio.setSfx(!audio.sfxOn), this.settingLabels()));
     this.openChat = this.ui.onChat((text) => {
-      if (!this.mp.chatPeers().length) {
+      if (!this.mp.canChat) {
         this.ui.toast(t("chat.nobody"), "", 2.5);
         return;
       }
@@ -167,7 +166,7 @@ export class Game {
     }, () => this.mode === "play" && document.body.classList.contains("can-chat"));
     // The chat button shows when someone can read it: a teammate, or a friend online.
     // (or to read the history kept on this device).
-    setInterval(() => document.body.classList.toggle("can-chat", !!this.player && (this.mp.chatPeers().length > 0 || this.ui.hasChatHistory)), 1000);
+    setInterval(() => document.body.classList.toggle("can-chat", !!this.player && (this.mp.canChat || this.ui.hasChatHistory)), 1000);
     // Sound may only start after the player touches, clicks or presses a key.
     const unlock = () => audio.unlock();
     for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { once: true, capture: true });
@@ -256,7 +255,9 @@ export class Game {
     if (accToken) {
       this.myId = await scoreId(accToken);
       this.knownFriends();
-      this.mp.net.setIdentity(await signingKey(accToken));
+      const key = await signingKey(accToken);
+      this.mp.net.setIdentity(key);
+      this.mp.openMail(key);
       // Friend requests that arrived while away (and every minute after).
       setTimeout(() => void this.checkFriendRequests(), 2000);
       setInterval(() => void this.checkFriendRequests(), 60_000);
@@ -788,7 +789,7 @@ export class Game {
     this.ui.loading(null);
     this.ui.setFriendBadge(0);
     const level = new Map(scores.map((x) => [x.id, x.floor]));
-    let online = onlineById(this.mp);
+    let online = this.mp.online();
     // Act, then reopen the list so it shows the change.
     const act = (job: () => Promise<unknown>) => async () => {
       this.ui.closePanel();
@@ -799,13 +800,13 @@ export class Game {
     };
     const where = (id: string) => {
       const r = online.get(id);
-      if (!r?.state) return t("fr.offline");
-      const a = r.state.area;
-      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : t("village.name") });
+      if (!r) return t("fr.offline");
+      const a = r.area;
+      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
     };
     const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
-      online = onlineById(this.mp);
+      online = this.mp.online();
       const list: Card[] = [];
       // My code first, big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
@@ -830,10 +831,10 @@ export class Game {
         const r = online.get(p.id);
         const actions: Card["actions"] = [];
         if (r) {
-          if (this.mp.net.inOtherTeam(r.id)) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
+          if (r.otherTeam) actions.push({ label: t("fr.joinTeam"), primary: true, onClick: () => {
             this.ui.closePanel();
             this.askedFor = p.id; // their invitation back is accepted at once
-            this.mp.net.send({ t: "ask", to: r.id, name: this.playerName });
+            this.mp.sendFriend(p.id, { t: "ask", name: this.playerName });
             this.ui.toast(t("fr.asked", { name: p.name }), "", 3);
           } });
           actions.push({ label: t("fr.message"), onClick: () => {
@@ -844,7 +845,7 @@ export class Game {
           } });
           actions.push({ label: t("fr.invite"), onClick: () => {
             const code = this.mp.net.team || this.mp.createTeam();
-            this.mp.net.send({ t: "invite", to: r.id, code, name: this.playerName });
+            this.mp.sendFriend(p.id, { t: "invite", code, name: this.playerName });
             this.ui.toast(t("fr.invited", { name: p.name }), "", 2.5);
           } });
         }
@@ -874,9 +875,9 @@ export class Game {
       });
       const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id));
       for (const [id, r] of online) {
-        if (known.has(id) || id === this.myId || !r.state) continue;
-        list.push({ title: r.state.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
-          { label: t("fr.addThem"), primary: true, onClick: act(() => this.changeFriend(id, "request", r.state!.name)) },
+        if (known.has(id) || id === this.myId) continue;
+        list.push({ title: r.name, desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
+          { label: t("fr.addThem"), primary: true, onClick: act(() => this.changeFriend(id, "request", r.name)) },
         ] });
       }
       return list;
@@ -887,7 +888,7 @@ export class Game {
       this.input.reset();
     }, () => this.save.coins);
     // Who is online, and where, stays true while the list is open.
-    const now = () => [...onlineById(this.mp)].map(([id, r]) => `${id}${r.state?.area}${this.mp.net.inOtherTeam(r.id)}`).sort().join();
+    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.cutOff}`).sort().join();
     let shown = now();
     const live = setInterval(() => {
       const next = now();
@@ -903,7 +904,7 @@ export class Game {
   /** A friend invites this player into their team, or asks to join this player's. */
   invited(kind: "invite" | "ask", name: string, code: string, from: string): void {
     if (kind === "invite" && (code.length < 4 || code === this.mp.net.team)) return;
-    if (kind === "invite" && this.askedFor && this.mp.net.accountOf(from) === this.askedFor) {
+    if (kind === "invite" && this.askedFor && from === this.askedFor) {
       this.askedFor = "";
       this.joinTeam(code);
       return;
@@ -928,7 +929,7 @@ export class Game {
     this.mode = "play";
     this.input.reset();
     if (!yes) return;
-    if (ask) this.mp.net.send({ t: "invite", to: p.from, code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
+    if (ask) this.mp.sendFriend(p.from, { t: "invite", code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
     else this.joinTeam(p.code);
   }
 
@@ -1521,6 +1522,10 @@ export class Game {
 
   /** Friends' account ids, refreshed with the friend requests. */
   private friendIds = new Set<string>();
+
+  friendList(): string[] {
+    return [...this.friendIds];
+  }
 
   isFriend(pk: string): boolean {
     return this.friendIds.has(pk);

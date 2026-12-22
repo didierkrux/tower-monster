@@ -1,5 +1,5 @@
 import { MathUtils, Object3D, Vector3 } from "three";
-import { Meebit, MotionName } from "../meebits";
+import { Meebit, MeebitRig, MotionName } from "../meebits";
 
 /**
  * A Meebit standing somewhere (shopkeeper, receptionist). Loads in the background,
@@ -9,7 +9,7 @@ export class Npc {
   meebit: Meebit | null = null;
   private disposed = false;
 
-  constructor(parent: Object3D, readonly token: number, readonly at: Vector3, readonly yaw: number, motion: MotionName = "idle2") {
+  constructor(parent: Object3D, readonly token: number, readonly at: Vector3, readonly yaw: number, motion: MotionName = "idle2", outfit?: (rig: MeebitRig) => void) {
     Meebit.load(token)
       .then(async (m) => {
         if (this.disposed) return m.dispose();
@@ -17,6 +17,7 @@ export class Npc {
         m.object.rotation.y = yaw;
         parent.add(m.object);
         this.meebit = m;
+        outfit?.(m.rig);
         await m.play(motion, { fade: 0 });
         m.animator.time = Math.random() * 10; // don't all move in step
       })

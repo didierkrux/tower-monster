@@ -3,7 +3,7 @@ import type { Text } from "./i18n";
 
 // Everything the player can own, and the worlds of the tower. All game balance lives here.
 
-export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear" | "bow";
+export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear" | "bow" | "void";
 
 export interface WeaponDef {
   id: string;
@@ -63,8 +63,12 @@ export const WEAPONS: WeaponDef[] = [
     damage: 55, range: 2.4, arc: 2.2, cooldown: 0.95, knockback: 5, style: "hammer", color: 0x6e7781, handle: 0x3b2a1c },
   { id: "steel-hammer", name: { fr: "Marteau du Titan en acier", en: "Steel Titan's hammer" }, desc: { fr: "Chaque coup fait trembler le sol.", en: "Every blow shakes the ground." }, price: 1100,
     damage: 85, range: 2.5, arc: 2.2, cooldown: 0.9, knockback: 5.5, style: "hammer", color: STEEL, handle: 0x2a2a32 },
-  { id: "crystal-hammer", name: { fr: "Marteau du Titan en cristal", en: "Crystal Titan's hammer" }, desc: { fr: "L'arme la plus puissante de la Tour.", en: "The mightiest weapon in the Tower." }, price: 2200,
+  { id: "crystal-hammer", name: { fr: "Marteau du Titan en cristal", en: "Crystal Titan's hammer" }, desc: { fr: "Aucune arme ne frappe aussi fort en un seul coup.", en: "No weapon hits this hard in a single blow." }, price: 2200,
     damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
+
+  // On its own, on the dark altar at the back of the armory.
+  { id: "void-sword", name: { fr: "Épée du Néant", en: "Sword of the Void" }, desc: { fr: "Rouge et noire, forgée dans les ténèbres. On dit qu'elle murmure la nuit…", en: "Red and black, forged in darkness. They say it whispers at night…" }, price: 5000,
+    damage: 95, range: 2.7, arc: 1.4, cooldown: 0.4, knockback: 4, style: "void", color: 0xff1a2a, handle: 0x0c0a10, glow: true },
 ];
 
 /** A weapon's rarity rank follows its price. */
@@ -104,7 +108,11 @@ export interface SpellDef {
   /** shield: seconds, and the share of damage it stops */
   duration?: number;
   block?: number;
-  /** blink: metres jumped forward */
+  /** heal: more health, a little every second, for `duration` seconds */
+  regen?: number;
+  /** nova: lightning strikes the monsters it hits */
+  bolts?: boolean;
+  /** blink: metres jumped forward (with `block`: a bubble goes up on arrival) */
   distance?: number;
 }
 
@@ -131,6 +139,15 @@ export const SPELLS: SpellDef[] = [
     kind: "projectile", mana: 18, cooldown: 0.8, damage: 26, color: 0xff3a7a, speed: 20, lifesteal: 0.5 },
   { id: "meteor", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
     kind: "meteor", mana: 40, cooldown: 5, damage: 40, color: 0xff8a2a, radius: 1.8, count: 6 },
+  // Mixes of two spells.
+  { id: "frost-storm", name: { fr: "Tempête givrée", en: "Frost storm" }, desc: { fr: "Tempête + givre : une explosion glacée qui ralentit tous les monstres autour de toi.", en: "Storm + frost: an icy explosion that slows every monster around you." }, price: 900,
+    kind: "nova", mana: 40, cooldown: 4.5, damage: 55, color: 0x7ac8ff, radius: 6, slow: 4 },
+  { id: "intensive-heal", name: { fr: "Soin intensif", en: "Intensive care" }, desc: { fr: "Un gros soin tout de suite, puis encore un peu de vie chaque seconde pendant 5 secondes.", en: "A big heal at once, then a little more health every second for 5 seconds." }, price: 700,
+    kind: "heal", mana: 45, cooldown: 9, damage: 0, color: 0x2affa0, heal: 60, regen: 8, duration: 5 },
+  { id: "thunder-tornado", name: { fr: "Tornade d'éclairs", en: "Lightning tornado" }, desc: { fr: "Tornade + éclair : la foudre frappe les monstres et le vent les emporte.", en: "Tornado + lightning: thunder strikes the monsters and the wind sweeps them away." }, price: 1100,
+    kind: "nova", mana: 45, cooldown: 5, damage: 65, color: 0xfff27a, radius: 7, push: 13, bolts: true },
+  { id: "magic-blink", name: { fr: "Téléportation magique", en: "Magic blink" }, desc: { fr: "Téléportation + bouclier : tu bondis, et une bulle arrête 50 % des dégâts pendant 5 secondes.", en: "Blink + shield: you leap, and a bubble stops 50% of damage for 5 seconds." }, price: 650,
+    kind: "blink", mana: 35, cooldown: 8, damage: 0, color: 0xb07aff, distance: 6, duration: 5, block: 0.5 },
 ];
 
 /** How many spells can be on number keys (1-9); the rest stay in the bag. */
@@ -149,7 +166,7 @@ export const ITEMS: ItemDef[] = [
   { id: "heart", name: { fr: "Cœur de géant", en: "Giant's heart" }, desc: { fr: "+20 points de vie maximum, pour toujours (jusqu'à 200).", en: "+20 max health, forever (up to 200)." }, price: 120 },
 ];
 
-export type GearId = "vest" | "helmet" | "shield" | "bomb" | "boots" | "clover";
+export type GearId = "vest" | "helmet" | "shield" | "crystal-vest" | "crystal-helmet" | "crystal-shield" | "bomb" | "nuke" | "boots" | "clover";
 
 export interface GearDef {
   id: GearId;
@@ -159,22 +176,39 @@ export interface GearDef {
   /** armour: share of damage taken away; bomb: bought by the piece; perk: bought once */
   kind: "armor" | "bomb" | "perk";
   armor?: number;
+  /** armour: where it's worn (only the best one on each part counts, and shows) */
+  part?: "body" | "head" | "arm";
+  /** bombs: damage in the first world, and reach of the blast in metres */
+  damage?: number;
+  blast?: number;
 }
 
 /** The gear shop: protections you wear, and useful things. */
 export const GEAR: GearDef[] = [
-  { id: "vest", kind: "armor", armor: 0.15, price: 150,
+  { id: "vest", kind: "armor", part: "body", armor: 0.15, price: 150,
     name: { fr: "Gilet de protection", en: "Protective vest" },
     desc: { fr: "Les monstres te font 15 % de dégâts en moins. Tu le portes pour de vrai !", en: "Monsters do 15% less damage to you. You really wear it!" } },
-  { id: "helmet", kind: "armor", armor: 0.1, price: 110,
+  { id: "helmet", kind: "armor", part: "head", armor: 0.1, price: 110,
     name: { fr: "Casque", en: "Helmet" },
     desc: { fr: "10 % de dégâts en moins, et il a la classe.", en: "10% less damage, and it looks great." } },
-  { id: "shield", kind: "armor", armor: 0.2, price: 260,
+  { id: "shield", kind: "armor", part: "arm", armor: 0.2, price: 260,
     name: { fr: "Bouclier", en: "Shield" },
     desc: { fr: "20 % de dégâts en moins. Il se porte au bras gauche.", en: "20% less damage. Worn on the left arm." } },
-  { id: "bomb", kind: "bomb", price: 30,
+  { id: "crystal-vest", kind: "armor", part: "body", armor: 0.2, price: 700,
+    name: { fr: "Gilet de cristal", en: "Crystal vest" },
+    desc: { fr: "20 % de dégâts en moins. Il remplace le gilet simple.", en: "20% less damage. Replaces the plain vest." } },
+  { id: "crystal-helmet", kind: "armor", part: "head", armor: 0.15, price: 550,
+    name: { fr: "Casque de cristal", en: "Crystal helmet" },
+    desc: { fr: "15 % de dégâts en moins. Il remplace le casque simple.", en: "15% less damage. Replaces the plain helmet." } },
+  { id: "crystal-shield", kind: "armor", part: "arm", armor: 0.25, price: 1100,
+    name: { fr: "Bouclier de cristal", en: "Crystal shield" },
+    desc: { fr: "25 % de dégâts en moins. Il remplace le bouclier simple.", en: "25% less damage. Replaces the plain shield." } },
+  { id: "bomb", kind: "bomb", price: 30, damage: 45, blast: 3.8,
     name: { fr: "Bombe", en: "Bomb" },
     desc: { fr: "Lance-la avec B : elle explose sur tous les monstres autour.", en: "Throw it with B: it blows up every monster around." } },
+  { id: "nuke", kind: "bomb", price: 150, damage: 135, blast: 6.5,
+    name: { fr: "Bombe nucléaire", en: "Nuclear bomb" },
+    desc: { fr: "Lance-la avec N : 3 fois plus de dégâts que la bombe, et elle explose bien plus loin.", en: "Throw it with N: 3 times the bomb's damage, and a much bigger blast." } },
   { id: "boots", kind: "perk", price: 220,
     name: { fr: "Bottes de course", en: "Running boots" },
     desc: { fr: "Tu cours 25 % plus vite, pour toujours.", en: "You run 25% faster, forever." } },
@@ -182,6 +216,19 @@ export const GEAR: GearDef[] = [
     name: { fr: "Trèfle porte-bonheur", en: "Lucky clover" },
     desc: { fr: "Les monstres te donnent 50 % de pièces en plus.", en: "Monsters give you 50% more coins." } },
 ];
+
+/** The armour that counts: the best owned for each part of the body. */
+export function wornArmor(owned: string[]): GearDef[] {
+  return (["body", "head", "arm"] as const).flatMap((part) => {
+    const all = GEAR.filter((g) => g.part === part && owned.includes(g.id));
+    return all.length ? [all.reduce((a, b) => (b.armor! > a.armor! ? b : a))] : [];
+  });
+}
+
+/** Coins for a training challenge: a little something, much less than fighting monsters. */
+export function trainingCoins(score: number, record: boolean): number {
+  return score > 0 ? Math.min(10, 1 + Math.floor(score / 25)) + (record ? 5 : 0) : 0;
+}
 
 /** Giant's hearts: +20 max health each, up to 5 (200 health in all). */
 export const MAX_HEARTS = 5;
@@ -202,18 +249,22 @@ export const SKINS: { token: number; price: number }[] = [
   { token: 3, price: 60 },
   { token: 10, price: 150 },
   { token: 9999, price: 250 },
-  ...rare(8506, 45, 105, 178, 564, 155, 1990, 8369),
+  // The most stylish girls, at the front of the two middle rows.
+  { token: 17128, price: 400 }, { token: 3133, price: 350 },
+  ...rare(8506, 45),
+  { token: 11219, price: 300 }, { token: 8878, price: 280 },
+  ...rare(105, 178, 564, 155, 1990, 8369),
+  // The rest is in the list only.
   { token: 15000, price: 350 },
   { token: 7000, price: 450 },
-  // Girls, also standing in the shop.
+  { token: 8256, price: 320 }, { token: 12610, price: 320 }, { token: 956, price: 300 }, { token: 16506, price: 260 }, { token: 15573, price: 240 }, { token: 1725, price: 220 },
   { token: 814, price: 80 }, { token: 13518, price: 120 }, { token: 4387, price: 180 }, { token: 11136, price: 220 },
-  // The rest is in the list only.
   { token: 17091, price: 100 }, { token: 10739, price: 140 }, { token: 3196, price: 160 }, { token: 8754, price: 200 },
   ...rare(2785, 108, 7, 1445, 517, 256, 776, 10761),
 ];
 export const SKINS_ON_SHOW = 16;
 /** The girls among SKINS (the Meebits with the female skeleton). */
-export const GIRLS = new Set([2000, 3, 9999, 814, 13518, 4387, 11136, 17091, 10739, 3196, 8754]);
+export const GIRLS = new Set([17128, 3133, 11219, 8878, 8256, 12610, 956, 16506, 15573, 1725, 2000, 3, 9999, 814, 13518, 4387, 11136, 17091, 10739, 3196, 8754]);
 
 export const LEVELS_PER_WORLD = 5;
 
@@ -256,7 +307,7 @@ export function difficulty(floor: number): number {
 }
 /**
  * How much harder monsters hit. It grows more slowly than their health, and stops: with full health and all
- * the armour (200, 45% less damage), even a guardian never beats you in one blow.
+ * the armour (200, 60% less damage), even a guardian never beats you in one blow.
  */
 export function damageScale(floor: number): number {
   const w = worldOf(floor), n = WORLDS.length;

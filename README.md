@@ -15,12 +15,12 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the
   shopkeeper explains what they sell and the goods are on display: walk up and press E.
   - Every weapon upgrades up to **level 3** and every spell up to **level 5** (+30% a level).
-  - **Armory** (15 weapons, in aisles on gold stands, ranked from Common to Divine): wooden and iron swords, crystal blade; bow, spear,
+  - **Armory** (16 weapons, in aisles on gold stands, ranked from Common to Divine): wooden and iron swords, crystal blade; bow, spear,
     war axe and Titan's hammer, each plain, iron/steel and crystal (which glows).
-  - **Spells** (11): fireball, frost, heal, lightning, storm, blink, triple fire, magic shield, tornado,
+  - **Spells** (15, four of them mixes of two others): fireball, frost, heal, lightning, storm, blink, triple fire, magic shield, tornado,
     life drain, meteor shower.
   - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
-  - **Gear**: vest, helmet and shield (really worn; they cut damage), bombs, running boots, lucky clover.
+  - **Gear**: vest, helmet and shield (really worn; they cut damage), in plain or crystal, bombs, nuclear bombs, running boots, lucky clover.
   - **Skins**: other Meebits to wear (you start as Meebit #2000): humans, pigs, elephants, robots, skeletons,
     visitors and dissected. Each type has a rank, from Common to Divine; the rarer, the more it costs; type any number to see its type and price.
     The list of types comes from the traits on meebits.app, compiled by
@@ -45,6 +45,8 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   macarena, shuffle, thriller, salsa, cancan...). Each level cleared unlocks a new one (and the Meebit
   dances it); dance any unlocked one with G (the next one) or Shift + 1 to 9, or from the bag.
   Moving or attacking stops the dance.
+- **Seasons**: the village and the hall dress up by the date (Christmas from 1 December to 6 January, in
+  `src/game/season.ts`). Add `?season=christmas` or `?season=none` to the address to try one.
 - **Sound**: effects for blows, the bow, spells, jumps, footsteps, coins and portals (made by the game,
   no files), and WarpSound's album *Meebits Turn On* in the background, streamed from IPFS. The ☰ menu turns
   the music and the sounds off.
@@ -76,7 +78,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
 | J or left click | attack (with a bow: shoot) |
 | H | throw the spear, far (with a spear in hand) |
 | K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |
-| R / T / B | health potion / mana potion / bomb |
+| R / T / B / N | health potion / mana potion / bomb / nuclear bomb |
 | I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
 | E | buy, talk, the hall portal and the exit on a floor (other doors and portals: automatic) |
 | G, Shift + 1-9 (or 💃) | dance an unlocked dance |

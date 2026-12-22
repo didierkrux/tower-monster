@@ -15,6 +15,23 @@ export function buildWeapon(w: WeaponDef): Group {
       box(g, 0.1, 0.03, 0.78, w.color, 0, 0, 0.53, glow);
       box(g, 0.05, 0.03, 0.08, w.color, 0, 0, 0.96, glow);
       break;
+    case "void": {
+      // A jagged black blade with a burning red heart.
+      const red = { emissive: 0xe00010, glow: 0.3 }, BLACK = 0x0c0a10, IRON = 0x241a24;
+      box(g, 0.055, 0.055, 0.26, w.handle, 0, 0, -0.03);
+      box(g, 0.06, 0.06, 0.03, 0x9a0008, 0, 0, -0.03, red);
+      box(g, 0.1, 0.1, 0.08, IRON, 0, 0, -0.19);
+      box(g, 0.05, 0.12, 0.05, 0x9a0008, 0, 0, -0.19, red);
+      box(g, 0.38, 0.08, 0.08, IRON, 0, 0, 0.12);
+      box(g, 0.1, 0.1, 0.1, 0x9a0008, 0, 0, 0.12, red);
+      for (const s of [-1, 1]) box(g, 0.05, 0.07, 0.18, IRON, s * 0.18, 0, 0.2); // horns
+      box(g, 0.16, 0.035, 0.86, BLACK, 0, 0, 0.6);
+      box(g, 0.045, 0.045, 0.8, 0x9a0008, 0, 0, 0.57, red);
+      for (const [x, z] of [[0.1, 0.34], [-0.1, 0.5], [0.1, 0.68], [-0.1, 0.84]]) box(g, 0.08, 0.03, 0.1, BLACK, x, 0, z); // teeth
+      box(g, 0.1, 0.03, 0.12, BLACK, 0, 0, 1.08);
+      box(g, 0.04, 0.035, 0.1, 0x9a0008, 0, 0, 1.17, red);
+      break;
+    }
     case "spear":
       box(g, 0.045, 0.045, 1.7, w.handle, 0, 0, 0.45);
       box(g, 0.08, 0.08, 0.06, 0xb08a3a, 0, 0, 1.3);

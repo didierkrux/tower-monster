@@ -66,8 +66,8 @@ const ARMORY_AISLES: { x: number; family: "swords" | "bows" | "spears" | "axes" 
   { x: -13.4, family: "swords" }, { x: -9.2, family: "bows" }, { x: 5, family: "spears" },
   { x: -5, family: "axes" }, { x: 9.2, family: "hammers" },
 ];
-/** Where the forge stands: the right-hand outer aisle, which has no weapons. */
-const FORGE_X = 13.4;
+/** Where the dark altar stands: the right-hand outer aisle, which has no other weapons. */
+const ALTAR_X = 13.2, ALTAR_Z = -1.6;
 const ARMORY_ROWS = [1.2, -1.6, -4.4];
 const rowsFor = (_x: number) => ARMORY_ROWS;
 
@@ -76,6 +76,8 @@ function bigSlots(): Slot[] {
   for (const { x } of ARMORY_AISLES) {
     for (const z of rowsFor(x)) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
   }
+  // The Sword of the Void, last in the catalog, floats over the dark altar.
+  out.push({ at: [ALTAR_X, ALTAR_Z], use: [ALTAR_X - 1.75, ALTAR_Z] });
   return out;
 }
 
@@ -106,9 +108,9 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  [W, D] = kind === "armory" ? [30, 21] : kind === "skins" ? [22, 18] : kind === "magic" ? [22, 15] : [14, 11];
+  [W, D] = kind === "armory" ? [30, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
-  const slots = kind === "armory" ? bigSlots() : kind === "skins" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "magic" ? gridSlots() : SLOTS;
+  const slots = kind === "armory" ? bigSlots() : kind === "skins" || kind === "magic" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "gear" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   const theme = THEMES[kind];
@@ -184,7 +186,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   }
   decorate(group, kind, rand);
   if (kind === "armory") {
-    colliders.push({ kind: "box", minX: FORGE_X - 1.1, maxX: FORGE_X + 1.1, minZ: -2.8, maxZ: -0.4 });
+    colliders.push({ kind: "box", minX: ALTAR_X - 1.1, maxX: ALTAR_X + 1.1, minZ: ALTAR_Z - 1.1, maxZ: ALTAR_Z + 1.1 });
     // A golden sign at the back of each aisle.
     for (const { x, family } of ARMORY_AISLES) {
       // Side aisles: sign at the back. The hammers' (middle) aisle: at the front, facing the door, so it
@@ -204,19 +206,21 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;
-    if (kind === "armory") ped = goldStand(group, x, z, TIER_COLOR[weaponTier(WEAPONS[i])]) - 0.12;
+    const altar = kind === "armory" && WEAPONS[i].style === "void";
+    if (altar) ped = 0.95;
+    else if (kind === "armory") ped = goldStand(group, x, z, TIER_COLOR[weaponTier(WEAPONS[i])]) - 0.12;
     else {
       box(group, 1.1, ped, 1.1, vary(theme.wall, 0.3, rand), x, ped / 2, z);
       box(group, 1.25, 0.12, 1.25, theme.trim, x, ped + 0.06, z);
     }
-    colliders.push({ kind: "circle", x, z, r: 0.75 });
+    if (!altar) colliders.push({ kind: "circle", x, z, r: 0.75 });
     const name = itemName(kind, i);
-    const tag = sign(name, 1.8, "#1d1a26", "#ffe9b3");
-    const aisles = kind === "armory" || kind === "magic" || kind === "skins";
+    const tag = altar ? sign(name, 3, "#0c0a10", "#ff3a4a") : sign(name, 1.8, "#1d1a26", "#ffe9b3");
+    const aisles = kind === "armory" || kind === "magic" || kind === "skins" || kind === "gear";
     const face = aisles ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
     // Middle rows: label faces the door; the armory's aisles: the side you buy from.
     const inner = !aisles && Math.abs(x) < W / 2 - 2;
-    tag.position.set(x + (inner ? 0 : face * 0.58), ped * 0.55, z + (inner ? 0.58 : 0));
+    tag.position.set(x + (inner ? 0 : face * (altar ? 1.13 : 0.58)), ped * 0.55, z + (inner ? 0.58 : 0));
     tag.rotation.y = inner ? 0 : face * Math.PI / 2;
     tag.scale.setScalar(0.5);
     group.add(tag);
@@ -232,7 +236,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
       spinners.push({ obj: item, bob: rand() * 6, spin: 0.8 + rand() * 0.4, y: top + 0.2 });
     }
     const [ux, uz] = slots[i].use;
-    const it: Interactable = { x: ux, z: uz, r: 1.0, label: "", detail: () => actions.card(i), action: () => actions.use(i) };
+    const it: Interactable = { x: ux, z: uz, r: altar ? 1.2 : 1.0, label: "", detail: () => actions.card(i), action: () => actions.use(i) };
     Object.defineProperty(it, "label", {
       get: () => {
         const card = actions.card(i);
@@ -305,7 +309,7 @@ function showpiece(kind: ShopKind, i: number): Object3D {
       const w = buildWeapon(WEAPONS[i]);
       w.rotation.x = -Math.PI / 2; // blade up
       w.position.y = 0.25;
-      w.scale.setScalar(WEAPONS[i].style === "spear" ? 0.75 : 1.1);
+      w.scale.setScalar(WEAPONS[i].style === "spear" ? 0.75 : WEAPONS[i].style === "void" ? 1.35 : 1.1);
       g.add(w);
       break;
     }
@@ -322,8 +326,8 @@ function showpiece(kind: ShopKind, i: number): Object3D {
     case "gear": {
       const item = buildGear(GEAR[i].id);
       // Armour on a stand at a nice angle; the rest just sits there.
-      if (GEAR[i].id === "shield") item.rotation.x = -Math.PI / 2;
-      item.position.y = GEAR[i].id === "vest" ? 0.25 : GEAR[i].id === "helmet" ? -0.3 : 0.25;
+      if (GEAR[i].part === "arm") item.rotation.x = -Math.PI / 2;
+      item.position.y = GEAR[i].part === "head" ? -0.3 : 0.25;
       g.add(item);
       break;
     }
@@ -348,6 +352,34 @@ function showpiece(kind: ShopKind, i: number): Object3D {
   return g;
 }
 
+/** The altar of the Sword of the Void: black stone cracked with red light, claws closing over the sword. */
+function darkAltar(group: Group): void {
+  const x = ALTAR_X, z = ALTAR_Z, BLACK = 0x14101a, STONE = 0x241c2a;
+  const red = { emissive: 0xe00010, glow: 0.3, shadow: false };
+  box(group, 2.2, 0.35, 2.2, STONE, x, 0.17, z);
+  box(group, 1.8, 0.6, 1.8, BLACK, x, 0.6, z);
+  box(group, 1.0, 0.07, 1.0, 0x9a0008, x, 0.93, z, red);
+  for (const s of [-1, 1]) {
+    box(group, 1.84, 0.05, 0.06, 0x9a0008, x, 0.4, z + s * 0.91, red); // cracks of light at the foot
+    box(group, 0.06, 0.05, 1.84, 0x9a0008, x + s * 0.91, 0.4, z, red);
+  }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    // Claws: three blocks each, leaning in over the sword.
+    box(group, 0.32, 1.5, 0.32, BLACK, x + sx * 0.95, 0.75, z + sz * 0.95);
+    box(group, 0.26, 1.1, 0.26, STONE, x + sx * 0.88, 2.0, z + sz * 0.88);
+    box(group, 0.2, 0.8, 0.2, BLACK, x + sx * 0.72, 2.9, z + sz * 0.72);
+    box(group, 0.12, 0.3, 0.12, 0x9a0008, x + sx * 0.6, 3.4, z + sz * 0.6, red);
+  }
+  // Black drapes and a red eye on the wall behind.
+  box(group, 0.1, 3.4, 3.2, 0x4a0810, W / 2 - 0.12, 2.2, z);
+  box(group, 0.1, 0.5, 1.4, 0x9a0008, W / 2 - 0.2, 3.0, z, red);
+  box(group, 0.12, 0.5, 0.22, 0x0c0a10, W / 2 - 0.24, 3.0, z);
+  const halo = new Mesh(new RingGeometry(1.7, 2.0, 40), new MeshBasicMaterial({ color: 0xff1a2a, transparent: true, opacity: 0.6, depthWrite: false }));
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.set(x, 0.03, z);
+  group.add(halo);
+}
+
 /** Things on the walls and in the corners that say what the shop is. */
 function decorate(group: Group, kind: ShopKind, rand: () => number): void {
   const back = -D / 2 + 0.3;
@@ -358,13 +390,7 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.9, 1.1, 0.1, c, x, 2.4, back);
         box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
       }
-      // The forge, in the right-hand outer aisle: stone hearth, glowing coals, chimney hood.
-      box(group, 2.2, 1.0, 2.4, 0x5a5a62, FORGE_X, 0.5, -1.6);
-      box(group, 1.6, 0.25, 1.8, 0xff6a2a, FORGE_X, 1.05, -1.6, { emissive: 0xff4a00, glow: 2, shadow: false });
-      box(group, 2.4, 0.6, 2.6, 0x4a4a52, FORGE_X, 3.4, -1.6);
-      box(group, 0.8, 1.2, 0.8, 0x4a4a52, FORGE_X, 4.0, -1.6);
-      box(group, 1.0, 0.5, 0.6, 0x3a3a42, FORGE_X - 0.4, 0.65, 1.6);
-      box(group, 0.6, 0.4, 0.4, 0x2a2a32, FORGE_X - 0.4, 0.2, 1.6);
+      darkAltar(group);
       // Anvil and barrel in the back corners, out of the aisles.
       box(group, 1.0, 0.5, 0.6, 0x3a3a42, W / 2 - 1.6, 0.65, back + 1.2);
       box(group, 0.6, 0.4, 0.4, 0x2a2a32, W / 2 - 1.6, 0.2, back + 1.2);
@@ -398,8 +424,8 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.9, 1.0, 0.1, 0x6b4a2b, x, 2.4, back);
         box(group, 0.26, 0.26, 0.12, 0xffc93a, x, 2.4, back + 0.02);
       }
-      for (let k = 0; k < 4; k++) box(group, 0.34, 0.34, 0.34, 0x1d1a26, -4.8 + (k % 2) * 0.4, 0.17 + Math.floor(k / 2) * 0.34, -4.3);
-      box(group, 1.2, 0.8, 0.8, 0x7a5530, 4.8, 0.4, -4.3);
+      for (let k = 0; k < 4; k++) box(group, 0.34, 0.34, 0.34, 0x1d1a26, -4.8 + (k % 2) * 0.4, 0.17 + Math.floor(k / 2) * 0.34, back + 0.9);
+      box(group, 1.2, 0.8, 0.8, 0x7a5530, 4.8, 0.4, back + 0.9);
       break;
     case "skins":
       for (const x of [-4.4, 4.4]) {

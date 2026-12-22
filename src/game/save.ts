@@ -33,6 +33,7 @@ export interface SaveData {
   /** armour and perks owned, by GearId */
   gear: string[];
   bombs: number;
+  nukes: number;
   skins: number[];
   skin: number;
   /** tower floor to play next, 1-based across worlds */
@@ -63,6 +64,7 @@ export function newSave(): SaveData {
     hearts: 0,
     gear: [],
     bombs: 0,
+    nukes: 0,
     skins: [SKINS[0].token],
     skin: SKINS[0].token,
     floor: 1,
@@ -267,8 +269,8 @@ const stamp = (id: string) => read<number>(`${saveKey(id)}:t`) ?? 0;
 const baseOf = (id: string) => read<number>(`${saveKey(id)}:base`) ?? 0;
 
 /** What comes and goes. Kept from the last common copy, to add up what each device earned and spent since. */
-type Counts = Pick<SaveData, "coins" | "bombs" | "potions">;
-const countsOf = (s: SaveData): Counts => ({ coins: s.coins ?? 0, bombs: s.bombs ?? 0, potions: { hp: s.potions?.hp ?? 0, mana: s.potions?.mana ?? 0 } });
+type Counts = Pick<SaveData, "coins" | "bombs" | "potions"> & { nukes?: number };
+const countsOf = (s: SaveData): Counts => ({ coins: s.coins ?? 0, bombs: s.bombs ?? 0, nukes: s.nukes ?? 0, potions: { hp: s.potions?.hp ?? 0, mana: s.potions?.mana ?? 0 } });
 
 /** Both games in one: everything owned on either side, and coins, bombs and potions added up since `common`. */
 export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | null = null): SaveData {
@@ -277,6 +279,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
   const counts: Counts = !common ? n : {
     coins: sum(n.coins, o.coins, common.coins),
     bombs: sum(n.bombs, o.bombs, common.bombs),
+    nukes: sum(n.nukes ?? 0, o.nukes ?? 0, common.nukes ?? 0),
     potions: { hp: sum(n.potions.hp, o.potions.hp, common.potions.hp), mana: sum(n.potions.mana, o.potions.mana, common.potions.mana) },
   };
   const best = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {

@@ -1,8 +1,8 @@
-import { MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
+import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area } from "./area";
 import {
-  skinPrice, DANCE_LIST, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, GIRLS, THROW_POWER,
 } from "./catalog";
 import { Effects } from "./effects";
@@ -34,6 +34,7 @@ import { onlineById } from "./multiplayer";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
 import { buildShopRoom } from "./shopRoom";
+import { currentSeason } from "./season";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
@@ -927,7 +928,7 @@ export class Game {
     const at = this.player.position;
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
-    this.ui.toast(t("landed.title"), t("landed.sub"), 3.5);
+    this.ui.toast(t("landed.title"), t(currentSeason() === "christmas" ? "landed.christmas" : "landed.sub"), 3.5);
     // Accounts from before ages existed. (Left empty when making the account: asked next time.)
     if (!this.save.guard && Date.now() - (currentAccount()?.created ?? 0) > 60_000) setTimeout(() => void this.askAge(), 1500);
   }
@@ -981,6 +982,7 @@ export class Game {
     for (const p of this.projectiles) p.mesh.removeFromParent();
     this.projectiles = [];
     this.meteors = [];
+    this.regen = null;
     for (const b of this.bombs) b.mesh.removeFromParent();
     this.bombs = [];
     this.effects.clear();
@@ -1431,7 +1433,7 @@ export class Game {
       void this.publishScore();
     }
     writeSave(this.save);
-    this.player.hp = Math.min(this.maxHp, this.player.hp + 20);
+    this.healPlayer(this.maxHp - this.player.hp); // level won: all your health back
     audio.play("levelup");
     // A new dance for every new level cleared (until all are unlocked); the Meebit dances it at once.
     const fresh = isNew && DANCE_LIST.find((d) => !this.save.dances.includes(d.id));
@@ -1522,7 +1524,8 @@ export class Game {
         this.effects.burst(me.clone().setY(1), spell.color, 30, spell.push ? 10 : 7, 0.14, true);
         for (const m of this.monsters) {
           if (m.alive && m.position.distanceTo(me) - m.radius < spell.radius!) {
-            this.damageMonster(m, spellDamage(spell, level), me, spell.push ?? 4, 0, spell.color);
+            if (spell.bolts) this.strike(m.position, spell.color);
+            this.damageMonster(m, spellDamage(spell, level), me, spell.push ?? 4, spell.slow ?? 0, spell.color);
           }
         }
         break;
@@ -1539,6 +1542,10 @@ export class Game {
         this.effects.burst(me.clone().setY(1), spell.color, 18, 3, 0.12, true);
         this.effects.ring(me, spell.color, 1.6, 0.4);
         this.camLook.copy(me).setY(me.y + 1);
+        if (spell.block) {
+          this.shieldFor = spell.duration ?? 5;
+          this.shieldBlock = spell.block;
+        }
         break;
       }
       case "meteor": {
@@ -1558,9 +1565,25 @@ export class Game {
         this.effects.ring(me, spell.color, 2.2, 0.6);
         this.effects.burst(me.clone().setY(1), spell.color, 16, 2, 0.1, true);
         this.effects.text(me.clone().setY(2.4), `+${heal}`, "heal");
+        if (spell.regen) this.regen = { each: Math.round(spell.regen * spellPower(level)), left: spell.duration ?? 5, next: 1 };
         break;
       }
     }
+  }
+
+  /** A bolt of lightning from the sky, for the eyes only. */
+  private strike(at: Vector3, color: number): void {
+    const g = new Group();
+    g.position.set(at.x, 0, at.z);
+    let x = 0, z = 0;
+    for (let y = 0; y < 6; y += 0.8) {
+      const s = box(g, 0.14, 0.95, 0.14, color, x, y + 0.4, z, { emissive: color, glow: 3, shadow: false });
+      s.rotation.z = (Math.random() - 0.5) * 0.9;
+      x += (Math.random() - 0.5) * 0.7;
+      z += (Math.random() - 0.5) * 0.5;
+    }
+    this.area!.group.add(g);
+    setTimeout(() => g.removeFromParent(), 180);
   }
 
   private shoot(from: Vector3, vel: Vector3, damage: number, fromPlayer: boolean, spell?: SpellDef, color = 0xff4fd8, arrow = false, visual = false, thrown?: Object3D): void {
@@ -1647,7 +1670,7 @@ export class Game {
 
   /** Damage after the armour the player wears, and the magic shield if it's up. */
   private armored(dmg: number): number {
-    const cut = GEAR.filter((g) => g.armor && this.save.gear.includes(g.id)).reduce((a, g) => a + g.armor!, 0);
+    const cut = wornArmor(this.save.gear).reduce((a, g) => a + g.armor!, 0);
     const shield = this.shieldFor > 0 ? 1 - this.shieldBlock : 1;
     return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut)) * shield));
   }
@@ -1655,19 +1678,26 @@ export class Game {
   private healPlayer(n: number): void {
     if (n <= 0 || this.player.dead) return;
     this.player.hp = Math.min(this.maxHp, this.player.hp + n);
-    this.effects.text(this.player.position.clone().setY(this.player.position.y + 2.4), `+${n}`, "heal");
+    this.effects.text(this.player.position.clone().setY(this.player.position.y + 2.4), `+${Math.round(n)}`, "heal");
   }
 
   // ---- Lasting spell effects: the magic shield's bubble, falling meteors ----------------------------
 
   private shieldFor = 0;
   private shieldBlock = 0.7;
+  /** health still coming from Intensive care */
+  private regen: { each: number; left: number; next: number } | null = null;
   private bubble: Mesh | null = null;
   private meteors: { mesh: Mesh; spot: Vector3; damage: number; radius: number; color: number }[] = [];
 
   private updateSpellEffects(dt: number): void {
     const p = this.player;
     this.shieldFor = Math.max(0, this.shieldFor - dt);
+    if (this.regen && (this.regen.next -= dt) <= 0) {
+      this.regen.next += 1;
+      if (this.player.hp < this.maxHp) this.healPlayer(this.regen.each);
+      if (--this.regen.left <= 0 || this.player.dead) this.regen = null;
+    }
     if (this.shieldFor > 0 && !p.dead) {
       if (!this.bubble) {
         this.bubble = new Mesh(new SphereGeometry(1.15, 20, 14), new MeshBasicMaterial({ color: 0x5ab0ff, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -1703,22 +1733,22 @@ export class Game {
     });
   }
 
-  private bombs: { mesh: Object3D; vel: Vector3; fuse: number }[] = [];
+  private bombs: { mesh: Object3D; vel: Vector3; fuse: number; damage: number; blast: number; nuke: boolean }[] = [];
 
   /** Throw a bomb ahead: it bounces once and blows up everything round it. */
-  private throwBomb(): void {
-    const p = this.player;
-    if (this.save.bombs <= 0 || p.falling || p.dead) return;
-    this.save.bombs--;
+  private throwBomb(id: "bomb" | "nuke" = "bomb"): void {
+    const p = this.player, stock = id === "nuke" ? "nukes" : "bombs", def = GEAR.find((g) => g.id === id)!;
+    if (this.save[stock] <= 0 || p.falling || p.dead) return;
+    this.save[stock]--;
     writeSave(this.save);
     const target = this.nearestMonster(10);
     if (target) p.face(target.position);
     const fwd = p.forward();
-    const mesh = buildGear("bomb");
+    const mesh = buildGear(id);
     mesh.position.copy(p.position).addScaledVector(fwd, 0.6).setY(p.position.y + 1.4);
     this.area!.group.add(mesh);
     const dist = target ? Math.min(10, target.position.distanceTo(p.position)) : 6;
-    this.bombs.push({ mesh, vel: fwd.multiplyScalar(dist / 0.9).setY(5), fuse: 0.9 });
+    this.bombs.push({ mesh, vel: fwd.multiplyScalar(dist / 0.9).setY(5), fuse: 0.9, damage: def.damage!, blast: def.blast!, nuke: id === "nuke" });
   }
 
   private updateBombs(dt: number): void {
@@ -1736,12 +1766,18 @@ export class Game {
       if (b.fuse > 0) return true;
       const at = b.mesh.position.clone().setY(0);
       b.mesh.removeFromParent();
-      this.effects.ring(at, 0xffb347, 4, 0.5);
+      this.effects.ring(at, b.nuke ? 0x8aff3a : 0xffb347, b.blast + 0.2, 0.5);
+      if (b.nuke) {
+        // The mushroom: a stem, then a wide cap.
+        this.effects.ring(at, 0xffe066, b.blast * 0.6, 0.8);
+        for (let k = 0; k < 4; k++) this.effects.burst(at.clone().setY(1 + k), k % 2 ? 0xffb347 : 0x5a5a5a, 10, 1.5, 0.3, true);
+        this.effects.burst(at.clone().setY(5), 0xff6a2a, 40, 6, 0.32, true);
+      }
       this.effects.burst(at.clone().setY(0.6), 0xff6a2a, 30, 7, 0.16, true);
       this.effects.burst(at.clone().setY(0.6), 0x3a3a3a, 16, 4, 0.2);
-      this.player.shake = 0.3;
+      this.player.shake = b.nuke ? 0.8 : 0.3;
       for (const m of this.monsters) {
-        if (m.alive && m.position.distanceTo(at) - m.radius < 3.8) this.damageMonster(m, 45 * (1 + 0.6 * (world - 1)), at, 5, 0, 0xff6a2a);
+        if (m.alive && m.position.distanceTo(at) - m.radius < b.blast) this.damageMonster(m, b.damage * (1 + 0.6 * (world - 1)), at, 5, 0, 0xff6a2a);
       }
       return false;
     });
@@ -1870,9 +1906,9 @@ export class Game {
               } });
           }
           const stats = sp.kind === "heal"
-            ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
+            ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) }), ...(sp.regen ? [t("stat.regen", { n: Math.round(sp.regen * spellPower(level ?? 1)), s: sp.duration ?? 5 })] : [])]
             : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
-            : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) })]
+            : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) }), ...(sp.block ? [t("stat.shield", { n: Math.round(sp.block * 100), s: sp.duration ?? 5 })] : [])]
             : [t("stat.damage", { n: spellDamage(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
           stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
           const slot = s.spellSlots.indexOf(sp.id);
@@ -1906,13 +1942,15 @@ export class Game {
         return { title: t("gear.title"), sub: t("gear.sub"), cards: () => GEAR.map((g): Card => {
           const owned = g.kind !== "bomb" && s.gear.includes(g.id);
           return {
-            title: tr(g.name), desc: tr(g.desc), icon: g.kind === "armor" ? "#b8c0c8" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
-            badge: g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
+            title: tr(g.name), desc: tr(g.desc), icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
+            stats: g.damage ? [t("stat.damage", { n: g.damage }), t("stat.blast", { n: g.blast! })] : undefined,
+            badge: g.id === "nuke" ? t("shop.have", { n: s.nukes }) : g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
             actions: [owned
               ? { label: "✓ " + t("shop.owned"), disabled: true, onClick: () => {} }
               : { label: this.priceLabel(t("shop.buy"), g.price), primary: true, disabled: s.coins < g.price, onClick: () => {
                 if (!this.spend(g.price)) return;
                 if (g.id === "bomb") s.bombs++;
+                else if (g.id === "nuke") s.nukes++;
                 else {
                   s.gear.push(g.id);
                   this.player.setGear(s.gear);
@@ -2020,15 +2058,20 @@ export class Game {
     this.challenge = null;
     const kind = this.trainingKind;
     const best = this.save.training?.[kind] ?? 0;
+    // A few coins for the effort, a few more for a record.
+    const coins = trainingCoins(c.score, c.score > best);
+    this.save.coins += coins;
+    if (coins) writeSave(this.save);
+    const won = coins ? t("train.coins", { n: coins }) + " " : "";
     if (c.score > best) {
       this.save.training = { ...this.save.training, [kind]: c.score };
       writeSave(this.save);
       audio.play("levelup");
       this.player.dance();
-      this.ui.toast(t("train.record", { n: c.score }), t("train.record.sub", { old: best }), 4);
+      this.ui.toast(t("train.record", { n: c.score }), won + t("train.record.sub", { old: best }), 4);
     } else {
       audio.play("coin");
-      this.ui.toast(t("train.over", { n: c.score }), t("train.best", { n: best }), 3.5);
+      this.ui.toast(t("train.over", { n: c.score }), won + t("train.best", { n: best }), 3.5);
     }
   }
 
@@ -2146,9 +2189,11 @@ export class Game {
         { title: tr(ITEMS[1].name), icon: "#5a8aff", badge: `×${s.potions.mana}`,
           actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || this.player.mana >= this.player.maxMana, onClick: () => this.usePotion("mana") }] },
         { title: tr(GEAR.find((g) => g.id === "bomb")!.name), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
+        ...(s.nukes ? [{ title: tr(GEAR.find((g) => g.id === "nuke")!.name), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
       );
+      const worn = wornArmor(s.gear);
       for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
-        cards.push({ title: tr(g.name), desc: tr(g.desc), icon: "#b8c0c8", badge: t("inv.worn"), actions: [] });
+        cards.push({ title: tr(g.name), desc: tr(g.desc), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
       }
       // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
       DANCE_LIST.forEach((d) => {
@@ -2213,6 +2258,7 @@ export class Game {
         if (input.wasPressed("KeyL")) this.nextSpell();
         if (input.wasPressed("KeyG")) this.danceNext();
         if (input.wasPressed("KeyB")) this.throwBomb();
+        if (input.wasPressed("KeyN")) this.throwBomb("nuke");
         if (input.wasPressed("KeyI")) this.openInventory();
         if (input.wasPressed("Enter")) this.openChat();
         if (input.wasPressed("KeyR")) this.usePotion("hp");
@@ -2344,6 +2390,7 @@ export class Game {
     if (s.potions.hp) slots.push({ key: "R", label: t("slot.health"), color: "#ff5a5a", count: s.potions.hp });
     if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", count: s.potions.mana });
     if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", count: s.bombs });
+    if (s.nukes) slots.push({ key: "N", label: t("slot.nuke"), color: "#8aff3a", count: s.nukes });
     this.ui.setSlots(slots);
   }
 

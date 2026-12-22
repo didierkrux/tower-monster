@@ -8,6 +8,7 @@ import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { boxCollider, Collider } from "./physics";
 import type { TrainingKind } from "./training";
+import { bareTree, christmasTree, currentSeason, dressAsSanta, FairyLights, fir, sleigh, snowman, Snowfall, wearSantaHat } from "./season";
 import { box, seeded, sign, vary } from "./voxel";
 
 export type ShopKind = "armory" | "magic" | "heal" | "skins" | "gear";
@@ -83,6 +84,24 @@ const VILLAGERS: { token: number; x: number; z: number; yaw: number; motion: Mot
   { token: 4387, x: 3.6, z: 24.9, yaw: 1.25, motion: "chat2" },
 ];
 
+/** At Christmas: Santas, one by the sleigh, one by the big tree, one between the shops. */
+const SANTAS: typeof VILLAGERS = [
+  { token: 7000, x: 10.9, z: 15.6, yaw: -2.3, motion: "greet2" },
+  { token: 15000, x: 3.6, z: 20.2, yaw: 3.0, motion: "idle2" },
+  { token: 10, x: -13, z: -7.5, yaw: 1.2, motion: "chat3" },
+];
+
+const SNOW = 0xf7fbff;
+/** Is snow lying on the roofs? Set by buildVillage. */
+let snowy = false;
+
+/** Fairy lights along the front and side eaves of a house (w x d, walls h high). */
+function eaves(g: Group, lights: FairyLights, w: number, d: number, h: number): void {
+  const x = w / 2 + 0.45, z = d / 2 + 0.47, y = h + 0.02;
+  lights.string(g, new Vector3(-x, y, z), new Vector3(x, y, z), 12, 0.12);
+  for (const s of [-1, 1]) lights.string(g, new Vector3(s * x, y, z), new Vector3(s * x, y, -z), 8, 0.12);
+}
+
 /** Where you come back out of a shop: just in front of its door, facing away from it. */
 export function shopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
   const h = SHOPS.find((x) => x.kind === kind)!;
@@ -100,20 +119,23 @@ export function buildVillage(actions: VillageActions): Area {
   const interactables: Interactable[] = [];
   const npcs: Npc[] = [];
   const rand = seeded(7);
+  const xmas = currentSeason() === "christmas";
+  snowy = xmas;
+  const lights = xmas ? new FairyLights() : null;
 
   // Ground: grass all around, the village plaza in a big circle.
-  const grass = new Mesh(new CircleGeometry(90, 64), new MeshStandardMaterial({ color: 0x86b45e, roughness: 1 }));
+  const grass = new Mesh(new CircleGeometry(90, 64), new MeshStandardMaterial({ color: xmas ? 0xf2f6fb : 0x86b45e, roughness: 1, ...(xmas ? { emissive: 0xbcd0e8, emissiveIntensity: 0.28 } : {}) }));
   grass.rotation.x = -Math.PI / 2;
   grass.receiveShadow = true;
   group.add(grass);
-  const plaza = new Mesh(new CircleGeometry(VILLAGE_RADIUS + 1, 64), new MeshStandardMaterial({ color: 0xd9c49a, roughness: 1 }));
+  const plaza = new Mesh(new CircleGeometry(VILLAGE_RADIUS + 1, 64), new MeshStandardMaterial({ color: xmas ? 0xeef3fa : 0xd9c49a, roughness: 1, ...(xmas ? { emissive: 0xbcd0e8, emissiveIntensity: 0.28 } : {}) }));
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.y = 0.01;
   plaza.receiveShadow = true;
   group.add(plaza);
   for (let i = 0; i < 320; i++) {
     const a = rand() * Math.PI * 2, r = 6 + rand() * (VILLAGE_RADIUS - 6);
-    box(group, 0.6 + rand() * 0.6, 0.04, 0.6 + rand() * 0.6, vary(0xc4ae84, 0.15, rand), Math.cos(a) * r, 0.03, Math.sin(a) * r, { shadow: false });
+    box(group, 0.6 + rand() * 0.6, 0.04, 0.6 + rand() * 0.6, vary(xmas ? 0xcdd5df : 0xc4ae84, 0.15, rand), Math.cos(a) * r, 0.03, Math.sin(a) * r, { shadow: false });
   }
 
   // Fence round the village.
@@ -122,20 +144,22 @@ export function buildVillage(actions: VillageActions): Area {
     const a = (i / posts) * Math.PI * 2;
     const r = VILLAGE_RADIUS + 0.6;
     box(group, 0.22, 1.0, 0.22, 0x7a5530, Math.cos(a) * r, 0.5, Math.sin(a) * r);
+    if (xmas) box(group, 0.3, 0.12, 0.3, SNOW, Math.cos(a) * r, 1.05, Math.sin(a) * r, { shadow: false });
     const a2 = ((i + 0.5) / posts) * Math.PI * 2;
     const rail = box(group, 0.1, 0.12, (2 * Math.PI * r) / posts, 0x8a6538, Math.cos(a2) * r, 0.75, Math.sin(a2) * r);
     rail.rotation.y = -a2;
   }
 
   // The tower.
-  const tower = buildTower(group);
+  const tower = buildTower(group, xmas);
   colliders.push({ kind: "box", minX: -TOWER_RADIUS - 0.7, maxX: TOWER_RADIUS + 0.7, minZ: -TOWER_RADIUS - 0.7, maxZ: TOWER_RADIUS + 0.7 });
   interactables.push({ x: 0, z: TOWER_RADIUS + 1.3, r: 1.1, label: "", action: actions.enterTower, auto: true });
   Object.defineProperty(interactables[0], "label", { get: () => t("prompt.tower") });
 
   // Shops.
   for (const h of SHOPS) {
-    buildShop(group, h, rand);
+    const house = buildShop(group, h, rand);
+    if (lights) eaves(house, lights, 6, 5, 3.6);
     colliders.push(boxCollider(h.x, h.z, 6.4, 5.4, h.yaw));
     const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
     // Walking up to the door is enough to go in.
@@ -149,6 +173,7 @@ export function buildVillage(actions: VillageActions): Area {
     const [wall, roof] = HOME_COLORS[i % HOME_COLORS.length];
     const g = buildHome(group, h.x, h.z, h.yaw, wall, roof, rand);
     colliders.push(boxCollider(h.x, h.z, 4.8, 4.2, h.yaw));
+    if (lights && i % 2 === 0) eaves(g, lights, 4.6, 4, 2.75);
     const tk = TRAINING_HOMES[i];
     if (tk && actions.enterTraining) {
       const plate = sign(t(`train.${tk}`).toUpperCase(), 2.6, "#5a1a1a", "#ffe58a");
@@ -184,13 +209,13 @@ export function buildVillage(actions: VillageActions): Area {
     box(group, 0.4, 0.4, 0.4, 0xffd27a, x, 2.5, z, { emissive: 0xffb347, glow: 1.5 });
     colliders.push({ kind: "circle", x, z, r: 0.25 });
   }
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < (xmas ? 0 : 150); i++) {
     const a = rand() * Math.PI * 2, r = 7 + rand() * (VILLAGE_RADIUS - 8);
     const c = [0xff6b8a, 0xffe066, 0xffffff, 0x9b7bff][Math.floor(rand() * 4)];
     box(group, 0.14, 0.14, 0.14, c, Math.cos(a) * r, 0.1, Math.sin(a) * r, { shadow: false });
   }
   // A pond with lily pads, and a vegetable garden.
-  const pond = new Mesh(new CircleGeometry(2.8, 28), new MeshStandardMaterial({ color: 0x3f8fd0, roughness: 0.25, emissive: 0x1a4a7a, emissiveIntensity: 0.35 }));
+  const pond = new Mesh(new CircleGeometry(2.8, 28), new MeshStandardMaterial({ color: xmas ? 0xcfeaf8 : 0x3f8fd0, roughness: 0.25, emissive: xmas ? 0x3a6a8a : 0x1a4a7a, emissiveIntensity: 0.35 }));
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(20.5, 0.09, -25);
   group.add(pond);
@@ -198,9 +223,10 @@ export function buildVillage(actions: VillageActions): Area {
     const a = (i / 18) * Math.PI * 2;
     box(group, 0.8, 0.3 + rand() * 0.2, 0.7, vary(0x9a9a94, 0.2, rand), 20.5 + Math.cos(a) * 2.9, 0.15, -25 + Math.sin(a) * 2.9);
   }
-  for (const [x, z] of [[19.6, -25.8], [21.4, -24.4], [20.9, -26.3]]) box(group, 0.5, 0.04, 0.5, 0x4fa04a, x, 0.13, z, { shadow: false });
+  if (!xmas) for (const [x, z] of [[19.6, -25.8], [21.4, -24.4], [20.9, -26.3]]) box(group, 0.5, 0.04, 0.5, 0x4fa04a, x, 0.13, z, { shadow: false });
   colliders.push({ kind: "circle", x: 20.5, z: -25, r: 3.2 });
   for (let row = 0; row < 4; row++) {
+    if (xmas) box(group, 5.1, 0.06, 0.4, SNOW, -20.5, 0.18, -26.6 + row * 1.2, { shadow: false });
     box(group, 5, 0.16, 0.7, 0x6b4a2b, -20.5, 0.08, -26.6 + row * 1.2);
     for (let i = 0; i < 6; i++) {
       const x = -22.6 + i * 0.85, z = -26.6 + row * 1.2;
@@ -208,22 +234,48 @@ export function buildVillage(actions: VillageActions): Area {
       box(group, 0.1, 0.22, 0.1, 0x3f8a3a, x, 0.45, z, { shadow: false });
     }
   }
-  // A few trees inside, many outside.
+  // A few trees inside, many outside. At Christmas: snowy firs, and bare trees with snow on their branches.
+  const plant = (x: number, z: number, s: number) => {
+    if (!xmas) tree(group, x, z, s, rand);
+    else if (rand() < 0.5) fir(group, x, z, s, rand);
+    else bareTree(group, x, z, s, rand);
+  };
   for (const [x, z] of [[-23, 1], [23, 1], [-14, -22], [14, -22], [-13, 22], [13, 22], [-20.5, 27.5], [20.5, 27.5], [-33.5, -14.5], [33.5, -14.5], [0, -26], [-25.5, -6], [25.5, -5]]) {
-    tree(group, x, z, 0.9, rand);
+    plant(x, z, 0.9);
     colliders.push({ kind: "circle", x, z, r: 0.5 });
   }
   for (let i = 0; i < 80; i++) {
     const a = rand() * Math.PI * 2, r = VILLAGE_RADIUS + 4 + rand() * 40;
-    tree(group, Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 0.8, rand);
+    plant(Math.cos(a) * r, Math.sin(a) * r, 0.8 + rand() * 0.8);
+  }
+  if (lights) {
+    // The big tree straight ahead of where you land, Santa's sleigh, and snowmen.
+    christmasTree(group, 0, 21.5, 1.75, lights, rand);
+    colliders.push({ kind: "circle", x: 0, z: 21.5, r: 2.4 });
+    sleigh(group, 13, 17, Math.PI);
+    colliders.push({ kind: "box", minX: 12, maxX: 14, minZ: 14, maxZ: 19.4 });
+    for (const [x, z, yaw] of [[-3.5, 12.5, 0.4], [6.2, -12.6, 0.3], [23.5, 8.5, -1.4], [-23, -9.5, 1.2]] as const) {
+      snowman(group, x, z, yaw);
+      colliders.push({ kind: "circle", x, z, r: 0.6 });
+    }
+    // Firs on both sides of the tower's door.
+    for (const s of [-1, 1]) {
+      fir(group, s * 3.6, 6.9, 0.75, rand);
+      colliders.push({ kind: "circle", x: s * 3.6, z: 6.9, r: 0.8 });
+    }
   }
 
   mergeStatic(group);
 
   for (const v of VILLAGERS) {
-    npcs.push(new Npc(group, v.token, new Vector3(v.x, 0, v.z), v.yaw, v.motion));
+    npcs.push(new Npc(group, v.token, new Vector3(v.x, 0, v.z), v.yaw, v.motion, xmas ? wearSantaHat : undefined));
     colliders.push({ kind: "circle", x: v.x, z: v.z, r: 0.45 });
   }
+  if (xmas) for (const v of SANTAS) {
+    npcs.push(new Npc(group, v.token, new Vector3(v.x, 0, v.z), v.yaw, v.motion, dressAsSanta));
+    colliders.push({ kind: "circle", x: v.x, z: v.z, r: 0.5 });
+  }
+  const snow = xmas ? new Snowfall(group) : null;
 
   return {
     kind: "village",
@@ -236,8 +288,8 @@ export function buildVillage(actions: VillageActions): Area {
     interactables,
     spawn: LANDING.clone(),
     spawnYaw: 0,
-    sky: 0xbfe3ff,
-    fog: [50, 130],
+    sky: xmas ? 0xdce8f2 : 0xbfe3ff,
+    fog: xmas ? [35, 95] : [50, 130],
     update(dt, player, camera) {
       // See through the tower whenever it stands between the camera and the player.
       const hidden = crossesBox(camera, player, TOWER_RADIUS + 1.2);
@@ -248,8 +300,11 @@ export function buildVillage(actions: VillageActions): Area {
         m.depthWrite = !m.transparent;
       }
       for (const n of npcs) n.update(dt, player);
+      lights?.update(dt);
+      snow?.update(dt, player);
     },
     dispose() {
+      snow?.dispose();
       for (const n of npcs) n.dispose();
       disposeMerged(group);
       group.removeFromParent();
@@ -275,7 +330,7 @@ function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
   return true;
 }
 
-function buildTower(parent: Group) {
+function buildTower(parent: Group, xmas = false) {
   const g = new Group();
   parent.add(g);
   const rand = seeded(99);
@@ -345,6 +400,38 @@ function buildTower(parent: Group) {
     for (let i = -2; i <= 2; i++) box(g, 0.7, 0.8, 0.7, 0, i * 1.8, y, front + 0.6, { material: stone });
     box(g, S + 0.4, 0.4, 1.2, 0, 0, y - 0.55, front + 0.4, { material: dark });
   }
+  if (xmas) {
+    // Snow on the ledges; garlands with big shiny balls hung on every face. Their materials fade with the tower.
+    const own = (c: number, glow: number) => {
+      const m = new MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: glow, roughness: 0.35 });
+      materials.push(m);
+      return m;
+    };
+    const snow = own(SNOW, 0.05), pine = own(0x1f6a35, 0.1);
+    const balls = [0xe0202c, 0xffc020, 0x2f7ae8, 0x9b4bd8].map((c) => own(c, 0.35));
+    box(g, S + 1.3, 0.14, S + 1.3, 0, 0, 1.45, 0, { material: snow });
+    for (let y = 6; y < 30; y += 7) box(g, S + 0.6, 0.16, S + 0.6, 0, 0, y + 0.3, 0, { material: snow });
+    for (const y of [13.6, 27.6]) for (let i = -2; i <= 2; i++) box(g, 0.76, 0.14, 0.76, 0, i * 1.8, y + 0.46, front + 0.6, { material: snow });
+    for (let side = 0; side < 4; side++) {
+      const face = new Group();
+      face.rotation.y = (side * Math.PI) / 2;
+      g.add(face);
+      [7.6, 18.2, 23].forEach((y, row) => {
+        for (let i = 0; i <= 16; i++) {
+          // Two swags from corner to corner.
+          const u = (i / 16 - 0.5) * (S + 1), dip = Math.abs(Math.sin((i / 8) * Math.PI)) * 1.3;
+          box(face, 0.62, 0.34, 0.3, 0, u, y - dip, S / 2 + 0.75, { material: pine, shadow: false });
+          if (i % 2 === 0) box(face, 0.55, 0.55, 0.55, 0, u, y - dip - 0.45, S / 2 + 0.85, { material: balls[(i / 2 + row + side) % 4], shadow: false });
+        }
+      });
+    }
+    // A wreath with a red bow over the door.
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      box(g, 0.3, 0.3, 0.2, 0, Math.cos(a) * 0.6, 3.1 + Math.sin(a) * 0.6, front + 0.5, { material: i % 3 ? pine : balls[0], shadow: false });
+    }
+    for (const s of [-1, 1]) box(g, 0.34, 0.24, 0.16, 0, s * 0.2, 2.5, front + 0.62, { material: balls[0], shadow: false });
+  }
   // A ring of voxel clouds hides the top.
   // Unlit white with a little transparency, so they read as clouds and not grey blocks.
   const cloud = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
@@ -367,10 +454,11 @@ function buildTower(parent: Group) {
 function roof(g: Group, w: number, d: number, h: number, color: number, rand: () => number, steps = 5): void {
   for (let i = 0; i < steps; i++) {
     box(g, w + 0.8 - i * (w / steps), 0.5, d + 0.8 - i * (d / (steps + 1)), i % 2 ? vary(color, 0.2, rand) : color, 0, h + 0.25 + i * 0.5, 0);
+    if (snowy) box(g, w + 0.74 - i * (w / steps), 0.14, d + 0.74 - i * (d / (steps + 1)), SNOW, 0, h + 0.55 + i * 0.5, 0, { shadow: false });
   }
 }
 
-function buildShop(parent: Group, h: ShopDef, rand: () => number): void {
+function buildShop(parent: Group, h: ShopDef, rand: () => number): Group {
   const g = new Group();
   g.position.set(h.x, 0, h.z);
   g.rotation.y = h.yaw;
@@ -419,6 +507,7 @@ function buildShop(parent: Group, h: ShopDef, rand: () => number): void {
       box(g, 1.0, 1.8, 0.16, 0xcfefff, -fx + 0.4, 1.1, D / 2 + 0.61, { emissive: 0x8fd8ff, glow: 0.4 });
       break;
   }
+  return g;
 }
 
 function buildHome(parent: Group, x: number, z: number, yaw: number, wall: number, roofColor: number, rand: () => number): Group {

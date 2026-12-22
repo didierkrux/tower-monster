@@ -1,12 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, nextUnlocked, SPELLS, WEAPONS } from "../src/game/catalog";
+import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, trainingCoins, wornArmor, nextUnlocked, SPELLS, WEAPONS } from "../src/game/catalog";
 import { leap, type Collider } from "../src/game/physics";
 import { MOTION_NAMES } from "../src/meebits/names";
 
 describe("balance", () => {
   test("a guardian never beats a fully equipped player in one blow, however high the floor", () => {
     const hp = 100 + 20 * MAX_HEARTS;
-    const armor = GEAR.reduce((a, g) => a + (g.armor ?? 0), 0);
+    const armor = wornArmor(GEAR.map((g) => g.id)).reduce((a, g) => a + g.armor!, 0);
+    expect(armor).toBeCloseTo(0.6);
     for (let f = 1; f <= 200; f++) expect(22 * 1.6 * damageScale(f) * (1 - armor)).toBeLessThan(hp);
   });
   test("each level of a world, and each world, is harder than the last", () => {
@@ -17,6 +18,21 @@ describe("balance", () => {
     for (const list of [WEAPONS, SPELLS, GEAR, DANCE_LIST]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
     for (const d of DANCE_LIST) expect(MOTION_NAMES).toContain(d.id);
   });
+});
+
+test("crystal armour replaces the plain one instead of adding up", () => {
+  expect(wornArmor(["vest", "crystal-vest", "helmet", "bomb"]).map((g) => g.id)).toEqual(["crystal-vest", "helmet"]);
+});
+
+test("the nuclear bomb: 3 times the damage, 5 times the price", () => {
+  const [b, n] = ["bomb", "nuke"].map((id) => GEAR.find((g) => g.id === id)!);
+  expect([n.damage! / b.damage!, n.price / b.price]).toEqual([3, 5]);
+});
+
+test("training pays a little, never much", () => {
+  expect(trainingCoins(0, false)).toBe(0);
+  expect(trainingCoins(8, false)).toBe(1);
+  expect(trainingCoins(99999, true)).toBe(15);
 });
 
 describe("progress", () => {

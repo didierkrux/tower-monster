@@ -1,12 +1,13 @@
 import { Group, Object3D, Vector3 } from "three";
 import type { MeebitRig } from "../meebits";
-import type { GearId } from "./catalog";
+import { wornArmor, type GearId } from "./catalog";
 import { box } from "./voxel";
 
 // Blocky models of the gear shop's goods. Armour is also worn: attachGear puts it on the Meebit's
 // bones (offsets measured on the T-pose: chest bone at ~0.79 m, head bone at ~1.18 m, head ~0.5 m cube).
 
-const VEST = 0x4a5a3a, STRAP = 0x2a2a22, STEEL = 0xb8c0c8, GOLD = 0xffc93a, RED = 0xd8434a;
+const VEST = 0x4a5a3a, STRAP = 0x2a2a22, STEEL = 0xb8c0c8, GOLD = 0xffc93a, RED = 0xd8434a, CRYSTAL = 0x7de3ff, VIOLET = 0x5a4a9a;
+const SHINE = { emissive: 0x3ab8e8, glow: 0.7 };
 
 export function buildGear(id: GearId): Group {
   const g = new Group();
@@ -29,6 +30,44 @@ export function buildGear(id: GearId): Group {
       box(g, 0.5, 0.06, 0.06, STEEL, 0, 0.01, 0.24);
       box(g, 0.5, 0.06, 0.06, STEEL, 0, 0.01, -0.24);
       box(g, 0.14, 0.07, 0.14, GOLD, 0, 0.02, 0);
+      break;
+    case "crystal-vest":
+      for (const z of [0.16, -0.16]) {
+        box(g, 0.46, 0.44, 0.06, VIOLET, 0, 0.1, z);
+        for (const x of [-0.12, 0.12]) box(g, 0.2, 0.36, 0.05, CRYSTAL, x, 0.12, z * 1.25, SHINE);
+      }
+      for (const s of [-1, 1]) {
+        box(g, 0.06, 0.44, 0.32, VIOLET, s * 0.23, 0.1, 0);
+        box(g, 0.14, 0.12, 0.3, CRYSTAL, s * 0.2, 0.35, 0, SHINE); // shoulder shards
+      }
+      box(g, 0.48, 0.06, 0.36, GOLD, 0, -0.1, 0);
+      break;
+    case "crystal-helmet":
+      box(g, 0.62, 0.14, 0.62, CRYSTAL, 0, 0.52, 0, SHINE);
+      box(g, 0.6, 0.3, 0.06, CRYSTAL, 0, 0.38, -0.3, SHINE);
+      for (const s of [-1, 1]) box(g, 0.06, 0.3, 0.6, CRYSTAL, s * 0.3, 0.38, 0, SHINE);
+      box(g, 0.66, 0.05, 0.66, GOLD, 0, 0.45, 0);
+      for (const [x, z, h] of [[0, 0.1, 0.34], [-0.17, 0, 0.22], [0.17, 0, 0.22], [0, -0.17, 0.22]]) {
+        box(g, 0.1, h, 0.1, 0xc8f6ff, x, 0.58 + h / 2, z, SHINE); // a crown of shards
+      }
+      break;
+    case "crystal-shield":
+      box(g, 0.5, 0.05, 0.54, CRYSTAL, 0, 0, 0, SHINE);
+      for (const s of [-1, 1]) {
+        box(g, 0.56, 0.07, 0.06, GOLD, 0, 0.01, s * 0.27);
+        box(g, 0.06, 0.07, 0.56, GOLD, s * 0.27, 0.01, 0);
+      }
+      box(g, 0.2, 0.1, 0.2, VIOLET, 0, 0.03, 0).rotation.y = Math.PI / 4;
+      box(g, 0.1, 0.14, 0.1, 0xc8f6ff, 0, 0.05, 0, SHINE);
+      break;
+    case "nuke":
+      box(g, 0.34, 0.34, 0.56, 0x4a6a3a, 0, 0, 0);
+      box(g, 0.24, 0.24, 0.14, 0xffd23f, 0, 0, 0.34);
+      box(g, 0.36, 0.36, 0.08, 0xffd23f, 0, 0, 0.12);
+      box(g, 0.36, 0.36, 0.08, 0x1d1a26, 0, 0, 0.02);
+      box(g, 0.56, 0.05, 0.18, 0x3a4a2a, 0, 0, -0.32);
+      box(g, 0.05, 0.56, 0.18, 0x3a4a2a, 0, 0, -0.32);
+      box(g, 0.1, 0.1, 0.1, 0x8aff3a, 0, 0.2, -0.12, { emissive: 0x6aff1a, glow: 2.2, shadow: false });
       break;
     case "bomb":
       box(g, 0.34, 0.34, 0.34, 0x1d1a26, 0, 0, 0);
@@ -58,21 +97,14 @@ export function buildGear(id: GearId): Group {
 export function attachGear(rig: MeebitRig, owned: string[]): { helmet?: Object3D; parts: Object3D[] } {
   const parts: Object3D[] = [];
   let helmet: Object3D | undefined;
-  if (owned.includes("vest")) {
-    const v = buildGear("vest");
-    rig.attach(v, "spine_03");
-    parts.push(v);
-  }
-  if (owned.includes("helmet")) {
-    helmet = buildGear("helmet");
-    rig.attach(helmet, "head", new Vector3(0, 0, 0.02));
-    parts.push(helmet);
-  }
-  if (owned.includes("shield")) {
-    // On the outer side of the left forearm (the top of the arm in the T-pose).
-    const s = buildGear("shield");
-    rig.attach(s, "lowerarm_l", new Vector3(0.08, 0.1, 0));
-    parts.push(s);
+  for (const { id, part } of wornArmor(owned)) {
+    const g = buildGear(id);
+    if (part === "body") rig.attach(g, "spine_03");
+    else if (part === "head") {
+      rig.attach(g, "head", new Vector3(0, 0, 0.02));
+      helmet = g;
+    } else rig.attach(g, "lowerarm_l", new Vector3(0.08, 0.1, 0)); // outer side of the left forearm (the top of the arm in the T-pose)
+    parts.push(g);
   }
   return { helmet, parts };
 }

@@ -8,6 +8,7 @@ import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
+import { christmasTree, currentSeason, FairyLights, wearSantaHat } from "./season";
 import { box, seeded, sign, vary } from "./voxel";
 
 const WALL_H = 5.2;
@@ -152,7 +153,8 @@ export function buildLobby(actions: LobbyActions): Area {
   const s = sign(t("sign.reception"), 2.6);
   s.position.set(0, 3.4, -6.4);
   group.add(s);
-  const receptionist = new Npc(group, 5, new Vector3(0, 0, -5.8), 0, "idle1");
+  const hat = currentSeason() === "christmas" ? wearSantaHat : undefined;
+  const receptionist = new Npc(group, 5, new Vector3(0, 0, -5.8), 0, "idle1", hat);
 
   // The way up: a big portal at the back right.
   const stairs = portal(PORTAL_FLOORS, 2.2);
@@ -190,6 +192,14 @@ export function buildLobby(actions: LobbyActions): Area {
     group.add(b);
     colliders.push({ kind: "circle", x, z, r: 0.9 });
   }
+  const lights = currentSeason() === "christmas" ? new FairyLights() : null;
+  if (lights) {
+    // Two decorated trees at the back, and garlands of lights over the desk.
+    const r = seeded(24);
+    for (const [x, z, s] of [[8.3, 7.6, 0.85], [-8.2, 6.9, 0.85]] as const) christmasTree(group, x, z, s, lights, r);
+    colliders.push({ kind: "circle", x: 8.3, z: 7.6, r: 1.2 }, { kind: "circle", x: -8.2, z: 6.9, r: 1.2 });
+    lights.string(group, new Vector3(-2.3, 1.12, -3.78), new Vector3(2.3, 1.12, -3.78), 14, 0.2, 0.11);
+  }
   // Banners on the back wall.
   for (const [a, c] of [[-2.3, 0xd8434a], [-1.95, 0x3a6ab8], [-1.2, 0x3a7a4a], [-0.85, 0x9b6bff]] as const) {
     const bn = box(group, 1.0, 2.2, 0.08, c, Math.cos(a) * (R - 0.15), 3.0, Math.sin(a) * (R - 0.15), { shadow: false });
@@ -214,7 +224,7 @@ export function buildLobby(actions: LobbyActions): Area {
 
   const npcs = [receptionist];
   for (const [token, x, z, yaw, motion] of GUESTS) {
-    npcs.push(new Npc(group, token, new Vector3(x, 0, z), yaw, motion));
+    npcs.push(new Npc(group, token, new Vector3(x, 0, z), yaw, motion, hat));
     colliders.push({ kind: "circle", x, z, r: 0.4 });
   }
 
@@ -245,6 +255,7 @@ export function buildLobby(actions: LobbyActions): Area {
       time += dt;
       stairs.children[0].rotation.z = time;
       walls(camera, dt);
+      lights?.update(dt);
       for (const n of npcs) n.update(dt, player);
     },
     dispose() {

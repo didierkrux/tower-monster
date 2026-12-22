@@ -358,6 +358,11 @@ export type Planet = "earth" | "moon" | "mars";
 export function planetOf(floor: number): Planet {
   return floor >= MARS_FLOOR ? "mars" : floor >= MOON_FLOOR ? "moon" : "earth";
 }
+/** Where a game starts again: the furthest planet reached, once its trip has been made (the first one isn't to be missed). */
+export function startPlanet(unlocked: number, been: { moon?: boolean; mars?: boolean }): Planet {
+  if (unlocked > MARS_FLOOR || (unlocked === MARS_FLOOR && been.mars)) return "mars";
+  return unlocked > MOON_FLOOR || (unlocked === MOON_FLOOR && been.moon) ? "moon" : "earth";
+}
 /** The levels of a planet's Tower, from its first to its last (Mars never ends). */
 export function floorsOn(planet: Planet): [number, number] {
   return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - 1] : [1, MOON_FLOOR - 1];

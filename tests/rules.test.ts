@@ -92,3 +92,9 @@ test("the moon comes after the tenth world, and Mars after the twentieth", async
   expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeGreaterThan(0.8);
   expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeLessThan(1.1);
 });
+
+test("the game starts again on the furthest planet reached, without missing the first trip", async () => {
+  const { startPlanet } = await import("../src/game/catalog");
+  expect([1, 50, 51, 52, 100, 101, 102].map((n) => startPlanet(n, {}))).toEqual(["earth", "earth", "earth", "moon", "moon", "moon", "mars"]);
+  expect([startPlanet(51, { moon: true }), startPlanet(101, { moon: true, mars: true })]).toEqual(["moon", "mars"]);
+});

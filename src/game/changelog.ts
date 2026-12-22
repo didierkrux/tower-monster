@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.44.2", date: "2026-12-22", emoji: "📍", title: { fr: "Reprends là où tu en es", en: "Pick up where you are" }, items: [
+    { fr: "Le jeu redémarre sur la planète que tu as atteinte : la Terre, la Lune, ou Mars où tu te poses en fusée", en: "The game starts again on the planet you have reached: Earth, the moon, or Mars, where you land in your rocket" },
+  ] },
   { version: "0.44.1", date: "2026-12-22", emoji: "🏆", title: { fr: "Un classement sans doublons", en: "A leaderboard without doubles" }, items: [
     { fr: "Un compte jamais joué ne s'affiche plus s'il porte le même nom qu'un joueur plus avancé", en: "An account that never played no longer shows when it has the same name as a player further on" },
   ] },

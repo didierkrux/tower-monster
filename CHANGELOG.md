@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.44.2 · 📍 Pick up where you are
+
+_2026-12-22_
+
+- The game starts again on the planet you have reached: Earth, the moon, or Mars, where you land in your rocket
+
 ## 0.44.1 · 🏆 A leaderboard without doubles
 
 _2026-12-22_

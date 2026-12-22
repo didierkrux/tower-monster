@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -296,16 +296,22 @@ export class Game {
     this.player.hp = this.maxHp;
     // Meebits bought, sold or delegated since last time.
     if (this.save.wallet) void this.refreshWallet(this.save.wallet.address).catch(() => {});
-    this.setArea(this.makeVillage());
+    // Back on the planet you were up to: from the sky, or in the rocket on Mars.
+    const start = startPlanet(this.unlockedFloors(), this.save);
     this.stage.scene.add(meebit.object);
-    this.player.place(LANDING, 0);
-    this.player.dropFrom(FALL_HEIGHT);
-    this.camLook.copy(this.player.position);
+    if (start !== "mars") {
+      this.setArea(start === "moon" ? this.makeMoon() : this.makeVillage());
+      if (start === "earth") this.player.place(LANDING, 0);
+      this.camYaw = start === "moon" ? 0.2 : 0;
+      this.player.dropFrom(start === "moon" ? 38 : FALL_HEIGHT);
+      this.camLook.copy(this.player.position);
+    }
     this.ui.showHud(true);
     this.mouseHintUntil = performance.now() + 12000;
     this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
+    if (start === "mars") void this.landOnMars();
     this.checkPlayTime(0);
     let lastTick = performance.now();
     setInterval(() => {
@@ -1139,6 +1145,8 @@ export class Game {
       this.pendingRefund = 0;
       setTimeout(() => this.ui.toast(t("shop.refund", { n }), "", 5), 3800);
     }
+    // Accounts from before ages existed. (Left empty when making the account: asked next time.)
+    if (!this.save.guard && Date.now() - (currentAccount()?.created ?? 0) > 60_000) setTimeout(() => void this.askAge(), 1500);
     const at = this.player.position;
     if (this.area?.kind === "moon") {
       this.effects.ring(at, 0xff5fb0, 5, 0.8);
@@ -1151,8 +1159,6 @@ export class Game {
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
     this.ui.toast(t("landed.title"), t(currentSeason() === "christmas" ? "landed.christmas" : "landed.sub"), 3.5);
-    // Accounts from before ages existed. (Left empty when making the account: asked next time.)
-    if (!this.save.guard && Date.now() - (currentAccount()?.created ?? 0) > 60_000) setTimeout(() => void this.askAge(), 1500);
   }
 
   /** Ask an account's age, once per visit until it is given. */
@@ -1358,26 +1364,8 @@ export class Game {
     this.input.reset();
     const p = this.player, body = document.body, from = to === "mars" ? "moon" : "mars";
     let skipped = false;
-    const film = (leg: "leave" | "arrive", area: Area) => {
-      this.setArea(area);
-      this.film = new RocketFilm(leg, p, area.rocket!, this.effects, {
-        count: (n) => {
-          this.ui.toast(`${n}`, "", 0.7);
-          audio.play("click");
-        },
-        sound: (s) => audio.play(s),
-      });
-    };
     // Once seen, it can be skipped.
-    const skip = document.createElement("button");
-    skip.id = "skip-trip";
-    skip.textContent = t("moon.skip");
-    skip.onclick = () => {
-      skipped = true;
-      skip.remove();
-      this.film?.skip();
-      this.trip?.skip();
-    };
+    const skip = this.skipButton(() => (skipped = true));
     if (this.save.mars) body.append(skip);
     audio.play("portal");
     await this.ui.fade(() => {
@@ -1386,7 +1374,7 @@ export class Game {
       this.hand.hide();
       p.falling = false;
       body.classList.add("film");
-      film("leave", from === "moon" ? this.makeMoon(true) : this.makeMars());
+      this.startFilm("leave", from === "moon" ? this.makeMoon(true) : this.makeMars());
     });
     await this.film!.done;
     if (!skipped) {
@@ -1403,23 +1391,63 @@ export class Game {
       this.trip = null;
       this.film?.end();
       body.classList.remove("in-space");
-      film("arrive", to === "mars" ? this.makeMars() : this.makeMoon(true));
+      this.startFilm("arrive", to === "mars" ? this.makeMars() : this.makeMoon(true));
       if (skipped) this.film!.skip();
       if (to === "mars" && !this.save.mars) {
         this.save.mars = true;
         writeSave(this.save);
       }
     });
+    await this.endFilm(skip);
+    if (to === "mars") this.landed();
+    else this.ui.toast(t("moon.back"), "", 3);
+  }
+
+  private startFilm(leg: "leave" | "arrive", area: Area): void {
+    this.setArea(area);
+    this.film = new RocketFilm(leg, this.player, area.rocket!, this.effects, {
+      count: (n) => {
+        this.ui.toast(`${n}`, "", 0.7);
+        audio.play("click");
+      },
+      sound: (s) => audio.play(s),
+    });
+  }
+
+  private skipButton(also?: () => void): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.id = "skip-trip";
+    b.textContent = t("moon.skip");
+    b.onclick = () => {
+      also?.();
+      b.remove();
+      this.film?.skip();
+      this.trip?.skip();
+    };
+    return b;
+  }
+
+  /** The film's last part, then the player takes over. */
+  private async endFilm(skip: HTMLElement): Promise<void> {
     await this.film!.done;
     this.film!.end();
     this.film = null;
     skip.remove();
-    body.classList.remove("film");
-    this.camYaw = p.yaw + Math.PI + 0.9; // beside the rocket, not through it
-    this.camLook.copy(p.position).setY(1);
+    document.body.classList.remove("film");
+    this.camYaw = this.player.yaw + Math.PI + 0.9; // beside the rocket, not through it
+    this.camLook.copy(this.player.position).setY(1);
     this.mode = "play";
-    if (to === "mars") this.landed();
-    else this.ui.toast(t("moon.back"), "", 3);
+  }
+
+  /** Starting the game on Mars: straight to the landing. */
+  private async landOnMars(): Promise<void> {
+    this.mode = "busy";
+    const skip = this.skipButton();
+    document.body.append(skip);
+    document.body.classList.add("film");
+    this.startFilm("arrive", this.makeMars());
+    await this.endFilm(skip);
+    this.landed();
   }
 
   /** Back to the village: by default out of the tower door, or at `at` (a shop's door). */

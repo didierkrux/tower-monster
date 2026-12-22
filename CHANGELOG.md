@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.48.0 · 👹 Guardians with their own attacks
+
+_2026-12-22_
+
+- The ground slam, the charge and the barrage: a red shape on the ground warns you, so dodge!
+- The difficulty climbs more gently from level to level
+- Lost three times in a row on a level? The Tower gives you a helping hand
+
 ## 0.47.0 · 🔟 10 levels per planet
 
 _2026-12-22_

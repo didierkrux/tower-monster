@@ -332,8 +332,8 @@ const MOON_WORLD = 11, MARS_WORLD = 21;
 export const GUARDIAN_EVERY = 5;
 
 const EARTH_MONSTERS: MonsterKind[][] = [
-  ["slime", "goblin"], ["slime", "bat", "goblin"], ["goblin", "bat", "golem", "shaman"], ["slime", "golem", "shaman", "bat"],
-  ["goblin", "bat", "golem", "shaman"], ["slime", "bat", "goblin", "shaman"], ["goblin", "golem", "bat"], ["slime", "shaman", "bat", "golem"],
+  ["slime", "goblin"], ["slime", "bat", "goblin"], ["goblin", "bat", "shaman"], ["slime", "golem", "shaman", "bat"],
+  ["goblin", "bat", "golem", "shaman"], ["slime", "bat", "goblin", "shaman"], ["goblin", "golem", "bat"], ["slime", "goblin", "bat", "golem"],
   ["slime", "goblin", "golem", "shaman"], ["golem", "bat", "shaman", "goblin"],
 ];
 /** The kinds of monsters living on a level. */
@@ -389,23 +389,34 @@ export function floorId(floor: number): number {
 export function paletteOf(world: number): number {
   return world >= MARS_WORLD ? 11 : world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
 }
-/** The first levels are each a big step up in difficulty. */
-const STEEP_WORLDS = 5;
 /**
- * How much tougher monsters are on a floor (their health). Each of the first five levels is a big step up;
- * past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
+ * How much tougher monsters are on a floor (their health): Earth's ten levels follow what a player can have bought
+ * by then, and past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
  */
+const TOUGHNESS = [1, 1.6, 2.4, 3.4, 4.6, 6, 7.5, 9, 10.5, 12];
 export function difficulty(floor: number): number {
-  const w = worldOf(floor), n = STEEP_WORLDS;
-  return Math.pow(1.7, Math.min(w, n) - 1) + 1.5 * Math.max(0, w - n);
+  const w = worldOf(floor);
+  return TOUGHNESS[w - 1] ?? 12 + 1.5 * (w - 10);
 }
 /**
  * How much harder monsters hit. It grows more slowly than their health, and stops: with full health and all
  * the armour (200, 60% less damage), even a guardian never beats you in one blow.
  */
 export function damageScale(floor: number): number {
-  const w = worldOf(floor), n = STEEP_WORLDS;
-  return Math.min(8.5, Math.pow(1.4, Math.min(w, n) - 1) + 0.5 * Math.max(0, w - n));
+  const w = worldOf(floor);
+  return w <= 10 ? 1 + 0.25 * (w - 1) : Math.min(5, 3.25 + 0.1 * (w - 10));
+}
+
+/** Lost several times in a row on the same level? You hit harder there and take less, until you win or go elsewhere. */
+export function helpAfter(losses: number): { hit: number; hurt: number } {
+  return losses < 3 ? { hit: 1, hurt: 1 } : losses < 5 ? { hit: 1.3, hurt: 0.7 } : { hit: 1.6, hurt: 0.5 };
+}
+
+/** A guardian's big moves, on top of its blows. Each one is announced on the ground first. */
+export type GuardianMove = "slam" | "charge" | "barrage";
+export const GUARDIAN_MOVES: GuardianMove[] = ["slam", "charge", "barrage"];
+export function guardianMoves(floor: number): GuardianMove[] {
+  return ([["slam"], ["slam", "barrage"], ["charge", "slam"]] as GuardianMove[][])[Math.floor(worldOf(floor) / GUARDIAN_EVERY) - 1] ?? ["charge", "barrage", "slam"];
 }
 
 /**

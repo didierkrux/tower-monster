@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.48.0", date: "2026-12-22", emoji: "👹", title: { fr: "Des gardiens avec leurs propres attaques", en: "Guardians with their own attacks" }, items: [
+    { fr: "Le saut qui fait trembler le sol, la charge et la rafale : une forme rouge par terre te prévient, à toi d'esquiver", en: "The ground slam, the charge and the barrage: a red shape on the ground warns you, so dodge!" },
+    { fr: "La difficulté monte plus doucement d'un niveau à l'autre", en: "The difficulty climbs more gently from level to level" },
+    { fr: "Trois défaites de suite au même niveau ? La Tour te donne un coup de pouce", en: "Lost three times in a row on a level? The Tower gives you a helping hand" },
+  ] },
   { version: "0.47.0", date: "2026-12-22", emoji: "🔟", title: { fr: "10 niveaux par planète", en: "10 levels per planet" }, items: [
     { fr: "La Terre et la Lune ont maintenant 10 niveaux chacune au lieu de 50 : la Lune et Mars arrivent bien plus vite", en: "Earth and the Moon now have 10 levels each instead of 50, so you reach the Moon and Mars much sooner" },
     { fr: "Ta progression est convertie : 5 anciens niveaux font 1 nouveau niveau, et tu gardes pièces, objets et danses", en: "Your progress is converted: 5 old levels make 1 new level, and you keep your coins, items and dances" },

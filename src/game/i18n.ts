@@ -369,7 +369,7 @@ const STRINGS = {
   "width.around": { fr: "Frappe presque tout autour", en: "Strikes almost all around" },
   "width.arrow": { fr: "Tire des flèches", en: "Shoots arrows" },
   "mon.title": { fr: "Les monstres de la Tour", en: "Monsters of the Tower" },
-  "mon.sub": { fr: "Leurs chiffres à ton niveau ({floor}). Le Gardien a 6 fois plus de PV.", en: "Their numbers at your level ({floor}). The Guardian has 6 times the HP." },
+  "mon.sub": { fr: "Leurs chiffres à ton niveau ({floor}). Le Gardien a 5 fois plus de PV.", en: "Their numbers at your level ({floor}). The Guardian has 5 times the HP." },
   "mon.speed": { fr: "Vitesse {n} m/s", en: "Speed {n} m/s" },
   "mon.melee": { fr: "Attaque de près", en: "Attacks up close" },
   "mon.ranged": { fr: "Attaque de loin", en: "Attacks from afar" },
@@ -677,6 +677,11 @@ const STRINGS = {
   "view.top": { fr: "Dessus", en: "Top" },
   "view.far": { fr: "Loin", en: "Far" },
   "fx.dodge": { fr: "Esquivé !", en: "Dodged!" },
+  "boss.slam": { fr: "Cercle rouge : sors-en ou saute !", en: "Red circle: get out or jump!" },
+  "boss.charge": { fr: "Bande rouge : il fonce, écarte-toi !", en: "Red lane: it charges, step aside!" },
+  "boss.barrage": { fr: "Petit cercle : il tire partout, accroupis-toi !", en: "Small circle: it shoots all around, crouch!" },
+  "help.title": { fr: "💪 Coup de pouce", en: "💪 A helping hand" },
+  "help.sub": { fr: "Pour cet essai, tu frappes {a} % plus fort et tu perds {b} % de vie en moins.", en: "For this try, you hit {a}% harder and lose {b}% less health." },
   "monster.guardian": { fr: "{name} Gardien", en: "{name} Guardian" },
 } satisfies Record<string, Text>;
 

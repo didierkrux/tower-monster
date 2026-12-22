@@ -1,5 +1,5 @@
-import { Camera, Group, MathUtils, Material, Mesh, MeshStandardMaterial, Object3D, Vector3 } from "three";
-import { damageScale, difficulty, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
+import { Camera, CircleGeometry, DoubleSide, Group, MathUtils, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3 } from "three";
+import { damageScale, difficulty, GUARDIAN_MOVES, GuardianMove, guardianMoves, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Collider, resolve } from "./physics";
@@ -28,7 +28,7 @@ const STATS: Record<MonsterKind, Stats> = {
   goblin: { name: { fr: "Gobelin", en: "Goblin" }, desc: { fr: "Il court vers toi avec son gourdin. Garde-le devant toi et frappe avant lui.", en: "It runs at you with its club. Keep it in front of you and strike first." }, hp: 45, damage: 10, speed: 3.0, range: 1.4, radius: 0.45, coins: 5, cooldown: 1.0, windup: 0.35, height: 1.3 },
   bat: { name: { fr: "Chauve-souris", en: "Bat" }, desc: { fr: "La plus rapide de toutes, mais c'est elle qui a le moins de PV. Laisse-la venir et frappe.", en: "The fastest of them all, but it has the least health. Let it come to you, then strike." }, hp: 25, damage: 7, speed: 4.2, range: 1.3, radius: 0.4, coins: 4, cooldown: 0.9, windup: 0.3, height: 1.9, flying: true },
   golem: { name: { fr: "Golem", en: "Golem" }, desc: { fr: "Un géant de pierre très solide, qui frappe fort. Quand il lève les bras, saute ou éloigne-toi !", en: "A very tough stone giant that hits hard. When it raises its arms, jump or get away!" }, hp: 140, damage: 22, speed: 1.6, range: 2.0, radius: 0.9, coins: 12, cooldown: 1.8, windup: 0.55, height: 2.4 },
-  shaman: { name: { fr: "Sorcier", en: "Sorcerer" }, desc: { fr: "Il tire de loin et recule quand tu approches. Accroupis-toi : ses tirs passent au-dessus.", en: "It shoots from afar and backs away when you come close. Crouch: its shots fly over you." }, hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.2, windup: 0.5, height: 1.5, ranged: true },
+  shaman: { name: { fr: "Sorcier", en: "Sorcerer" }, desc: { fr: "Il tire de loin et recule quand tu approches. Accroupis-toi : ses tirs passent au-dessus.", en: "It shoots from afar and backs away when you come close. Crouch: its shots fly over you." }, hp: 40, damage: 12, speed: 2.0, range: 9, radius: 0.45, coins: 7, cooldown: 2.7, windup: 0.5, height: 1.5, ranged: true },
 };
 
 export interface MonsterInfo {
@@ -48,7 +48,7 @@ export function monsterInfo(kind: MonsterKind, floor: number, boss = false): Mon
   const s = STATS[kind], name = tr(s.name);
   return {
     kind, boss, name: boss ? t("monster.guardian", { name }) : name, desc: tr(s.desc),
-    hp: Math.round(s.hp * difficulty(floor) * (boss ? 6 : 1)),
+    hp: Math.round(s.hp * difficulty(floor) * (boss ? 5 : 1)),
     damage: Math.round(s.damage * damageScale(floor) * (boss ? 1.6 : 1)),
     coins: Math.round(s.coins * (1 + 0.6 * (worldOf(floor) - 1)) * (boss ? 8 : 1)),
     speed: s.speed * (boss ? 0.85 : 1), ranged: !!s.ranged,
@@ -72,6 +72,11 @@ export interface Target {
   pos: Vector3;
 }
 
+/** A guardian's big moves: how long each is announced, and how far it reaches. */
+const SLAM_RADIUS = 4.6, CHARGE_LENGTH = 9, CHARGE_SPEED = 15, SHOTS = 10;
+const MOVE_WINDUP: Record<GuardianMove, number> = { slam: 1.3, charge: 1.1, barrage: 1.1 };
+const MOVE_EVERY = 6;
+
 export interface MonsterContext {
   /** players it can attack; the nearest is chased */
   targets: Target[];
@@ -81,6 +86,8 @@ export interface MonsterContext {
   bound: number;
   hitPlayer(damage: number, from: Vector3, target: string): void;
   shoot(from: Vector3, dir: Vector3, damage: number, color: number): void;
+  /** a guardian hits the ground */
+  boom(at: Vector3, radius: number, color: number): void;
 }
 
 export class Monster {
@@ -101,7 +108,7 @@ export class Monster {
   mirror = false;
   /** its coins were already given (a teammate runs it and said it was beaten) */
   paid = false;
-  private net = { x: 0, z: 0, yaw: 0, wind: false };
+  private net = { x: 0, z: 0, yaw: 0, wind: 0 };
 
   private readonly body = new Group();
   private readonly parts: Record<string, Object3D> = {};
@@ -113,6 +120,16 @@ export class Monster {
   private t = Math.random() * 10;
   private cooldown = 1 + Math.random();
   private windup = -1;
+  /** how long the blow being prepared takes in all */
+  private windMax = 1;
+  /** the guardian's big move being prepared, and those it knows */
+  private move: GuardianMove | null = null;
+  private readonly moves: GuardianMove[];
+  private moveIn = 4;
+  private moveAt = 0;
+  /** charging: metres left, which way, and who was already hit */
+  private dash: { left: number; dir: Vector3; hit: Set<string> } | null = null;
+  private readonly marks: Partial<Record<GuardianMove, Mesh>> = {};
   private spawnIn = 0.6;
   private slowFor = 0;
   private flashFor = 0;
@@ -131,6 +148,7 @@ export class Monster {
     this.coins = info.coins;
     this.radius = this.stats.radius * this.scale;
     this.accent = accent;
+    this.moves = boss ? guardianMoves(floor) : [];
 
     this.build(COLORS[kind][paletteOf(world)], accent);
     this.body.scale.setScalar(0.01);
@@ -270,7 +288,7 @@ export class Monster {
   }
 
   /** A snapshot from the teammate running the floor. */
-  applySnapshot(x: number, z: number, yaw: number, hp: number, alive: boolean, wind: boolean): void {
+  applySnapshot(x: number, z: number, yaw: number, hp: number, alive: boolean, wind: number): void {
     this.net = { x, z, yaw, wind };
     if (!this.mirror) return;
     if (hp < this.hp) this.flashFor = 0.12;
@@ -290,9 +308,10 @@ export class Monster {
   update(dt: number, ctx: MonsterContext, camera: Camera): void {
     this.t += dt;
     const s = this.stats;
-    if (this.mirror && this.alive) return this.updateMirror(dt, camera);
+    if (this.mirror && this.alive) return this.updateMirror(dt, camera, ctx);
 
     if (!this.alive) {
+      this.showMark(null, 0);
       this.dieFor -= dt;
       this.body.scale.setScalar(this.scale * Math.max(0.01, this.dieFor / 0.5));
       this.body.rotation.y += dt * 12;
@@ -320,13 +339,18 @@ export class Monster {
     this.cooldown -= dt;
     let moving = false;
 
-    if (this.spawnIn <= 0 && ctx.playerAlive && target) {
+    this.moveIn -= dt;
+    if (this.dash) {
+      moving = true;
+      this.charge(dt, ctx);
+    } else if (this.spawnIn <= 0 && ctx.playerAlive && target) {
       const reach = s.range * (s.ranged ? 1 : this.scale) + (s.ranged ? 0 : 0.35);
       if (this.windup >= 0) {
         this.windup -= dt;
         if (this.windup < 0) {
           this.cooldown = s.cooldown;
-          if (s.ranged) {
+          if (this.move) this.bigMove(this.move, ctx);
+          else if (s.ranged) {
             // From the staff, chest high: crouching ducks under it.
             const from = this.position.clone().setY(1.25 * this.scale);
             ctx.shoot(from, dir, this.damage, this.accent);
@@ -342,11 +366,15 @@ export class Monster {
           this.position.addScaledVector(dir, want * speed * dt);
           moving = true;
         }
-        if (this.cooldown <= 0 && (s.ranged ? dist < s.range + 1 : dist <= reach)) {
-          this.windup = s.windup * (this.boss ? 1.3 : 1);
+        if (this.moves.length && this.moveIn <= 0 && dist < CHARGE_LENGTH + 2) {
+          this.move = this.moves[this.moveAt++ % this.moves.length];
+          this.windup = this.windMax = MOVE_WINDUP[this.move];
+          this.moveIn = MOVE_EVERY;
+        } else if (this.cooldown <= 0 && (s.ranged ? dist < s.range + 1 : dist <= reach)) {
+          this.windup = this.windMax = s.windup * (this.boss ? 1.3 : 1);
         }
       }
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
+      if (this.move !== "charge" || this.windup > MOVE_WINDUP.charge * 0.5) this.group.rotation.y = Math.atan2(dir.x, dir.z); // a charge's lane stops following you halfway
     }
 
     // Knockback, keep apart from each other, stay out of walls.
@@ -398,8 +426,61 @@ export class Monster {
   get winding(): boolean {
     return this.windup >= 0;
   }
+  /** What it is preparing, as sent to the team: 0 nothing, 1 a blow, 2 and up a guardian's big move. */
+  get windCode(): number {
+    return this.dash ? 2 + GUARDIAN_MOVES.indexOf("charge") : !this.winding ? 0 : this.move ? 2 + GUARDIAN_MOVES.indexOf(this.move) : 1;
+  }
 
-  private updateMirror(dt: number, camera: Camera): void {
+  /** The red shape on the ground that says where the big move will land; it fills up as the moment comes. */
+  private showMark(move: GuardianMove | null, wind: number): void {
+    for (const k of GUARDIAN_MOVES) {
+      const m = this.marks[k];
+      if (m && k !== move) m.visible = false;
+    }
+    if (!move) return;
+    let m = this.marks[move];
+    if (!m) {
+      const geo = move === "charge" ? new PlaneGeometry(this.radius * 2 + 0.6, CHARGE_LENGTH).translate(0, -CHARGE_LENGTH / 2, 0)
+        : new CircleGeometry(move === "slam" ? SLAM_RADIUS : 2.2, 40);
+      m = this.marks[move] = new Mesh(geo, new MeshBasicMaterial({ color: 0xff2a2a, transparent: true, side: DoubleSide, depthWrite: false, toneMapped: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.07;
+      this.group.add(m);
+    }
+    m.visible = true;
+    (m.material as MeshBasicMaterial).opacity = 0.18 + 0.4 * wind;
+  }
+
+  private bigMove(move: GuardianMove, ctx: MonsterContext): void {
+    this.move = null;
+    if (move === "slam") {
+      ctx.boom(this.position, SLAM_RADIUS, 0xff5a3a);
+      for (const tg of ctx.targets) if (tg.pos.clone().sub(this.position).setY(0).length() < SLAM_RADIUS) ctx.hitPlayer(Math.round(this.damage * 1.2), this.position, tg.id);
+    } else if (move === "charge") {
+      const y = this.group.rotation.y;
+      this.dash = { left: CHARGE_LENGTH, dir: new Vector3(Math.sin(y), 0, Math.cos(y)), hit: new Set() };
+    } else {
+      const off = this.group.rotation.y, from = this.position.clone().setY(1.25); // chest high: duck, jump or roll
+      for (let i = 0; i < SHOTS; i++) ctx.shoot(from, new Vector3(Math.sin(off + (i / SHOTS) * Math.PI * 2), 0, Math.cos(off + (i / SHOTS) * Math.PI * 2)), Math.round(this.damage * 0.7), this.accent);
+    }
+  }
+
+  private charge(dt: number, ctx: MonsterContext): void {
+    const d = this.dash!, step = Math.min(d.left, CHARGE_SPEED * dt);
+    this.position.addScaledVector(d.dir, step);
+    d.left -= step;
+    for (const tg of ctx.targets) {
+      if (d.hit.has(tg.id) || tg.pos.clone().sub(this.position).setY(0).length() > this.radius + 0.7) continue;
+      d.hit.add(tg.id);
+      ctx.hitPlayer(Math.round(this.damage * 1.1), this.position, tg.id);
+    }
+    if (d.left <= 0) {
+      this.dash = null;
+      this.cooldown = this.stats.cooldown; // out of breath: the time to strike back
+    }
+  }
+
+  private updateMirror(dt: number, camera: Camera, ctx: MonsterContext): void {
     if (this.spawnIn > 0) {
       this.spawnIn = Math.max(0, this.spawnIn - dt);
       this.body.scale.setScalar(this.scale * (1 - this.spawnIn / 0.6) + 0.01);
@@ -411,7 +492,12 @@ export class Monster {
     this.position.z += dz * k;
     const dy = MathUtils.euclideanModulo(this.net.yaw - this.group.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
     this.group.rotation.y += dy * k;
-    this.windup = this.net.wind ? Math.max(0.01, this.windup >= 0 ? this.windup - dt : this.stats.windup) : -1;
+    const move = GUARDIAN_MOVES[this.net.wind - 2] ?? null;
+    if (this.move === "slam" && !move) ctx.boom(this.position, SLAM_RADIUS, 0xff5a3a);
+    if (move !== this.move) this.windup = -1;
+    this.move = move;
+    if (this.net.wind && this.windup < 0) this.windMax = this.windup = move ? MOVE_WINDUP[move] : this.stats.windup * (this.boss ? 1.3 : 1);
+    this.windup = this.net.wind ? Math.max(0.01, this.windup - dt) : -1;
     this.animate(moving);
     this.flashFor -= dt;
     const flash = this.flashFor > 0;
@@ -423,7 +509,8 @@ export class Monster {
 
   private animate(moving: boolean): void {
     const t = this.t, P = this.parts;
-    const wind = this.windup >= 0 ? 1 - this.windup / (this.stats.windup * (this.boss ? 1.3 : 1)) : 0;
+    const wind = this.windup >= 0 ? 1 - this.windup / this.windMax : 0;
+    this.showMark(this.windup >= 0 ? this.move : null, wind);
     const sc = this.scale;
     switch (this.kind) {
       case "slime": {
@@ -456,9 +543,14 @@ export class Monster {
         P.staff.rotation.x = -1.2 * wind;
         break;
     }
+    if (this.move === "slam") this.body.position.y += Math.sin(Math.min(1, wind * 1.02) * Math.PI) * 1.8; // it leaps, and lands as the circle fills
   }
 
   dispose(): void {
+    for (const m of Object.values(this.marks)) {
+      m.geometry.dispose();
+      (m.material as Material).dispose();
+    }
     this.bar.remove();
     this.group.removeFromParent();
   }
@@ -470,7 +562,7 @@ export function guardianOf(kinds: MonsterKind[]): MonsterKind {
 }
 /** How many monsters a level has (the guardian included). */
 export function monsterCount(floor: number): number {
-  return hasGuardian(floor) ? 3 : Math.min(9, 2 + worldOf(floor));
+  return hasGuardian(floor) ? 3 : Math.min(8, 3 + Math.floor(worldOf(floor) / 2));
 }
 /** Coins for beating a level the first time: enough to get ready for the next one, which is a good deal harder. */
 export function firstWinCoins(floor: number, kinds: MonsterKind[]): number {

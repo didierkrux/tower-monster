@@ -46,13 +46,13 @@ export interface MonsterSnap {
   yaw: number;
   hp: number;
   alive: boolean;
-  wind: boolean;
+  wind: number;
 }
 
 export function cleanMonsters(list: unknown): MonsterSnap[] {
   if (!Array.isArray(list)) return [];
   return list.slice(0, 20).filter((r): r is unknown[] => Array.isArray(r) && KINDS.has(r[1] as string)).map((r) => ({
     id: num(r[0], 0, 1e9), kind: r[1] as MonsterKind, boss: !!r[2], x: num(r[3], -100, 100), z: num(r[4], -100, 100),
-    yaw: num(r[5], -1e4, 1e4), hp: num(r[6], 0, 1e9), alive: !!r[7], wind: !!r[8],
+    yaw: num(r[5], -1e4, 1e4), hp: num(r[6], 0, 1e9), alive: !!r[7], wind: Math.round(num(Number(r[8]), 0, 9)),
   }));
 }

@@ -3,7 +3,7 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
-  skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
+  skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
@@ -1517,8 +1517,10 @@ export class Game {
 
   private announceFloor(): void {
     const l = levelOn(this.floor), theme = tr(themeOf(this.floor).name);
-    if (hasGuardian(this.floor)) this.ui.toast(t("toast.boss", { l }), `${theme} · ${this.floorSummary()}`, 4);
+    if (hasGuardian(this.floor)) this.ui.toast(t("toast.boss", { l }), guardianMoves(this.floor).map((m) => t(`boss.${m}`)).join(" "), 6);
     else this.ui.toast(t("toast.level", { l, theme }), this.floorSummary(), 3);
+    const help = this.help;
+    if (help.hit > 1) setTimeout(() => this.ui.toast(t("help.title"), t("help.sub", { a: Math.round((help.hit - 1) * 100), b: Math.round((1 - help.hurt) * 100) }), 3.5), 3400);
   }
 
   /** The health of the monsters met on this floor. */
@@ -1641,7 +1643,7 @@ export class Game {
   }
 
   private damageMonster(m: Monster, base: number, from: Vector3, knockback: number, slow: number, color: number): void {
-    const dmg = Math.max(1, Math.round(base * (0.9 + Math.random() * 0.2)));
+    const dmg = Math.max(1, Math.round(base * this.help.hit * (0.9 + Math.random() * 0.2)));
     const at = m.center();
     this.fought = true;
     this.effects.text(at.clone().setY(at.y + 0.8), String(dmg), slow ? "frost" : "");
@@ -1882,6 +1884,7 @@ export class Game {
   private floorCleared(): void {
     this.cleared = true;
     const floor = this.floor;
+    if (floor === this.lostOn) this.losses = 0;
     const was = this.unlockedFloors(), isNew = this.unlockAfter(floor);
     const bonus = isNew ? firstWinCoins(floor, monsterKinds(floor)) : Math.round(10 * difficulty(floor));
     this.save.coins += bonus;
@@ -2143,10 +2146,17 @@ export class Game {
   }
 
   /** Damage after the armour the player wears, and the magic shield if it's up. */
+  /** times lost in a row on the level `lostOn` */
+  private losses = 0;
+  private lostOn = 0;
+  private get help(): { hit: number; hurt: number } {
+    return helpAfter(this.area?.kind === "floor" && this.floor === this.lostOn ? this.losses : 0);
+  }
+
   private armored(dmg: number): number {
     const cut = wornArmor(this.save.gear).reduce((a, g) => a + g.armor!, 0);
     const shield = this.shieldFor > 0 ? 1 - this.shieldBlock : 1;
-    return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut)) * shield));
+    return Math.max(1, Math.round(dmg * (1 - Math.min(0.6, cut)) * shield * this.help.hurt));
   }
 
   private healPlayer(n: number): void {
@@ -2279,6 +2289,8 @@ export class Game {
     this.mode = "busy";
     writeSave(this.save);
     const floor = this.floor;
+    this.losses = this.lostOn === floor ? this.losses + 1 : 1;
+    this.lostOn = floor;
     const choice = await this.ui.dialog(t("dead.title"), [t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.hall")], undefined, "", { careful: true, choose: true });
     this.endDying();
     this.player.revive();
@@ -2902,6 +2914,11 @@ export class Game {
         },
         shoot: (from: Vector3, dir: Vector3, dmg: number, color: number) =>
           this.shoot(from, dir.clone().multiplyScalar(9), dmg, false, undefined, color),
+        boom: (at: Vector3, radius: number, color: number) => {
+          this.effects.ring(at, color, radius);
+          this.effects.burst(at.clone().setY(0.2), 0x9a8a78, 16, 5, 0.16);
+          audio.play("boom");
+        },
       };
       for (const m of this.monsters) m.update(dt, ctx, this.stage.camera);
       if (this.monsters.length > 3) this.monsters.map((m) => ({ m, d: m.position.distanceToSquared(p.position) })).sort((a, b) => a.d - b.d).forEach(({ m }, i) => (m.labelled = i < 3));

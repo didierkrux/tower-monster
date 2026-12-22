@@ -357,7 +357,7 @@ export class Multiplayer {
       this.net.send({
         t: "mon", area: this.areaKey(), cl: g.isCleared(),
         list: g.monsters.map((m) => [m.netId, m.kind, m.boss ? 1 : 0, +m.position.x.toFixed(2), +m.position.z.toFixed(2),
-          +m.group.rotation.y.toFixed(2), Math.max(0, Math.round(m.hp)), m.alive ? 1 : 0, m.winding ? 1 : 0]),
+          +m.group.rotation.y.toFixed(2), Math.max(0, Math.round(m.hp)), m.alive ? 1 : 0, m.windCode]),
       });
     }
   }
@@ -399,7 +399,7 @@ export class Multiplayer {
       }
       mon.applySnapshot(x, z, yaw, hp, alive, wind);
     }
-    for (const mon of g.monsters) if (mon.mirror && !seen.has(mon.netId) && mon.alive) mon.applySnapshot(mon.position.x, mon.position.z, 0, 0, false, false);
+    for (const mon of g.monsters) if (mon.mirror && !seen.has(mon.netId) && mon.alive) mon.applySnapshot(mon.position.x, mon.position.z, 0, 0, false, 0);
     if (m.cl && !g.isCleared()) g.teamCleared();
   }
 

@@ -54,6 +54,19 @@ test("Blink never crosses a wall", () => {
   }
 });
 
+test("guardians: every one has a big move of its own to dodge, and none beats a fully equipped player in two blows", async () => {
+  const { guardianMoves, hasGuardian, helpAfter } = await import("../src/game/catalog");
+  const { guardianOf, monsterInfo } = await import("../src/game/monsters");
+  const { monsterKinds } = await import("../src/game/catalog");
+  const floors = Array.from({ length: 40 }, (_, i) => i * 5 + 1).filter(hasGuardian);
+  expect(floors.slice(0, 4).map((f) => guardianMoves(f).join())).toEqual(["slam", "slam,barrage", "charge,slam", "charge,barrage,slam"]);
+  for (const f of floors) {
+    expect(guardianMoves(f).length).toBeGreaterThan(0);
+    expect(monsterInfo(guardianOf(monsterKinds(f)), f, true).damage * 1.2 * 0.4 * 2).toBeLessThan(200);
+  }
+  expect([0, 2, 3, 5].map((n) => helpAfter(n).hit)).toEqual([1, 1, 1.3, 1.6]);
+});
+
 test("the numbers shown for a level match the monsters that really come", async () => {
   const { guardianOf, monsterCount, monstersFor } = await import("../src/game/monsters");
   const { hasGuardian, monsterKinds } = await import("../src/game/catalog");

@@ -7,7 +7,7 @@ const MUSIC_KEY = "tower-monster-music";
 
 export type Sfx =
   | "swing" | "hit" | "bow" | "cast" | "jump" | "jump2" | "land" | "step" | "hurt" | "coin"
-  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click" | "vortex" | "rocket";
+  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click" | "boom" | "vortex" | "rocket";
 
 /**
  * Background music: WarpSound's album "Meebits Turn On", the same tracks as meebit-world. The files
@@ -151,6 +151,7 @@ class Audio {
         for (let i = 0; i < 16; i++) this.burst(t + i * 0.27, 0.8, 520 - i * 18, (0.42 - i * 0.016) * v);
         this.tone(t, "sawtooth", 46, 90, 4.2, 0.07 * v);
         break;
+      case "boom": this.burst(t, 0.35, 260, 0.7 * v); this.tone(t, "sine", 110, 38, 0.4, 0.5 * v); break;
       case "click": this.tone(t, "square", 700, 700, 0.03, 0.08 * v); break;
     }
   }

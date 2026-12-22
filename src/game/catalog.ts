@@ -225,6 +225,52 @@ export function wornArmor(owned: string[]): GearDef[] {
   });
 }
 
+export type ClothesId = "ripped-jeans" | "summer-shirt" | "cap" | "beanie" | "shorts" | "high-tops" | "monster-tee" | "sweater";
+
+export interface ClothesDef {
+  id: ClothesId;
+  /** one garment at a time on each part */
+  part: "head" | "top" | "legs" | "feet";
+  name: Text;
+  desc: Text;
+  price: number;
+  color: string;
+}
+
+/** The clothes shop: just for style, worn over the Meebit's own clothes (see clothes.ts). */
+export const CLOTHES: ClothesDef[] = [
+  { id: "cap", part: "head", price: 80, color: "#2a4fb0", name: { fr: "Casquette", en: "Cap" },
+    desc: { fr: "Bleue, avec le petit monstre devant.", en: "Blue, with the little monster on the front." } },
+  { id: "beanie", part: "head", price: 90, color: "#7a4bd0", name: { fr: "Bonnet", en: "Beanie" },
+    desc: { fr: "Violet et bien chaud, avec un gros pompon.", en: "Purple and warm, with a big pompom." } },
+  { id: "monster-tee", part: "top", price: 100, color: "#ffc93a", name: { fr: "T-shirt monstre", en: "Monster t-shirt" },
+    desc: { fr: "Jaune, avec une tête de monstre qui sourit.", en: "Yellow, with a grinning monster's face." } },
+  { id: "summer-shirt", part: "top", price: 140, color: "#25b5c9", name: { fr: "Chemise d'été", en: "Summer shirt" },
+    desc: { fr: "Des fleurs, des feuilles et le col ouvert : c'est les vacances.", en: "Flowers, leaves and an open collar: holidays!" } },
+  { id: "sweater", part: "top", price: 200, color: "#c8323c", name: { fr: "Pull", en: "Sweater" },
+    desc: { fr: "En grosse laine rouge, avec des motifs d'hiver.", en: "Thick red wool with a winter pattern." } },
+  { id: "shorts", part: "legs", price: 110, color: "#ff7a2f", name: { fr: "Short", en: "Shorts" },
+    desc: { fr: "Orange avec des bandes blanches, pour courir.", en: "Orange with white stripes, made for running." } },
+  { id: "ripped-jeans", part: "legs", price: 180, color: "#3f6ea8", name: { fr: "Jean à trous", en: "Ripped jeans" },
+    desc: { fr: "De vrais trous : on voit les genoux.", en: "Real holes: your knees show." } },
+  { id: "high-tops", part: "feet", price: 350, color: "#d8222e", name: { fr: "Baskets montantes", en: "High-tops" },
+    desc: { fr: "Rouge, blanc et noir, comme les stars du basket.", en: "Red, white and black, like basketball stars wear." } },
+];
+
+/** The garments among `ids`, one for each part of the body (the last one put on). */
+export function wornClothes(ids: string[]): ClothesDef[] {
+  return (["head", "top", "legs", "feet"] as const).flatMap((part) => {
+    const id = ids.filter((x) => CLOTHES.some((c) => c.id === x && c.part === part)).pop();
+    return id ? [CLOTHES.find((c) => c.id === id)!] : [];
+  });
+}
+
+/** What's worn after picking garment `id`: it replaces the one on the same part, or comes off if it was on. */
+export function changeClothes(outfit: string[], id: ClothesId): string[] {
+  if (outfit.includes(id)) return outfit.filter((x) => x !== id);
+  return wornClothes([...outfit, id]).map((c) => c.id);
+}
+
 /** Coins for a training challenge: a little something, much less than fighting monsters. */
 export function trainingCoins(score: number, record: boolean): number {
   return score > 0 ? Math.min(10, 1 + Math.floor(score / 25)) + (record ? 5 : 0) : 0;

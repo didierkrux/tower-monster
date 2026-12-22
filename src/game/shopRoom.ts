@@ -2,8 +2,9 @@ import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
+import { CLOTHES, GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
 import { TIER_COLOR } from "./meebitTypes";
+import { buildClothes, dress } from "./clothes";
 import { buildGear } from "./gear";
 import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
@@ -40,6 +41,7 @@ const THEMES: Record<ShopKind, Theme> = {
   heal: { wall: 0xece6da, floor: 0xb89a74, trim: 0xd8434a, keeper: 2 },
   skins: { wall: 0xe8d8ee, floor: 0x8a8ab8, trim: 0x3a6ab8, keeper: 4 },
   gear: { wall: 0xa89070, floor: 0x5a4a3a, trim: 0x4a5a3a, keeper: 7 },
+  clothes: { wall: 0xf0dccb, floor: 0xa8825a, trim: 0xff7a5a, keeper: 12610 },
 };
 
 /** Room size: the armory is bigger, to stand all its weapons. Set by buildShopRoom. */
@@ -174,14 +176,15 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
   box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
   colliders.push({ kind: "box", minX: -2.6, maxX: 2.6, minZ: counterZ - 0.6, maxZ: counterZ + 0.6 });
-  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1", moon ? dressAsAstronaut : undefined));
+  npcs.push(new Npc(group, theme.keeper, new Vector3(0, 0, counterZ - 1.1), 0, "idle1", moon ? dressAsAstronaut
+    : kind === "clothes" ? (rig) => dress(rig, ["summer-shirt", "ripped-jeans", "high-tops"]) : undefined));
   const banner = sign(title.toUpperCase(), 3.4);
   banner.position.set(0, 3.3, -D / 2 + 0.02);
   group.add(banner);
   // Lamps.
   const lamps = kind === "armory"
     ? [[-11.3, -3], [-7.1, 1], [7.1, -3], [11.3, 1], [0, -4], [0, 3]]
-    : [[-3, -1], [3, -1], [0, 3]];
+    : [[-3.4, -1], [3.4, -1], [-3.4, 3], [3.4, 3]]; // never in front of the sign, seen from the door
   for (const [x, z] of lamps) {
     box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
     box(group, 0.45, 0.35, 0.45, 0xffe9a8, x, H - 0.75, z, { emissive: 0xffc56a, glow: 1.6, shadow: false });
@@ -204,7 +207,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
 
   // The goods.
   const interactables: Interactable[] = [];
-  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS_ON_SHOW, gear: GEAR.length }[kind];
+  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS_ON_SHOW, gear: GEAR.length, clothes: CLOTHES.length }[kind];
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;
@@ -300,6 +303,7 @@ function itemName(kind: ShopKind, i: number): string {
     case "heal": return tr(ITEMS[i].name);
     case "skins": return `${t(skinLabel(SKINS[i].token))} #${SKINS[i].token}`;
     case "gear": return tr(GEAR[i].name);
+    case "clothes": return tr(CLOTHES[i].name);
   }
 }
 
@@ -330,6 +334,13 @@ function showpiece(kind: ShopKind, i: number): Object3D {
       // Armour on a stand at a nice angle; the rest just sits there.
       if (GEAR[i].part === "arm") item.rotation.x = -Math.PI / 2;
       item.position.y = GEAR[i].part === "head" ? -0.3 : 0.25;
+      g.add(item);
+      break;
+    }
+    case "clothes": {
+      const item = buildClothes(CLOTHES[i].id);
+      item.scale.setScalar(1.15);
+      item.position.y = 0.4;
       g.add(item);
       break;
     }
@@ -428,6 +439,17 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
       }
       for (let k = 0; k < 4; k++) box(group, 0.34, 0.34, 0.34, 0x1d1a26, -4.8 + (k % 2) * 0.4, 0.17 + Math.floor(k / 2) * 0.34, back + 0.9);
       box(group, 1.2, 0.8, 0.8, 0x7a5530, 4.8, 0.4, back + 0.9);
+      break;
+    case "clothes":
+      // Mirrors, and rails of clothes on the back wall.
+      for (const x of [-6.1, 6.1]) {
+        box(group, 1.2, 2.6, 0.12, 0xd8c8a0, x, 1.5, back);
+        box(group, 1.0, 2.4, 0.14, 0xcfefff, x, 1.5, back + 0.02, { emissive: 0x8fd8ff, glow: 0.35 });
+      }
+      for (const x of [-4, 4]) {
+        box(group, 2.4, 0.08, 0.08, 0x8a8a8a, x, 2.5, back + 0.25);
+        for (let k = 0; k < 7; k++) box(group, 0.16, 1, 0.5, [0xffc93a, 0x25b5c9, 0xc8323c, 0x3f6ea8, 0xff7a2f, 0x7a4bd0, 0x54c45e][(k + (x > 0 ? 3 : 0)) % 7], x - 0.96 + k * 0.32, 1.95, back + 0.27, { shadow: false });
+      }
       break;
     case "skins":
       for (const x of [-4.4, 4.4]) {

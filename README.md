@@ -12,7 +12,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   code): opened on a phone or another computer, it picks up the same game. Copies are merged: nothing bought or unlocked on any device is lost. The 👤
   button also changes your nickname and switches accounts.
 - **The village**: your Meebit falls from the sky through the clouds, next to a big square tower whose top
-  no one has ever seen. Around it are homes, villagers, and five shops you walk into. Inside, the
+  no one has ever seen. Around it are homes, villagers, and six shops you walk into. Inside, the
   shopkeeper explains what they sell and the goods are on display: walk up and press E.
   - Every weapon upgrades up to **level 3** and every spell up to **level 5** (+30% a level).
   - **Armory** (16 weapons, in aisles on gold stands, ranked from Common to Divine): wooden and iron swords, crystal blade; bow, spear,
@@ -21,6 +21,8 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
     life drain, meteor shower.
   - **Healing**: health and mana potions, giant's heart (+20 max health, up to 200).
   - **Gear**: vest, helmet and shield (really worn; they cut damage), in plain or crystal, bombs, nuclear bombs, running boots, lucky clover.
+  - **Clothes**: cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They replace the Meebit's own
+    layers and bend with its body, whichever Meebit it is (`clothes.ts`); armour under them still protects.
   - **Skins**: other Meebits to wear (you start as Meebit #2000): humans, pigs, elephants, robots, skeletons,
     visitors and dissected. Each type has a rank, from Common to Divine; the rarer, the more it costs; type any number to see its type and price.
     The list of types comes from the traits on meebits.app, compiled by
@@ -59,7 +61,7 @@ Vite + TypeScript + Three.js in the browser, online at https://tower.meebits.stu
   A friend this device hears nothing from is still reached through the relays, encrypted (`mailbox.ts`).
 - **The moon**: once the tenth world is beaten, the hall's portal (or the green one of the last level) flies you through a
   pink and orange vortex to the moon (`space.ts`, `moon.ts`): low gravity, a base with
-  the same five shops, and a lunar Tower with the levels from world 11 on.
+  the same six shops, and a lunar Tower with the levels from world 11 on.
 - **Numbers**: walk up to a weapon to read its description, damage, speed, reach and push. Monsters show their
   name and health; the level picker lists who you will meet, and ☰ > 👾 Monsters explains each one.
 - **Teams**: E next to a friend, or the button on their card, joins them. Or everyone types the same **team name** in ☰ > Friends & team (any number of players), or opens the team's link. Each account stays in its team

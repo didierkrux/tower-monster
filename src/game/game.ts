@@ -3,7 +3,7 @@ import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import {
   skinPrice, DANCE_LIST, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, LEVELS_PER_WORLD, levelInWorld, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, onMoon, skinLabel, THROW_POWER,
+  spellDamage, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldDef, worldOf, WORLDS, MOON_FLOOR, onMoon, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -277,7 +277,7 @@ export class Game {
       onJumpLand: () => (audio.play("land", 0.7), this.effects.burst(this.player.position.clone().setY(0.05), 0xd9c49a, 6, 1.5, 0.1)),
     });
     this.skinShown = this.save.skin;
-    this.player.setGear(this.save.gear);
+    this.player.setGear(this.dressed());
     this.player.hp = this.maxHp;
     // Meebits bought, sold or delegated since last time.
     if (this.save.wallet) void this.refreshWallet(this.save.wallet.address).catch(() => {});
@@ -647,7 +647,7 @@ export class Game {
   /** Another device played this account: use its purchases and progress here, without a restart. */
   private takeRemoteSave(save: SaveData, name: string): void {
     if (!this.save) return;
-    const before = JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins]);
+    const before = JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins, this.save.clothes]);
     Object.assign(this.save, save); // same object: open shops and menus hold on to it
     if (name && name !== this.playerName) {
       this.playerName = name;
@@ -655,10 +655,10 @@ export class Game {
       this.mp.net.name = name;
     }
     if (!this.player) return;
-    this.player.setGear(this.save.gear);
+    this.player.setGear(this.dressed());
     this.player.setWeapon(this.weaponInHand());
     if (this.save.skin !== this.skinShown) this.wear(this.save.skin);
-    if (JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins]) !== before) {
+    if (JSON.stringify([this.save.weapons, this.save.spells, this.save.gear, this.save.skins, this.save.clothes]) !== before) {
       this.ui.toast(t("sync.got"), t("sync.got.sub"), 3);
     }
   }
@@ -2082,6 +2082,30 @@ export class Game {
   }
 
   /** What a shop sells, as cards: shown in the shopkeeper's list and on the displays inside. */
+  /** Everything this player wears: armour owned, and clothes put on. */
+  private dressed(): string[] {
+    return [...this.save.gear, ...this.save.outfit];
+  }
+
+  /** A garment to buy, put on or take off. */
+  private clothesCard(c: ClothesDef): Card {
+    const s = this.save, owned = s.clothes.includes(c.id), worn = s.outfit.includes(c.id);
+    const change = () => {
+      s.outfit = changeClothes(s.outfit, c.id);
+      this.player.setGear(this.dressed());
+      writeSave(s);
+    };
+    return {
+      title: tr(c.name), desc: tr(c.desc), icon: c.color, badge: worn ? t("shop.worn") : owned ? t("shop.owned") : undefined,
+      actions: [owned ? { label: t(worn ? "shop.takeOff" : "shop.wear"), primary: !worn, onClick: change }
+        : { label: this.priceLabel(t("shop.buy"), c.price), primary: true, disabled: s.coins < c.price, onClick: () => {
+          if (!this.spend(c.price)) return;
+          s.clothes.push(c.id);
+          change();
+        } }],
+    };
+  }
+
   shopInfo(kind: ShopKind, images = true): { title: string; sub: string; cards: () => Card[] } {
     const s = this.save;
     switch (kind) {
@@ -2195,12 +2219,14 @@ export class Game {
                 else if (g.id === "nuke") s.nukes++;
                 else {
                   s.gear.push(g.id);
-                  this.player.setGear(s.gear);
+                  this.player.setGear(this.dressed());
                 }
                 writeSave(s);
               } }],
           };
         }) };
+      case "clothes":
+        return { title: t("clothes.title"), sub: t("clothes.sub"), cards: () => CLOTHES.map((c) => this.clothesCard(c)) };
       case "skins": {
         const wear = (token: number) => this.wear(token);
         let found = 0; // the number typed in "any Meebit", shown with its type and price before buying
@@ -2438,6 +2464,7 @@ export class Game {
       for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
         cards.push({ title: tr(g.name), desc: tr(g.desc), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
       }
+      for (const c of CLOTHES) if (s.clothes.includes(c.id)) cards.push(this.clothesCard(c));
       // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
       DANCE_LIST.forEach((d) => {
         const at = s.dances.indexOf(d.id);

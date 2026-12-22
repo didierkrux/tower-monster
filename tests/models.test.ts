@@ -1,6 +1,7 @@
 import { Box3, Mesh, MeshStandardMaterial, Object3D } from "three";
 import { expect, test } from "vitest";
-import { GEAR, WEAPONS } from "../src/game/catalog";
+import { changeClothes, CLOTHES, GEAR, WEAPONS, wornClothes } from "../src/game/catalog";
+import { buildClothes } from "../src/game/clothes";
 import { buildGear } from "../src/game/gear";
 import { buildWeapon } from "../src/game/weapons";
 
@@ -29,4 +30,20 @@ test.each(WEAPONS.map((w) => [w.id, w] as const))("no flickering faces on %s", (
   const model = buildWeapon(w);
   expect(model.children.length).toBeGreaterThan(0);
   expect(flickers(model)).toEqual([]);
+});
+
+test.each(CLOTHES.map((c) => c.id))("%s is made of a reasonable number of squares, all with a real place", (id) => {
+  const g = buildClothes(id).geometry, squares = g.index!.count / 6;
+  expect(squares).toBeGreaterThan(100);
+  expect(squares).toBeLessThan(4000);
+  expect([...g.attributes.position.array].every(Number.isFinite)).toBe(true);
+});
+
+test("one garment on each part of the body; picking it again takes it off", () => {
+  let outfit = changeClothes([], "cap");
+  outfit = changeClothes(outfit, "shorts");
+  outfit = changeClothes(outfit, "beanie");
+  expect(outfit.sort()).toEqual(["beanie", "shorts"]);
+  expect(changeClothes(outfit, "beanie")).toEqual(["shorts"]);
+  expect(wornClothes(["vest", "cap", "nonsense"]).map((c) => c.id)).toEqual(["cap"]);
 });

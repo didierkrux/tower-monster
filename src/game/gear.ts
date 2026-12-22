@@ -1,6 +1,7 @@
 import { Group, Object3D, Vector3 } from "three";
 import type { MeebitRig } from "../meebits";
-import { wornArmor, type GearId } from "./catalog";
+import { wornArmor, wornClothes, type GearId } from "./catalog";
+import { dress } from "./clothes";
 import { box } from "./voxel";
 
 // Blocky models of the gear shop's goods. Armour is also worn: attachGear puts it on the Meebit's
@@ -93,18 +94,25 @@ export function buildGear(id: GearId): Group {
   return g;
 }
 
-/** Put the armour the player owns on their Meebit. Returns what was attached (to hide the helmet in first person). */
-export function attachGear(rig: MeebitRig, owned: string[]): { helmet?: Object3D; parts: Object3D[] } {
-  const parts: Object3D[] = [];
-  let helmet: Object3D | undefined;
+/**
+ * Put armour and clothes on a Meebit. Clothes show rather than the armour on the same part, which protects all
+ * the same. Returns what was attached (first person hides it), and how to take it all off.
+ */
+export function attachGear(rig: MeebitRig, owned: string[]): { parts: Object3D[]; off: () => void } {
+  const clothes = dress(rig, owned), parts: Object3D[] = [], covered = wornClothes(owned).map((c) => c.part);
   for (const { id, part } of wornArmor(owned)) {
+    if ((part === "head" && covered.includes("head")) || (part === "body" && covered.includes("top"))) continue;
     const g = buildGear(id);
     if (part === "body") rig.attach(g, "spine_03");
-    else if (part === "head") {
-      rig.attach(g, "head", new Vector3(0, 0, 0.02));
-      helmet = g;
-    } else rig.attach(g, "lowerarm_l", new Vector3(0.08, 0.1, 0)); // outer side of the left forearm (the top of the arm in the T-pose)
+    else if (part === "head") rig.attach(g, "head", new Vector3(0, 0, 0.02));
+    else rig.attach(g, "lowerarm_l", new Vector3(0.08, 0.1, 0)); // outer side of the left forearm (the top of the arm in the T-pose)
     parts.push(g);
   }
-  return { helmet, parts };
+  return {
+    parts: [...parts, ...clothes.parts],
+    off: () => {
+      for (const p of parts) p.removeFromParent();
+      clothes.off();
+    },
+  };
 }

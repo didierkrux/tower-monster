@@ -32,6 +32,7 @@ export const MOON_SHOPS: { kind: ShopKind; x: number; z: number; color: number }
   { kind: "heal", x: 13, z: -15, color: 0xff4a5a },
   { kind: "skins", x: 19, z: -4, color: 0x3aa8ff },
   { kind: "gear", x: 18.5, z: 18, color: 0x3fd890 },
+  { kind: "clothes", x: 7, z: -24, color: 0xffd23f },
 ];
 const shopYaw = (s: { x: number; z: number }): number => Math.atan2(-s.x, -s.z);
 

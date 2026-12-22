@@ -111,6 +111,7 @@ export class Player {
   private weaponMesh: Object3D | null = null;
   private gearOwned: string[] = [];
   private gearParts: Object3D[] = [];
+  private undress: (() => void) | null = null;
   /** running boots: faster legs */
   speedBoost = 1;
   private weapon!: WeaponDef;
@@ -222,17 +223,20 @@ export class Player {
       old.dispose();
     }
     this.meebit = m;
+    this.undress = null; // went with the old one
     m.animator.overlay = (f) => this.overlay(f);
     this.motionName = null;
     if (this.weapon) this.setWeapon(this.weapon);
     this.setGear(this.gearOwned);
   }
 
-  /** Wear the armour in `owned` (vest, helmet, shield). */
+  /** Wear what's in `owned`: armour, and the clothes put on. */
   setGear(owned: string[]): void {
     this.gearOwned = [...owned];
-    for (const g of this.gearParts) g.removeFromParent();
-    this.gearParts = attachGear(this.meebit.rig, owned).parts;
+    this.undress?.();
+    const { parts, off } = attachGear(this.meebit.rig, owned);
+    this.gearParts = parts;
+    this.undress = off;
     this.speedBoost = owned.includes("boots") ? 1.25 : 1;
     this.motionName = null; // replay at the new pace
   }

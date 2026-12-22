@@ -11,7 +11,7 @@ import type { TrainingKind } from "./training";
 import { bareTree, christmasTree, currentSeason, dressAsSanta, FairyLights, fir, sleigh, snowman, Snowfall, wearSantaHat } from "./season";
 import { box, seeded, sign, vary } from "./voxel";
 
-export type ShopKind = "armory" | "magic" | "heal" | "skins" | "gear";
+export type ShopKind = "armory" | "magic" | "heal" | "skins" | "gear" | "clothes";
 
 export interface VillageActions {
   openShop(kind: ShopKind): void;
@@ -38,11 +38,12 @@ const SHOPS: ShopDef[] = [
   { kind: "skins", x: 17, z: 3, yaw: -R90, wall: 0xe8d8e8, roof: 0x3a6ab8 },
   // The fifth house, next to the armory: protections and useful things.
   { kind: "gear", x: -19.5, z: -6, yaw: R90, wall: 0xb89a6a, roof: 0x4a5a3a },
+  // The sixth, next to the skins: clothes.
+  { kind: "clothes", x: 19.5, z: -6, yaw: -R90, wall: 0xf4d6c0, roof: 0xff7a5a },
 ];
 
 /** Where the villagers live: plain houses between the shops. */
 const HOMES: { x: number; z: number; yaw: number }[] = [
-  { x: 19.5, z: -6, yaw: -R90 },
   { x: -18, z: 12.5, yaw: R90 }, { x: 18, z: 12.5, yaw: -R90 },
   { x: -3.6, z: -20, yaw: 0 }, { x: 3.6, z: -20, yaw: 0 },
   { x: -9, z: 20.5, yaw: Math.PI }, { x: 9, z: 20.5, yaw: Math.PI },
@@ -53,7 +54,7 @@ const HOMES: { x: number; z: number; yaw: number }[] = [
   { x: 31, z: -9, yaw: -R90 }, { x: 32, z: 1, yaw: -R90 }, { x: 31, z: 10.5, yaw: -R90 }, { x: 27, z: -19, yaw: -R90 }, { x: 26.5, z: 20, yaw: -R90 },
 ];
 /** Three of the homes are training rooms (by HOMES index); the others have no sign. */
-const TRAINING_HOMES: Record<number, TrainingKind> = { 1: "archery", 2: "sword", 7: "spear" };
+const TRAINING_HOMES: Record<number, TrainingKind> = { 0: "archery", 1: "sword", 6: "spear" };
 
 /** Where you come back out of a training room: in front of its door. */
 export function trainingDoor(kind: TrainingKind): { at: Vector3; yaw: number } {
@@ -506,6 +507,13 @@ function buildShop(parent: Group, h: ShopDef, rand: () => number): Group {
       box(g, 0.3, 0.3, 0.14, 0xffc93a, -fx + 0.4, 1.3, D / 2 + 0.32);
       box(g, 0.5, 0.5, 0.5, 0x1d1a26, -fx + 0.6, 0.25, D / 2 + 1.0);
       break;
+    case "clothes": {
+      // A rail of clothes by the door.
+      for (const x of [-fx - 0.1, -fx + 1.5]) box(g, 0.08, 1.7, 0.08, 0x8a8a8a, x, 0.85, D / 2 + 0.7);
+      box(g, 1.7, 0.08, 0.08, 0x8a8a8a, -fx + 0.7, 1.7, D / 2 + 0.7);
+      [0xffc93a, 0x25b5c9, 0xc8323c, 0x3f6ea8, 0xff7a2f].forEach((c, i) => box(g, 0.16, 0.95, 0.5, c, -fx + 0.1 + i * 0.3, 1.18, D / 2 + 0.7));
+      break;
+    }
     case "skins":
       box(g, 1.2, 2.0, 0.15, 0xd8c8a0, -fx + 0.4, 1.1, D / 2 + 0.6);
       box(g, 1.0, 1.8, 0.16, 0xcfefff, -fx + 0.4, 1.1, D / 2 + 0.61, { emissive: 0x8fd8ff, glow: 0.4 });

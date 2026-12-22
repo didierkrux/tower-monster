@@ -159,6 +159,11 @@ export class MeebitRig {
     bone.add(obj);
   }
 
+  /** A bone's place in the T-pose, in the Meebit's space. */
+  restOf(boneName: string): Matrix4 {
+    return this.restMatrix.get(this.bones.get(boneName)!)!.clone();
+  }
+
   /** Back to the T-pose the model ships in. */
   reset(): void {
     for (const b of this.order) b.quaternion.copy(this.restLocal.get(b)!);

@@ -34,6 +34,9 @@ export interface SaveData {
   hearts: number;
   /** armour and perks owned, by GearId */
   gear: string[];
+  /** clothes owned, and those worn now, by ClothesId */
+  clothes: string[];
+  outfit: string[];
   bombs: number;
   nukes: number;
   skins: number[];
@@ -67,6 +70,8 @@ export function newSave(): SaveData {
     potions: { hp: 1, mana: 1 },
     hearts: 0,
     gear: [],
+    clothes: [],
+    outfit: [],
     bombs: 0,
     nukes: 0,
     skins: [SKINS[0].token],
@@ -325,6 +330,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     spells: best(newer.spells, older.spells),
     spellSlots: union(newer.spellSlots, older.spellSlots),
     gear: union(newer.gear, older.gear),
+    clothes: union(newer.clothes, older.clothes),
     skins: union(newer.skins, older.skins),
     // left out when neither game has any yet, so loadSave gives the ones already earned
     ...(newer.dances || older.dances ? { dances: union(newer.dances, older.dances) } : {}),

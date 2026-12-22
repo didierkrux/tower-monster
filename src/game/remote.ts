@@ -58,6 +58,7 @@ export class RemotePlayer {
   private cast = -1;
   private atkT = -1;
   private castT = -1;
+  private undress: (() => void) | null = null;
   private standIn: StandIn | null = null;
   /** heard through the relays, less often: glide more slowly */
   relayed = false;
@@ -94,6 +95,7 @@ export class RemotePlayer {
       this.motion = null;
       this.weaponKey = this.gearKey = "";
       this.parts = [];
+      this.undress = null;
       m.animator.overlay = (f) => {
         if (this.rollT >= 0) tuck(f, this.rollT);
         if (this.atkT >= 0) {
@@ -175,8 +177,8 @@ export class RemotePlayer {
     const gk = s.g.join(",");
     if (gk !== this.gearKey) {
       this.gearKey = gk;
-      for (const p of this.parts.filter((p) => !p.userData.weapon)) p.removeFromParent();
-      this.parts = this.parts.filter((p) => p.userData.weapon).concat(attachGear(m.rig, s.g).parts);
+      this.undress?.();
+      this.undress = attachGear(m.rig, s.g).off;
     }
     if (this.atkT >= 0 && (this.atkT += dt) > 0.45) this.atkT = -1;
     if (this.castT >= 0 && (this.castT += dt) > 0.45) this.castT = -1;

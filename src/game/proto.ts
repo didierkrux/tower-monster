@@ -1,7 +1,7 @@
 // What other players' games send can be out of date, broken or made up. Everything is checked here
 // before the game uses it, so a bad message can never freeze or cheat this one.
 
-import { GEAR, MonsterKind, WEAPONS } from "./catalog";
+import { CLOTHES, GEAR, MonsterKind, WEAPONS } from "./catalog";
 import { MOTION_NAMES, MotionName } from "../meebits/names";
 import type { PlayerState } from "./remote";
 
@@ -17,7 +17,7 @@ export function text(v: unknown, max: number): string {
   return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, max) : "";
 }
 
-const GEAR_IDS = new Set<string>(GEAR.map((g) => g.id));
+const GEAR_IDS = new Set<string>([...GEAR, ...CLOTHES].map((g) => g.id));
 const WEAPON_IDS = new Set(WEAPONS.map((w) => w.id));
 const MOTIONS = new Set<string>(MOTION_NAMES);
 const KINDS = new Set<string>(["slime", "goblin", "bat", "golem", "shaman"]);
@@ -31,7 +31,7 @@ export function cleanState(m: Raw): PlayerState {
     name: text(m.name, 16) || "?",
     skin: Math.round(num(m.skin, 1, 20000, 2000)),
     w: WEAPON_IDS.has(m.w as string) ? (m.w as string) : WEAPONS[0].id,
-    g: Array.isArray(m.g) ? m.g.filter((x): x is string => GEAR_IDS.has(x)).slice(0, 10) : [],
+    g: Array.isArray(m.g) ? m.g.filter((x): x is string => GEAR_IDS.has(x)).slice(0, 14) : [],
     hp: num(m.hp, 0, 1000, 100), mhp: num(m.mhp, 1, 1000, 100),
     since: num(m.since, 0, 1e14), tf: Math.round(num(m.tf, 1, 9999, 1)), bf: Math.round(num(m.bf, 0, 9999)),
   };

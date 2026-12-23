@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.62.0", date: "2026-12-23", title: { fr: "Touche l'écran d'accueil", en: "Poke the home screen" }, items: [
+    { fr: "Touche un Meebit de l'écran d'accueil : il saute et change de danse", en: "Poke a Meebit on the home screen: it jumps and switches dance" },
+    { fr: "Touche un monstre : il bondit et tourne sur lui-même… et gonfle à la cinquième fois", en: "Poke a monster: it leaps and spins… and puffs up the fifth time" },
+    { fr: "Sur les écrans moins larges, personne n'est coupé sur les côtés", en: "On narrower screens, nobody is cut off at the sides" },
+  ] },
   { version: "0.61.1", date: "2026-12-23", title: { fr: "Rangement", en: "Tidying up" }, items: [
     { fr: "Du ménage dans le code, rien ne change dans le jeu", en: "A tidier code base; nothing changes in the game" },
   ] },

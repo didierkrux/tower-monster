@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.62.0 · Poke the home screen
+
+_2026-12-23_
+
+- Poke a Meebit on the home screen: it jumps and switches dance
+- Poke a monster: it leaps and spins… and puffs up the fifth time
+- On narrower screens, nobody is cut off at the sides
+
 ## 0.61.1 · Tidying up
 
 _2026-12-23_

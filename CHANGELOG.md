@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.61.1 · Tidying up
+
+_2026-12-23_
+
+- A tidier code base; nothing changes in the game
+
 ## 0.61.0 · A living home screen
 
 _2026-12-23_

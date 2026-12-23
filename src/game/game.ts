@@ -1,47 +1,40 @@
-import { icon, iconUrl } from "./icons";
+import { icon } from "./icons";
 import { levelShort, levelTitle } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
-import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
+import { loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
-import { ago } from "./ago";
 import { controlsHtml } from "./controls";
-import { floorIn } from "./proto";
-import {
-  skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
-} from "./catalog";
+import { DANCE_LIST, dancesFor, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, MAX_HEARTS, SKINS, SPELL_KEYS, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef, spellDamage, WeaponDef, WEAPONS, weaponDamage, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, THROW_POWER, changeClothes, ClothesDef } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
-import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
-import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor, topHit } from "./monsters";
+import { type Tier, TIER_COLOR } from "./meebitTypes";
+import { guardianOf, Monster, ROOMS, firstWinCoins, MonsterInfo, monsterInfo, monstersFor, topHit } from "./monsters";
 import { keepIn, leap, reach, resolve } from "./physics";
 import { Dance, Player } from "./player";
-import QRCode from "qrcode";
-import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, peekSkin, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
-import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
+import { addPlay, keepPlay, playSession, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, peekSkin, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
+import { BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, limitOf, parseAge } from "./playtime";
 import { HomeScene } from "./homeScene";
-import { faceImg, fillFaces, meebitFace, setFaceMaker } from "./faces";
-import { clearJournal, LevelReport, noteDeath, noteTry, noteWin, report } from "./journal";
-import type { MonsterKind } from "./catalog";
+import { setFaceMaker } from "./faces";
+import { noteDeath, noteTry, noteWin } from "./journal";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { look, setLook } from "./look";
-import { drawFace, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
+import { drawFace, itemThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
-import { knownSkin, lastSeen, Multiplayer } from "./multiplayer";
+import { Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
 import { HandView } from "./handview";
-import { askAddress, readMeebits } from "./wallet";
+import { readMeebits } from "./wallet";
 import { buildTraining, TrainingKind } from "./training";
-import { accountCode, Card, Slot, Ui } from "./ui";
+import { Card, Slot, Ui } from "./ui";
 import { lastRefund } from "./save";
-import { findByCode, friendCode, getFriendLinks, getMyScore, getScores, savedScores, saveScores, type Score, mergeLinks, putScore, scoreId, withoutDoubles, setFriend, signingKey, sortFriends } from "./cloud";
-import { cleanTeam, sameTeam } from "./identity";
+import { getFriendLinks, getMyScore, mergeLinks, putScore, scoreId, setFriend, signingKey, sortFriends } from "./cloud";
+import { sameTeam } from "./identity";
 import type { FriendState, FriendsView } from "./cloud";
 import { box, keepMaterial } from "./voxel";
 import { buildWeapon } from "./weapons";
@@ -54,6 +47,10 @@ import { RocketFilm, RocketFlight } from "./rocket";
 import { SpaceTrip } from "./space";
 import { nextLevel, teamLevel } from "./teamplay";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
+import * as social from "./panels/social";
+import * as shops from "./panels/shops";
+import * as travel from "./panels/travel";
+import * as account from "./panels/account";
 
 /** Camera position relative to what it looks at: further out in the village, steeper in the tower. */
 /** Each view: distance from the player and how steeply the camera looks down (radians). */
@@ -118,7 +115,7 @@ interface Projectile {
   lifesteal?: number;
 }
 
-const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
+import { hex } from "./hex";
 
 /** share of the health and mana given back when a room is beaten */
 const ROOM_HEAL = 0.4;
@@ -136,7 +133,7 @@ export class Game {
   monsters: Monster[] = [];
 
   private projectiles: Projectile[] = [];
-  private mode: "title" | "play" | "busy" = "title";
+  mode: "title" | "play" | "busy" = "title";
   private cooldowns: Record<string, number> = {};
   /** the floor being fought on, when in a floor */
   private floor = 0;
@@ -363,10 +360,10 @@ export class Game {
   /** seconds counted but not written yet */
   private playedSec = 0;
   private lastFight = -Infinity;
-  private leftBefore = Infinity;
+  leftBefore = Infinity;
 
   /** Every second: count the time, warn, and stop the game for the break. */
-  private checkPlayTime(sec: number): void {
+  checkPlayTime(sec: number): void {
     const now = Date.now(), limit = limitOf(this.save.guard, now);
     const badge = document.getElementById("playtime")!;
     badge.classList.toggle("hidden", limit === null);
@@ -430,7 +427,7 @@ export class Game {
   }
 
   /** A parent gives more time, counted from now even when the grace time was used. */
-  private addTime(): void {
+  addTime(): void {
     const s = playSession(), limit = limitOf(this.save.guard, Date.now()) ?? 0;
     addPlay(this.playedSec, EXTRA_MIN * 60 + Math.max(0, Math.ceil(s.sec + this.playedSec - limit - s.extra)));
     this.playedSec = 0;
@@ -458,56 +455,7 @@ export class Game {
 
   /** ☰ > Play time: the age, the parent code, more time. */
   private async openPlayTime(): Promise<void> {
-    if (this.mode !== "play" || this.ui.isPanelOpen) return;
-    this.mode = "busy";
-    const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-    const field = (label: string, attrs: string) => `<label>${esc(label)}<input ${attrs} inputmode="numeric" autocomplete="off"></label>`;
-    let error = "";
-    const err = () => (error ? `<p class="error">${esc(error)}</p>` : "");
-    const done = () => {
-      this.mode = "play";
-      this.input.reset();
-      this.checkPlayTime(0);
-    };
-    while (this.save.guard?.code) {
-      const c = await this.ui.dialog(t("pt.button"), [], [t("pt.ok"), t("team.close")], undefined,
-        `<form class="pt-form" onsubmit="return false">${field(t("pt.codeAsk"), 'data-enter="0" type="password" maxlength="4"')}</form>${err()}`);
-      if (c !== 0) return done();
-      if (this.ui.dialogValue === this.save.guard.code) break;
-      error = t("pt.codeBad");
-    }
-    error = "";
-    let typed: string[] | null = null;
-    for (;;) {
-      const g = this.save.guard, now = Date.now(), limit = limitOf(g, now), s = playSession();
-      const [age, code] = typed ?? [String(ageNow(g, now) ?? ""), g?.code ?? ""];
-      const buttons = [t("pt.save"), ...(limit !== null ? [t("pt.more", { n: EXTRA_MIN })] : []), t("team.close")];
-      const table = LIMITS.map((l) => `<span>${esc(t("pt.under", { a: l.under }))} <b>${l.min} min</b></span>`).join("");
-      const c = await this.ui.dialog(t("pt.button"), [t("pt.intro", { b: BREAK_MIN }),
-        limit === null ? t("pt.none") : t("pt.now", { n: limit / 60, left: clock(limit + s.extra - s.sec) })], buttons, undefined,
-        `<div class="pt-table">${table}</div><form class="pt-form" onsubmit="return false">
-          ${field(t("pt.ageLabel"), `data-enter="0" type="number" min="1" max="120" value="${esc(age)}"`)}
-          ${field(t("pt.codeLabel"), `data-enter="0" type="text" maxlength="4" value="${esc(code)}"`)}</form>
-          <p class="pt-why">${esc(t("pt.codeWhy"))}</p>${err()}`);
-      if (c === buttons.length - 1) return done();
-      if (c === 1) {
-        this.addTime();
-        return done();
-      }
-      typed = this.ui.dialogValues;
-      const newAge = parseAge(typed[0]), newCode = typed[1].trim();
-      if (newAge === "bad") error = t("pt.ageBad");
-      else if (newCode && !/^\d{4}$/.test(newCode)) error = t("pt.codeFormat");
-      else {
-        // The same age saved again keeps its date, so birthdays aren't pushed back.
-        const same = g && newAge === ageNow(g, now) && newCode === (g.code ?? "");
-        if (!same) this.save.guard = { age: newAge, at: now, ...(newCode ? { code: newCode } : {}) };
-        writeSave(this.save);
-        this.leftBefore = Infinity;
-        this.ui.toast(t("pt.saved"), "", 2.5);
-        return done();
-      }
-    }
+    return account.openPlayTime(this);
   }
 
   /** The Meebit to start with; if the Meebits server doesn't answer, offer to try again. */
@@ -543,44 +491,13 @@ export class Game {
 
   /** The account button: the link to carry on on another device, or switch account. */
   private async switchAccount(): Promise<void> {
-    if (this.mode !== "play") return;
-    this.mode = "busy";
-    this.input.reset();
-    writeSave(this.save);
-    const acc = currentAccount(), link = acc?.token ? accountLink(acc) : "";
-    // The window opens at once; the QR code and the news from the relays come into it when ready.
-    const html = link
-      ? `<p class="link">${link.replace(/[&<>"]/g, "")}</p><div class="qr-box"><img class="qr" id="acc-qr" alt="QR" hidden /></div>
-         <p class="code-label">${t("acc.codeLabel")}</p><p class="code">${accountCode(acc!.token!)}</p><p id="acc-state" class="acc-state">${t("acc.saving")}</p>`
-      : "";
-    void uploadNow().then((ok) => {
-      const el = document.getElementById("acc-state");
-      if (el) el.textContent = t(ok ? "acc.saved" : "acc.linkOffline");
-    });
-    if (link) {
-      void QRCode.toDataURL(link, { margin: 1, width: 220 }).then((src) => {
-        const img = document.getElementById("acc-qr") as HTMLImageElement | null;
-        if (img) [img.src, img.hidden] = [src, false];
-      }).catch(() => {});
-    }
-    const c = await this.ui.dialog(t("acc.menuTitle", { name: this.playerName }),
-      [link ? t("acc.linkText") : t("acc.linkOffline"), t("acc.linkSecret")],
-      link ? [t("team.copy"), t("acc.rename"), t("team.close")] : [t("acc.rename"), t("team.close")], undefined, html);
-    const choice = link ? c : c + 1;
-    if (choice === 0) {
-      await navigator.clipboard?.writeText(link).catch(() => {});
-      this.ui.toast(t("team.copied"), "", 2);
-    } else if (choice === 1) {
-      await this.renameMe();
-    }
-    this.mode = "play";
-    this.input.reset();
+    return account.switchAccount(this);
   }
 
   // ---- The player's own Meebits (wallet) ---------------------------------------
 
   /** Put on Meebit `token` (already owned). */
-  private wear(token: number): void {
+  wear(token: number): void {
     this.save.skin = this.skinShown = token;
     this.ui.setPlayerName(this.playerName, token);
     void this.publishScore(); // the new face, for the leaderboard and friends
@@ -589,7 +506,7 @@ export class Game {
   }
 
   /** Turn into this Meebit; false when it can't be shown. */
-  private showSkin(token: number): Promise<boolean> {
+  showSkin(token: number): Promise<boolean> {
     this.ui.loading(t("loading.skin", { n: token }));
     const turn = ++this.wearing;
     return this.loadMeebit(token).then((m) => {
@@ -611,119 +528,33 @@ export class Game {
   private wearing = 0;
   private skinShown = 0;
 
-  private walletTokens(): number[] {
+  walletTokens(): number[] {
     const w = this.save.wallet;
     return w ? [...w.own, ...w.delegated] : [];
   }
 
   /** Read the wallet's Meebits again; a borrowed look that left the wallet goes back too. */
-  private async refreshWallet(address: string): Promise<void> {
+  async refreshWallet(address: string): Promise<void> {
     this.save.wallet = await readMeebits(address);
     writeSave(this.save);
     this.checkSkin();
   }
 
-  private checkSkin(): void {
+  checkSkin(): void {
     const s = this.save;
     if (!s.skins.includes(s.skin) && !this.walletTokens().includes(s.skin)) this.wear(s.skins[0] ?? DEFAULT_TOKEN);
   }
 
   /** ☰ → My Meebits: connect a wallet, then wear the Meebits it holds or has delegated to it. */
   async openWallet(): Promise<void> {
-    if (this.mode !== "play") return;
-    this.mode = "busy";
-    this.input.reset();
-    const s = this.save;
-    const again = (job: () => unknown) => () => {
-      this.ui.closePanel(true);
-      this.mode = "busy";
-      void Promise.resolve(job()).then(() => {
-        this.mode = "play";
-        return this.openWallet();
-      });
-    };
-    // The skins bought in the game first, then the wallet's Meebits, then the wallet itself.
-    const cards = (): Card[] => {
-      const w = s.wallet, theirs = w ? [...w.own, ...w.delegated] : [];
-      const all = [...new Set([s.skin, ...s.skins, ...theirs])];
-      const list = all.slice(0, 60).map((token, i): Card => ({
-        title: `${t(skinLabel(token))} #${token}`, icon: "#f0b040", image: i < 12 ? meebitThumb(token) : undefined,
-        badge: s.skin === token ? t("shop.worn") : w?.delegated.includes(token) ? t("wal.delegated") : undefined,
-        actions: [{ label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => this.wear(token) }],
-      }));
-      if (theirs.length > 12) {
-        list.unshift({ title: t("wal.pick"), desc: t("wal.pick.desc", { n: theirs.length }), input: { placeholder: t("shop.number"), min: 1, max: 20000 },
-          actions: [{ label: t("shop.wear"), primary: true, onClick: (v) => {
-            const n = Number(v);
-            if (all.includes(n)) this.wear(n);
-            else this.ui.toast(t("wal.notYours", { n: v || "?" }), "", 2.5);
-          } }] });
-      }
-      list.push({ title: t("wal.more"), desc: t("wal.more.desc"), thumb: iconUrl("shop"), icon: "#4a9aff", actions: [{ label: t("go.go"), onClick: () => {
-        this.ui.closePanel();
-        this.enterShop("skins");
-      } }] });
-      if (!w) {
-        list.push({ title: t("wal.wallet"), desc: t("wal.intro"), thumb: iconUrl("wallet"), icon: "#f0b040", actions: [{ label: t("wal.connect"), onClick: again(() => this.connectWallet()) }] });
-        return list;
-      }
-      if (!theirs.length) list.push({ title: t("wal.empty"), desc: t("wal.empty.desc"), actions: [] });
-      list.push({ title: t("wal.wallet"), desc: `${t("wal.sub", { address: `${w.address.slice(0, 6)}…${w.address.slice(-4)}`, own: w.own.length, del: w.delegated.length })} ${t("wal.safe")}`, actions: [
-        { label: t("wal.refresh"), onClick: again(async () => {
-          this.ui.loading(t("wal.loading"));
-          await this.refreshWallet(w.address).catch(() => this.ui.toast(t("wal.error"), "", 3));
-          this.ui.loading(null);
-        }) },
-        { label: t("wal.disconnect"), onClick: () => {
-          s.wallet = null;
-          writeSave(s);
-          this.checkSkin();
-        } },
-      ] });
-      return list;
-    };
-    this.player.frozen = true;
-    this.ui.panel(t("wal.skins"), t("wal.mine"), cards, () => {
-      this.player.frozen = false;
-      this.mode = "play";
-      this.input.reset();
-    }, () => s.coins);
+    return account.openWallet(this);
   }
 
   /** the wallet window covers the game: no need to draw it */
-  private walletOpen = false;
+  walletOpen = false;
 
-  private async connectWallet(): Promise<boolean> {
-    if ((await this.ui.dialog(t("wal.title"), [t("wal.intro"), t("wal.safe")], [t("wal.connect"), t("team.close")])) !== 0) return false;
-    if (document.pointerLockElement) document.exitPointerLock();
-    this.ui.loading(t("wal.opening"));
-    let address: string | null;
-    this.walletOpen = true;
-    try {
-      address = await askAddress(() => this.ui.loading(null));
-    } catch (e) {
-      console.warn("Could not open the wallet window:", e);
-      this.ui.loading(null);
-      this.ui.toast(t("wal.noWindow"), "", 3.5);
-      return false;
-    } finally {
-      this.walletOpen = false;
-    }
-    if (!address) {
-      this.ui.toast(t("wal.refused"), "", 2.5);
-      return false;
-    }
-    this.ui.loading(t("wal.loading"));
-    try {
-      await this.refreshWallet(address);
-      return true;
-    } catch (e) {
-      console.warn("Could not read the wallet's Meebits:", e);
-      this.ui.toast(t("wal.error"), "", 3.5);
-      return false;
-    } finally {
-      this.ui.loading(null);
-    }
+  async connectWallet(): Promise<boolean> {
+    return account.connectWallet(this);
   }
 
   /** Another device played this account: use its purchases and progress here, without a restart. */
@@ -746,7 +577,7 @@ export class Game {
   }
 
   /** Change this account's nickname: on screen, for other players, on the leaderboard and online. */
-  private async renameMe(): Promise<void> {
+  async renameMe(): Promise<void> {
     const acc = currentAccount();
     if (!acc) return;
     let error = "";
@@ -845,17 +676,17 @@ export class Game {
   myId = "";
   private seenRequests = new Set<string>();
 
-  private friendsView: FriendsView = { friends: [], incoming: [], outgoing: [] };
+  friendsView: FriendsView = { friends: [], incoming: [], outgoing: [] };
 
   /** The friends known on this device, without asking the relays. */
-  private knownFriends(): FriendsView {
+  knownFriends(): FriendsView {
     const view = sortFriends(loadFriends(), this.myId);
     this.friendIds = new Set(view.friends.map((f) => f.id));
     return (this.friendsView = view);
   }
 
   /** Ask the relays for news. What they no longer have is kept here, and my own notes are given back to them. */
-  private async fetchFriends(): Promise<FriendsView> {
+  async fetchFriends(): Promise<FriendsView> {
     const got = await getFriendLinks(this.myId);
     const links = mergeLinks(loadFriends(), got);
     saveFriends(links);
@@ -870,7 +701,7 @@ export class Game {
   private readonly restored = new Set<string>();
 
   /** Ask someone to be friends (or accept), or stop being friends. */
-  private async changeFriend(to: string, state: FriendState, toName: string): Promise<boolean> {
+  async changeFriend(to: string, state: FriendState, toName: string): Promise<boolean> {
     const token = currentAccount()?.token;
     if (!token) return false;
     // Always newer than the last note, even if a clock is off or the button is pressed twice in a second.
@@ -925,49 +756,22 @@ export class Game {
   private adding = false;
 
   /** Send or copy a link that brings whoever opens it into this team (made now if there is none). */
-  private inviteByLink(): void {
-    const made = !this.mp.net.team;
-    const url = this.mp.link(made ? this.mp.createTeam() : this.mp.net.team);
-    if (made) this.ui.redrawPanel();
-    const copy = () => void (navigator.clipboard?.writeText(url) ?? Promise.reject()).then(
-      () => this.ui.toast(t("team.copied"), "", 2), () => this.ui.toast(url, t("fr.copyByHand"), 6));
-    if (typeof navigator.share === "function" && document.body.classList.contains("touch")) {
-      void navigator.share({ title: "Tower Monster", text: t("team.shareText", { url }) }).catch((e) => (e as Error)?.name === "AbortError" || copy());
-    } else copy();
+  inviteByLink(): void {
+    return social.inviteByLink(this);
   }
 
   /** The team: who is in it, or how to make one (a link to send, or a name everyone types). */
-  private teamCardsFor(tab: string): Card[] {
-    const n = this.mp.net;
-    const touch = typeof navigator.share === "function" && document.body.classList.contains("touch");
-    const invite = { label: t(touch ? "team.share" : "team.invite.go"), primary: true, onClick: () => this.inviteByLink() };
-    if (!n.team) return [
-      { tab, title: t("team.invite"), icon: "#7d5cff", thumb: iconUrl("team"), desc: t("team.invite.desc"), actions: [invite] },
-      { tab, title: t("team.name"), icon: "#7d5cff", thumb: iconUrl("key"), desc: t("team.card.desc"),
-        input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
-        actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
-          const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
-          if (!code) return this.ui.toast(t("team.short"), "", 3);
-          this.ui.closePanel();
-          this.mp.setTeam(code);
-          this.ui.toast(t("team.joined", { code }), t("team.told", { code }), 5);
-        } }] },
-    ];
-    const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name));
-    return [{
-      tab, title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: iconUrl("team"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
-      badge: names.length > 1 ? t("team.count", { n: names.length }) : undefined,
-      actions: [{ ...invite, primary: names.length < 2 }, { label: t("team.leave"), onClick: () => this.mp.setTeam("") }],
-    }];
+  teamCardsFor(tab: string): Card[] {
+    return social.teamCardsFor(this, tab);
   }
 
   /** Playing with others already, and this friend is alone: they come here rather than the other way round. */
-  private bringsFriend(theyHaveTeam: boolean): boolean {
+  bringsFriend(theyHaveTeam: boolean): boolean {
     return this.mp.net.members.length > 1 && !theyHaveTeam;
   }
 
   /** One button to play with a friend: go to them, or invite them here. */
-  private playWith(id: string, name: string, bring: boolean): void {
+  playWith(id: string, name: string, bring: boolean): void {
     if (!bring) return this.joinFriend(id, name);
     this.mp.sendFriend(id, { t: "invite", code: this.mp.net.team, name: this.playerName });
     this.ui.toast(t("fr.invited", { name }), "", 2.5);
@@ -996,138 +800,7 @@ export class Game {
 
   /** ☰ → Friends: requests received, friends (online or not), requests sent, and adding someone. */
   async openFriends(): Promise<void> {
-    const token = currentAccount()?.token;
-    if (this.mode !== "play" || !token || !this.myId) return;
-    this.mode = "busy";
-    this.input.reset();
-    // What this device knows at once, then what the relays answer.
-    this.knownFriends();
-    this.ui.setFriendBadge(0);
-    let level = new Map(savedScores().map((x) => [x.id, x.floor])), scoreAt = new Map(savedScores().map((x) => [x.id, x.at ?? 0]));
-    const face = (id: string): Card["thumb"] => {
-      const skin = online.get(id)?.skin || knownSkin(id);
-      return skin ? () => meebitFace(skin) : () => iconUrl("person");
-    };
-    let online = this.mp.online();
-    // Act, then reopen the list so it shows the change.
-    const act = (job: () => Promise<unknown>) => async () => {
-      this.ui.closePanel(true);
-      this.ui.loading(t("fr.loading"));
-      await job();
-      this.ui.loading(null);
-      void this.openFriends();
-    };
-    const where = (id: string) => {
-      const r = online.get(id);
-      if (!r) {
-        // Seen from here, or the last time their game put their level online.
-        const at = Math.max(lastSeen(id), scoreAt.get(id) ?? 0);
-        return at ? t("fr.lastSeen", { when: ago(at, getLang()) }) : t("fr.offline");
-      }
-      const a = r.area;
-      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(floorIn(a).floor) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
-    };
-    const myCode = friendCode(this.myId);
-    const cards = (): Card[] => {
-      online = this.mp.online();
-      const view = this.friendsView;
-      const list: Card[] = [];
-      // My code (after the friends), big, with one tap to copy (or share, on phones).
-      const shareText = t("fr.shareText", { code: myCode, url: location.origin });
-      const mine: Card = { title: t("fr.myCodeTitle"), thumb: iconUrl("key"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
-        { label: t("fr.copyCode"), primary: true, onClick: () => {
-          const byHand = () => this.ui.toast(myCode, t("fr.copyByHand"), 4);
-          if (!navigator.clipboard) return byHand();
-          navigator.clipboard.writeText(myCode).then(() => this.ui.toast(t("fr.codeCopied", { code: myCode }), "", 2), byHand);
-        } },
-      ] };
-      if (typeof navigator.share === "function") {
-        mine.actions.push({ label: t("fr.shareCode"), onClick: () => void navigator.share({ title: "Tower Monster", text: shareText }).catch(() => {}) });
-      }
-      const play = t("fr.tab.play"), mine2 = t("fr.tab.friends");
-      const team = this.teamCardsFor(play);
-      if (this.mp.net.team) list.push(...team); // who you're with, first
-      for (const p of view.incoming) {
-        list.push({ title: p.name, thumb: face(p.id), badge: t("fr.wants"), icon: "#ffb347", actions: [
-          { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
-          { label: t("fr.refuse"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
-        ] });
-      }
-      const friendCard = (p: { id: string; name: string }) => {
-        const r = online.get(p.id);
-        const actions: Card["actions"] = [];
-        if (r) {
-          // One button to play together.
-          const bring = this.bringsFriend(r.otherTeam);
-          if (!r.mate && !r.cutOff) actions.push({ label: t(bring ? "fr.invite" : r.otherTeam ? "fr.joinTeam" : "fr.play"), primary: true, onClick: () => {
-            this.ui.closePanel();
-            this.playWith(p.id, p.name, bring);
-          } });
-          actions.push({ label: t("fr.message"), onClick: () => {
-            this.ui.closePanel();
-            this.mode = "play";
-            document.body.classList.add("can-chat");
-            setTimeout(() => this.openChat(), 50);
-          } });
-        }
-        actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
-        const f = level.get(p.id);
-        list.push({ tab: r ? play : mine2, title: p.name, state: r ? "online" : "offline", thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
-      };
-      const friends = [...view.friends].sort((a, b) => a.name.localeCompare(b.name));
-      friends.filter((p) => online.has(p.id)).forEach(friendCard);
-      if (!friends.some((p) => online.has(p.id)) && !this.mp.net.team) list.push({ tab: play, title: t("fr.nobody"), thumb: iconUrl("person"), icon: "#5d5a70", desc: t("fr.nobody.desc"), actions: [] });
-      if (!this.mp.net.team) list.push(...team);
-      // Anyone playing now can be added with one button; those in the same place first.
-      const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id)), here = this.mp.areaKey();
-      [...online].filter(([id]) => !known.has(id) && id !== this.myId).sort(([, a], [, b]) => Number(b.area === here) - Number(a.area === here)).slice(0, 8)
-        .forEach(([id, r]) => list.push({ tab: play, title: r.name, thumb: face(id), desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
-          { label: t("fr.addThem"), primary: true, onClick: () => void this.changeFriend(id, "request", r.name).then(() => this.ui.redrawPanel()) },
-        ] }));
-      friends.filter((p) => !online.has(p.id)).forEach(friendCard);
-      for (const p of view.outgoing) {
-        list.push({ tab: mine2, title: p.name, thumb: face(p.id), badge: t("fr.pending"), icon: "#8a8aa8", actions: [
-          { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
-        ] });
-      }
-      mine.tab = mine2;
-      list.push(mine);
-      // Add a friend: by code, or someone playing nearby.
-      list.push({
-        tab: mine2, title: t("fr.add"), desc: t("fr.typeTheirs"),
-        input: { placeholder: t("fr.codePlaceholder"), min: 0, max: 0 },
-        actions: [{ label: t("fr.send"), primary: true, onClick: (v) => void (async () => {
-          this.ui.closePanel(true);
-          this.ui.loading(t("fr.loading"));
-          const who = await findByCode(v ?? "");
-          const other = who && who.id !== this.myId ? who : null;
-          if (other) await this.changeFriend(other.id, "request", other.name);
-          this.ui.loading(null);
-          if (!other) this.ui.toast(t("fr.notFound"), "", 3);
-          void this.openFriends();
-        })() }],
-      });
-      return list;
-    };
-    this.ui.panel(t("fr.title"), t("fr.sub"), cards, () => {
-      clearInterval(live);
-      this.mode = "play";
-      this.input.reset();
-    }, () => this.save.coins);
-    // Who is online, and where, stays true while the list is open.
-    const now = () => [...this.mp.online()].map(([id, r]) => `${id}${r.area}${r.otherTeam}${r.mate}${r.cutOff}`).sort().join() + this.mp.net.team + this.mp.net.members.map((m) => m.name).join() + JSON.stringify(this.friendsView);
-    let shown = now();
-    const live = setInterval(() => {
-      const next = now();
-      if (next !== shown && this.ui.redrawPanel()) shown = next;
-    }, 1000);
-    void Promise.all([this.fetchFriends(), getScores(200)]).then(([, scores]) => {
-      if (!scores.length) return;
-      saveScores(scores);
-      level = new Map(scores.map((x) => [x.id, x.floor]));
-      scoreAt = new Map(scores.map((x) => [x.id, x.at ?? 0]));
-      shown = ""; // draw again with everybody's level
-    });
+    return social.openFriends(this);
   }
 
   /** Invitations and friend requests, waiting for the player to be free (not in a menu or a shop). */
@@ -1196,7 +869,7 @@ export class Game {
   }
 
   /** Shift + 1..9 (or the bag): unlocked dance number i. */
-  private danceNumber(i: number): void {
+  danceNumber(i: number): void {
     const id = this.save.dances[i];
     if (!id) return this.effects.text(this.player.position.clone().setY(2.3), t("dance.locked"), "mana");
     if (this.player.dancing === id) return this.player.stopDance();
@@ -1207,7 +880,7 @@ export class Game {
   }
 
   /** How to pick the spell in this slot: number keys reach the first nine, L goes through them all. */
-  private spellKey(slot: number): string {
+  spellKey(slot: number): string {
     return t("shop.key", { k: slot < SPELL_KEYS ? slot + 1 : "L" });
   }
 
@@ -1308,7 +981,7 @@ export class Game {
   /** just out of a building: where, and which way the camera looked */
   private doorway: { at: Vector3; yaw: number } | null = null;
 
-  private go(build: () => Area, after?: () => void, up = false): void {
+  go(build: () => Area, after?: () => void, up = false): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
@@ -1340,24 +1013,24 @@ export class Game {
 
   /** the planet: where the tower's doors lead out */
   private homeNow: Planet = "earth";
-  private get home(): Planet {
+  get home(): Planet {
     return this.homeNow;
   }
   /** Moving there also changes the look and the strength of everything you own. */
-  private set home(h: Planet) {
+  set home(h: Planet) {
     this.homeNow = h;
     setLook(h);
     setMoney(h === "moon" ? { fr: "lunes", en: "moons" } : null);
     document.body.dataset.planet = h; // the coins' picture (style.css)
   }
   /** how much harder everything hits here */
-  private get power(): number {
+  get power(): number {
     return POWER[this.home];
   }
   private weaponHit(w: WeaponDef, level: number): number {
     return weaponDamage(w, level) * this.power;
   }
-  private spellHit(s: SpellDef, level: number): number {
+  spellHit(s: SpellDef, level: number): number {
     return spellDamage(s, level) * this.power;
   }
 
@@ -1383,7 +1056,7 @@ export class Game {
   }
 
   /** Out of the tower. */
-  private goOut(): void {
+  goOut(): void {
     if (this.home === "earth") return this.goVillage();
     this.goBase(new Vector3(0, 0, 8.4), 0);
   }
@@ -1402,7 +1075,7 @@ export class Game {
   private film: RocketFilm | null = null;
 
   /** Through the vortex to the moon (or back), then down from the sky. */
-  private async fly(to: Planet): Promise<void> {
+  async fly(to: Planet): Promise<void> {
     if (this.mode !== "play") return;
     if (to === "mars" || (to === "moon" && this.home === "mars")) return this.ride(to);
     this.mode = "busy";
@@ -1550,7 +1223,7 @@ export class Game {
     });
   }
 
-  private makeLobby(): Area {
+  makeLobby(): Area {
     return buildLobby({
       talk: () => void this.welcome(),
       leaderboard: () => void this.showLeaderboard(),
@@ -1565,7 +1238,7 @@ export class Game {
     return t("prompt.climb", { l: levelOn(floor), theme: tr(themeOf(floor).name) });
   }
 
-  private floorTitle(floor: number): string {
+  floorTitle(floor: number): string {
     return levelTitle(floor);
   }
 
@@ -1602,7 +1275,7 @@ export class Game {
   }
 
   /** A level, from its first room or from the one where the team is fighting. */
-  private makeFloor(level: number, room = 0): Area {
+  makeFloor(level: number, room = 0): Area {
     const floor = floorId(level);
     this.room = room = Math.max(room, this.mp.mateRoom(floor));
     if (!room) noteTry(floor);
@@ -1642,7 +1315,7 @@ export class Game {
     }
   }
 
-  private announceFloor(): void {
+  announceFloor(): void {
     const l = levelOn(this.floor), theme = tr(themeOf(this.floor).name);
     if (this.room) this.announceRoom(); // joined the team further in
     else this.ui.toast(t("toast.level", { l, theme }), hasGuardian(this.floor) ? t("room.guardian") : this.floorSummary(), 3);
@@ -1661,7 +1334,7 @@ export class Game {
   }
 
   /** The monsters that can be met on a floor, its guardian first. */
-  private monstersOn(floor: number): MonsterInfo[] {
+  monstersOn(floor: number): MonsterInfo[] {
     const kinds = monsterKinds(floor);
     const list = kinds.map((k) => monsterInfo(k, floor));
     if (hasGuardian(floor)) list.unshift(monsterInfo(guardianOf(kinds), floor, true));
@@ -1671,37 +1344,7 @@ export class Game {
   /** The monster guide: each kind, with its numbers at the level this player is up to. */
   /** ☰ > Settings > Difficulty report: where players got beaten on this device, to tune the game from facts. */
   showReport(): void {
-    if (this.mode !== "play" || this.ui.isPanelOpen) return;
-    this.mode = "busy";
-    this.input.reset();
-    const line = (r: LevelReport) => {
-      const who = r.by ? monsterInfo(r.by.replace("!", "") as MonsterKind, r.floor, r.by.endsWith("!")).name : "";
-      return [
-        t("rep.line", { tries: r.tries, wins: r.wins, deaths: r.deaths }),
-        r.room === null ? "" : t("rep.room", { n: r.room + 1 }),
-        who ? t("rep.by", { name: who, n: r.byCount }) : "",
-      ].filter(Boolean);
-    };
-    const text = () => report().map((r) => `${levelShort(r.floor)}: ${line(r).join(" · ")}`).join("\n");
-    const cards = (): Card[] => {
-      const rows = report();
-      if (!rows.length) return [{ title: t("rep.empty"), desc: t("rep.empty.desc"), thumb: iconUrl("tip"), actions: [] }];
-      return [
-        { title: t("rep.share"), desc: t("rep.share.desc"), thumb: iconUrl("tip"), actions: [
-          { label: t("rep.copy"), primary: true, onClick: () => void (navigator.clipboard?.writeText(text()) ?? Promise.reject()).then(
-            () => this.ui.toast(t("rep.copied"), "", 2), () => this.ui.toast(t("fr.copyByHand"), "", 3)) },
-          { label: t("rep.reset"), onClick: () => (clearJournal(), void this.ui.redrawPanel()) },
-        ] },
-        ...rows.map((r): Card => ({
-          title: this.floorTitle(r.floor), thumb: iconUrl(r.deaths ? "skull" : "star"), stats: line(r),
-          badge: r.winRate === null ? undefined : t("rep.rate", { n: Math.round(r.winRate * 100) }), actions: [],
-        })),
-      ];
-    };
-    this.ui.panel(t("rep.title"), t("rep.sub"), cards, () => {
-      this.mode = "play";
-      this.input.reset();
-    }, () => this.save.coins);
+    return social.showReport(this);
   }
 
   showMonsters(): void {
@@ -1983,7 +1626,7 @@ export class Game {
   }
 
   /** Is there a choice at the hall's portal? A beginner, alone or with others, goes straight to the first level. */
-  private picksLevel(): boolean {
+  picksLevel(): boolean {
     return this.unlockedFloors() > 1 || this.mp.teamLevels().some((m) => m.at > 1);
   }
 
@@ -1999,131 +1642,17 @@ export class Game {
   }
 
   /** The big portal in the hall: straight up for a beginner, otherwise pick a level (the team's comes first). */
-  private chooseFloor(): void {
-    if (this.mode !== "play") return;
-    const n = this.unlockedFloors();
-    if (!this.picksLevel()) {
-      this.go(() => this.makeFloor(1), () => this.announceFloor());
-      return;
-    }
-    this.mode = "busy";
-    this.input.reset();
-    this.player.frozen = true;
-    let pick = 0, fly: Planet | null = null;
-    // The levels of every planet already visited, wherever the player is, and the way to the planets further on.
-    const open = visitedPlanets(n, { moon: this.save.moon || this.home === "moon", mars: this.save.mars || this.home === "mars" });
-    const here = floorsOn(this.home)[0];
-    const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && here < from).map(([to]) => ({
-      title: t(to === "moon" ? "moon.go" : "mars.go"), desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
-      badge: planetOf(this.save.floor) === to ? t("levels.next") : undefined,
-      wide: !open.includes(to), thumb: iconUrl(to),
-      actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
-        fly = to;
-        this.ui.closePanel();
-      } }],
-    }));
-    if (this.home !== "earth") {
-      away.push({
-        title: t("prompt.earth"), desc: t("earth.card"), icon: "#4aa8ff", thumb: iconUrl("earth"),
-        actions: [{ label: t("earth.go"), onClick: () => {
-          fly = "earth";
-          this.ui.closePanel();
-        } }],
-      });
-    }
-    const team = this.teamCards((f) => {
-      const to = planetOf(f);
-      if (n >= floorsOn(to)[0] && !open.includes(to)) fly = to; // the first trip isn't to be missed
-      else pick = f;
-      this.ui.closePanel();
-    });
-    // One suggestion at a time: in a team, it's the team's level.
-    const alone = !team.length;
-    const level = (f: number): Card => {
-      const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f), dances = dancesFor(f).filter((d) => !this.save.dances.includes(d.id));
-      return {
-        thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
-        title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { r: ROOMS, n: monsterCount(f) })}`, icon: hex(theme.accent),
-        stats: [
-          ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: topHit(m) })),
-          ...(dances.length ? [t("levels.dance", { name: dances.map((d) => tr(d.name)).join(", ") })] : []),
-        ],
-        badge: f === this.save.floor && n < END_FLOOR ? t("levels.next") : boss ? t("levels.boss") : undefined,
-        actions: [{ label: t(f === this.save.floor && n < END_FLOOR ? "levels.continue" : "levels.go"), primary: alone, onClick: () => {
-          pick = f;
-          this.ui.closePanel();
-        } }],
-      };
-    };
-    // The map: the three planets with their levels; touching one shows it underneath.
-    let chosen = open.includes(planetOf(this.save.floor)) ? Math.min(this.save.floor, LAST_FLOOR) : Math.min(n, floorsOn(open[0])[1]);
-    const map = (): Card => ({
-      title: "", actions: [], custom: {
-        html: `<div class="map">${(["earth", "moon", "mars"] as const).map((p) => {
-          const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
-          const count = (last - first) / LEVEL_STEP + 1;
-          const state = seen ? t("map.done", { n: beaten, max: count }) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
-          return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div><div class="dots">${Array.from({ length: count }, (_, i) => {
-            const f = first + i * LEVEL_STEP, can = seen && f <= n;
-            return `<button data-f="${f}" class="${f < n ? "won" : f === n ? "next" : ""}${f === chosen ? " on" : ""}${hasGuardian(f) ? " boss" : ""}" ${can ? "" : "disabled"} title="${this.floorTitle(f)}">${i + 1}</button>`;
-          }).join("")}</div></section>`;
-        }).join("")}</div>`,
-        bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => {
-          chosen = Number(b.dataset.f);
-          this.ui.redrawPanel();
-        })),
-      },
-    });
-    this.ui.panel(t("levels.title"), t("levels.sub"), () => [
-      // A planet just opened: the trip there comes before the levels already beaten.
-      ...team, map(), ...away.filter((c) => c.wide), { ...level(chosen), wide: true }, ...away.filter((c) => !c.wide),
-    ], () => {
-      this.player.frozen = false;
-      this.mode = "play";
-      this.input.reset();
-      if (fly) void this.fly(fly);
-      else if (pick) this.go(() => this.makeFloor(pick), () => this.announceFloor());
-    }, () => this.save.coins);
+  chooseFloor(): void {
+    return travel.chooseFloor(this);
   }
 
   /** Straight to anywhere on this planet, or to another one already reached. */
   private openTravel(): void {
-    if (this.mode !== "play" || this.player.dead) return;
-    this.mode = "busy";
-    this.input.reset();
-    this.player.frozen = true;
-    let then: (() => void) | null = null;
-    const card = (title: string, pic: string, act: () => void) => ({ title, pic, act });
-    const h = this.home, inside = this.area!.kind, base = h === "moon" ? t("go.moonBase") : h === "mars" ? t("go.marsBase") : t("village.name");
-    const n = this.unlockedFloors(), reached = (["earth", "moon", "mars"] as const).filter((p) => p !== h && n >= floorsOn(p)[0]);
-    const shops: [ShopKind, string][] = [["armory", iconUrl("sword")], ["magic", iconUrl("fireball")], ["heal", iconUrl("heart")], ["gear", itemThumb("vest")], ["clothes", itemThumb("cap")], ["skins", iconUrl("person")]];
-    const out = inside === "village" || inside === "moon" || inside === "mars";
-    const places = [
-      card(t("go.level"), iconUrl("tower"), () => this.chooseFloor()),
-      ...(inside === "lobby" ? [] : [card(t("go.hall"), iconUrl("hall"), () => this.go(() => this.makeLobby()))]),
-      ...(out ? [] : [card(base, iconUrl(h), () => this.goOut())]),
-      ...shops.filter(([k]) => inside !== "shop" || k !== this.shopKind).map(([k, pic]) => card(this.shopInfo(k, false).title, pic, () => this.enterShop(k))),
-      ...(h === "earth" ? ([["archery", "bow"], ["sword", "wood-sword"], ["spear", "spear"]] as const).map(([k, item]) => card(t(`train.${k}`), itemThumb(item), () => this.go(() => this.makeTraining(k)))) : []),
-      ...reached.map((p) => card(t(`planet.${p}`), iconUrl(p), () => void this.fly(p))),
-    ];
-    this.ui.panel(t("menu.travel"), t("go.sub"), () => [{ title: "", actions: [], custom: {
-      html: `<div class="places">${places.map((x, i) => `<button data-p="${i}"><img alt="" src="${x.pic}" />${x.title}</button>`).join("")}</div>`,
-      bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) => (b.onclick = () => {
-        then = places[Number(b.dataset.p)].act;
-        this.ui.closePanel();
-      })),
-    } }], () => {
-      this.player.frozen = false;
-      this.mode = "play";
-      this.input.reset();
-      if (!then) return;
-      this.challenge = null; // a training challenge ends when leaving
-      setTimeout(then, 0); // once this panel is done closing: it may open another one
-    }, () => this.save.coins);
+    return travel.openTravel(this);
   }
 
   /** In a team: its level (the least advanced player's), then any other level where teammates are right now. */
-  private teamCards(go: (floor: number) => void): Card[] {
+  teamCards(go: (floor: number) => void): Card[] {
     const mates = this.mp.teamLevels(), own = this.unlockedFloors();
     if (!mates.length) return [];
     const low = teamLevel(own, mates);
@@ -2212,7 +1741,7 @@ export class Game {
     this.cooldowns[spell.id] = spell.cooldown;
   }
 
-  private openChat: () => void = () => {};
+  openChat: () => void = () => {};
 
   /** Friends' account ids, refreshed with the friend requests. */
   private friendIds = new Set<string>();
@@ -2547,7 +2076,7 @@ export class Game {
     });
   }
 
-  private usePotion(kind: "hp" | "mana"): void {
+  usePotion(kind: "hp" | "mana"): void {
     const p = this.player;
     if (this.save.potions[kind] <= 0) return;
     if (kind === "hp" ? p.hp >= this.maxHp : p.mana >= p.maxMana) return;
@@ -2589,7 +2118,7 @@ export class Game {
 
   // ---- Shops ---------------------------------------------------------------
 
-  private spend(price: number): boolean {
+  spend(price: number): boolean {
     if (this.save.coins < price) return false;
     this.save.coins -= price;
     writeSave(this.save);
@@ -2597,12 +2126,12 @@ export class Game {
     return true;
   }
 
-  private tierTag(tier: Tier): Card["tier"] {
+  tierTag(tier: Tier): Card["tier"] {
     return { label: t(`tier.${tier}`), color: TIER_COLOR[tier] };
   }
 
   /** A weapon at a glance: how hard and how fast it hits, on bars. `next`: also after the next upgrade. */
-  private weaponBars(w: WeaponDef, level: number, next = false): Card["bars"] {
+  weaponBars(w: WeaponDef, level: number, next = false): Card["bars"] {
     const top = Math.max(...WEAPONS.map((x) => weaponDamage(x, WEAPON_MAX_LEVEL))), quick = Math.max(...WEAPONS.map((x) => 1 / x.cooldown));
     // Square roots, so the first weapons don't all look like nothing next to the last ones.
     const share = (l: number) => Math.sqrt(weaponDamage(w, l) / top);
@@ -2614,7 +2143,7 @@ export class Game {
   }
 
   /** The rest about a weapon: damage per second, reach, width, push. */
-  private weaponStats(w: WeaponDef, level: number): string[] {
+  weaponStats(w: WeaponDef, level: number): string[] {
     const n = this.weaponHit(w, level);
     const width = w.arc <= 0.7 ? "narrow" : w.arc <= 1.2 ? "front" : w.arc <= 1.6 ? "wide" : "around";
     return [
@@ -2626,23 +2155,23 @@ export class Game {
   }
 
   /** Damage per second of a weapon at a level. */
-  private dps(w: WeaponDef, level: number): number {
+  dps(w: WeaponDef, level: number): number {
     return weaponDamage(w, level) / w.cooldown;
   }
 
-  private priceLabel(verb: string, price: number): string {
+  priceLabel(verb: string, price: number): string {
     const short = price - this.save.coins;
     return !price ? verb : short > 0 ? t("shop.short", { n: price, m: short }) : t("shop.price", { verb, n: price });
   }
 
   /** What a shop sells, as cards: shown in the shopkeeper's list and on the displays inside. */
   /** Everything this player wears: armour owned, and clothes put on. */
-  private dressed(): string[] {
+  dressed(): string[] {
     return [...this.save.gear, ...this.save.outfit];
   }
 
   /** A garment to buy, put on or take off. */
-  private tryAction(onClick: () => void): Card["actions"][number] {
+  tryAction(onClick: () => void): Card["actions"][number] {
     return { label: t("shop.try"), look: true, onClick };
   }
 
@@ -2650,7 +2179,7 @@ export class Game {
   private trying = false;
 
   /** Look at something on yourself before buying it. From a shop's list, the list opens again after. */
-  private async tryOn(kind: ShopKind, title: string, price: number, show: () => boolean | Promise<boolean>, back: () => void, buy: () => void): Promise<void> {
+  async tryOn(kind: ShopKind, title: string, price: number, show: () => boolean | Promise<boolean>, back: () => void, buy: () => void): Promise<void> {
     if (this.trying) return;
     const listed = this.ui.isPanelOpen;
     if (listed) this.ui.closePanel();
@@ -2672,7 +2201,7 @@ export class Game {
     if (listed) this.openShop(kind);
   }
 
-  private clothesCard(c: ClothesDef, images = true): Card {
+  clothesCard(c: ClothesDef, images = true): Card {
     const s = this.save, owned = s.clothes.includes(c.id), worn = s.outfit.includes(c.id);
     const change = () => {
       s.outfit = changeClothes(s.outfit, c.id);
@@ -2698,192 +2227,16 @@ export class Game {
   }
 
   shopInfo(kind: ShopKind, images = true): { title: string; sub: string; cards: () => Card[] } {
-    const s = this.save;
-    switch (kind) {
-      case "armory":
-        return { title: t("armory.title"), sub: t("armory.sub"), cards: () => WEAPONS.map((w): Card => {
-          const level = s.weapons[w.id];
-          const owned = level !== undefined;
-          const cost = owned ? upgradeCost(w.price, level) : w.price;
-          const actions: Card["actions"] = [];
-          if (!owned) {
-            actions.push({ label: this.priceLabel(t("shop.buy"), w.price), primary: true, disabled: s.coins < w.price, onClick: () => {
-              if (!this.spend(w.price)) return;
-              s.weapons[w.id] = 1;
-              s.weapon = w.id;
-              this.player.setWeapon(w);
-              writeSave(s);
-            } });
-          } else {
-            if (s.weapon !== w.id) actions.push({ label: t("shop.equip"), primary: true, onClick: () => {
-              s.weapon = w.id;
-              this.player.setWeapon(w);
-              writeSave(s);
-            } });
-            actions.push(level >= WEAPON_MAX_LEVEL
-              ? { label: t("shop.max"), disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(t("shop.upgrade", { l: "★".repeat(level + 1) }), cost), disabled: s.coins < cost, onClick: () => {
-                if (!this.spend(cost)) return;
-                s.weapons[w.id] = level + 1;
-                writeSave(s);
-              } });
-          }
-          return {
-            title: tr(w.name), desc: tr(w.desc), icon: hex(w.color), thumb: images ? itemThumb(w.id) : undefined,
-            badge: owned ? stars(level, WEAPON_MAX_LEVEL) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
-            tier: this.tierTag(weaponTier(w)), bars: this.weaponBars(w, level ?? 1, owned), more: this.weaponStats(w, level ?? 1),
-            cost: level === WEAPON_MAX_LEVEL ? undefined : cost,
-            gain: this.dps(w, owned ? Math.min(level + 1, WEAPON_MAX_LEVEL) : 1), beats: Math.max(...WEAPONS.map((x) => (s.weapons[x.id] === undefined ? 0 : this.dps(x, s.weapons[x.id])))),
-            actions,
-          };
-        }) };
-      case "magic":
-        return { title: t("magic.title"), sub: t("magic.sub"), cards: () => SPELLS.map((sp): Card => {
-          const level = s.spells[sp.id];
-          const owned = level !== undefined;
-          const cost = owned ? upgradeCost(sp.price || 60, level) : sp.price;
-          const actions: Card["actions"] = [];
-          if (!owned) {
-            actions.push({ label: this.priceLabel(t("shop.learn"), sp.price), primary: true, disabled: s.coins < sp.price, onClick: () => {
-              if (!this.spend(sp.price)) return;
-              s.spells[sp.id] = 1;
-              s.spellSlots.push(sp.id);
-              s.spell = sp.id;
-              writeSave(s);
-            } });
-          } else {
-            if (s.spell !== sp.id) actions.push({ label: t("shop.choose"), primary: true, onClick: () => {
-              s.spell = sp.id;
-              writeSave(s);
-            } });
-            actions.push(level >= SPELL_MAX_LEVEL
-              ? { label: t("shop.max"), disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(t("shop.upgrade", { l: `${level + 1}★` }), cost), disabled: s.coins < cost, onClick: () => {
-                if (!this.spend(cost)) return;
-                s.spells[sp.id] = level + 1;
-                writeSave(s);
-              } });
-          }
-          const stats = sp.kind === "heal"
-            ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) }), ...(sp.regen ? [t("stat.regen", { n: Math.round(sp.regen * spellPower(level ?? 1)), s: sp.duration ?? 5 })] : [])]
-            : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
-            : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) }), ...(sp.block ? [t("stat.shield", { n: Math.round(sp.block * 100), s: sp.duration ?? 5 })] : [])]
-            : [t("stat.damage", { n: this.spellHit(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
-          stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
-          const slot = s.spellSlots.indexOf(sp.id);
-          return {
-            title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), thumb: images ? itemThumb(sp.id) : undefined, stats, actions,
-            cost: level === SPELL_MAX_LEVEL ? undefined : cost, gain: owned ? undefined : sp.price,
-            badge: owned ? `${stars(level, SPELL_MAX_LEVEL)} · ${this.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
-          };
-        }) };
-      case "heal":
-        return { title: t("heal.title"), sub: t("heal.sub"), cards: () => ITEMS.map((it): Card => {
-          const price = it.id === "heart" ? heartPrice(s.hearts) : it.price;
-          const full = it.id === "heart" && s.hearts >= MAX_HEARTS;
-          const have = it.id === "hp-potion" ? s.potions.hp : it.id === "mana-potion" ? s.potions.mana : s.hearts;
-          return {
-            title: tr(it.name), desc: tr(it.desc), thumb: images ? itemThumb(it.id) : undefined,
-            icon: it.id === "hp-potion" ? "#ff5a5a" : it.id === "mana-potion" ? "#5a8aff" : "#ff4f8a",
-            cost: full ? undefined : price,
-            badge: it.id === "heart" ? t("shop.maxHp", { n: this.maxHp }) : t("shop.have", { n: have }),
-            actions: [full ? { label: t("shop.hpFull"), disabled: true, onClick: () => {} } : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
-              if (!this.spend(price)) return;
-              if (it.id === "hp-potion") s.potions.hp++;
-              else if (it.id === "mana-potion") s.potions.mana++;
-              else {
-                s.hearts++;
-                this.player.hp = this.maxHp;
-              }
-              writeSave(s);
-            } }],
-          };
-        }) };
-      case "gear":
-        return { title: t("gear.title"), sub: t("gear.sub"), cards: () => GEAR.map((g): Card => {
-          const owned = g.kind !== "bomb" && s.gear.includes(g.id);
-          return {
-            title: tr(g.name), desc: tr(g.desc), thumb: images ? itemThumb(g.id) : undefined, icon: g.id.startsWith("crystal") ? "#7de3ff" : g.kind === "armor" ? "#b8c0c8" : g.id === "nuke" ? "#6a9a3a" : g.id === "bomb" ? "#1d1a26" : g.id === "boots" ? "#8a4a2a" : "#3aa84a",
-            cost: owned ? undefined : g.price,
-            gain: g.armor && !owned ? g.armor - Math.max(0, ...GEAR.filter((x) => x.part === g.part && s.gear.includes(x.id)).map((x) => x.armor ?? 0)) : undefined,
-            stats: g.damage ? [t("stat.damage", { n: g.damage * this.power }), t("stat.blast", { n: g.blast! })] : undefined,
-            badge: g.id === "nuke" ? t("shop.have", { n: s.nukes }) : g.id === "bomb" ? t("shop.have", { n: s.bombs }) : owned ? t("shop.owned") : undefined,
-            actions: [owned
-              ? { label: "✓ " + t("shop.owned"), disabled: true, onClick: () => {} }
-              : { label: this.priceLabel(t("shop.buy"), g.price), primary: true, disabled: s.coins < g.price, onClick: () => {
-                if (!this.spend(g.price)) return;
-                if (g.id === "bomb") s.bombs++;
-                else if (g.id === "nuke") s.nukes++;
-                else {
-                  s.gear.push(g.id);
-                  this.player.setGear(this.dressed());
-                }
-                writeSave(s);
-              } }],
-          };
-        }) };
-      case "clothes":
-        return { title: t("clothes.title"), sub: t("clothes.sub"), cards: () => CLOTHES.map((c) => this.clothesCard(c, images)) };
-      case "skins": {
-        const wear = (token: number) => this.wear(token);
-        let found = 0; // the number typed in "any Meebit", shown with its type and price before buying
-        return { title: t("skins.title"), sub: t("skins.sub"), cards: () => {
-          const wallet = this.walletTokens();
-          const skinCard = (token: number): Card => {
-            const price = skinPrice(token), type = meebitType(token);
-            const owned = s.skins.includes(token) || wallet.includes(token);
-            return {
-              title: `${t(skinLabel(token))} #${token}`, image: images ? meebitThumb(token, token === found) : undefined,
-              badge: s.skin === token ? t("shop.worn") : owned ? t("shop.yours") : undefined,
-              cost: owned ? undefined : price, tier: this.tierTag(TYPE_TIER[type]), desc: t(`type.${type}.desc`),
-              stats: [t(type === "human" ? "type.common" : "type.rarity", { n: TYPE_COUNT[type].toLocaleString(getLang()) })],
-              actions: [owned
-                ? { label: s.skin === token ? t("shop.worn") : t("shop.wear"), primary: true, disabled: s.skin === token, onClick: () => wear(token) }
-                : { label: this.priceLabel(t("shop.buy"), price), primary: true, disabled: s.coins < price, onClick: () => {
-                  if (!this.spend(price)) return;
-                  s.skins.push(token);
-                  wear(token);
-                } }, ...(owned ? [] : [this.tryAction(() => this.tryOn("skins", `${t(skinLabel(token))} #${token}`, price,
-                  () => this.showSkin(token), () => void this.showSkin(s.skin), () => {
-                    if (!this.spend(price)) return void this.showSkin(s.skin);
-                    s.skins.push(token);
-                    wear(token);
-                  }))])],
-            };
-          };
-          const cards = [...SKINS.map((k) => k.token), ...s.skins.filter((t) => !SKINS.some((k) => k.token === t))].map(skinCard);
-          cards.push({ title: t("wal.title"), desc: t("wal.intro"), icon: "#f0b040", actions: [{
-            label: t(s.wallet ? "wal.button" : "wal.connect"), primary: true, onClick: () => {
-              this.ui.closePanel();
-              void this.openWallet();
-            },
-          }] });
-          cards.push({
-            title: t("shop.any"), desc: t("shop.any.desc"),
-            input: { placeholder: t("shop.number"), min: 1, max: 20000 },
-            actions: [{ label: t("shop.see"), primary: true, onClick: (v) => {
-              try {
-                found = checkToken(Number(v));
-                setTimeout(() => document.querySelector("#panel .cards")?.scrollTo({ top: 1e6, behavior: "smooth" })); // its card comes last
-              } catch {
-                this.ui.toast(t("shop.badNumber"), t("shop.badNumber.sub"));
-              }
-            } }],
-          });
-          if (found) cards.push(skinCard(found));
-          return cards;
-        } };
-      }
-    }
+    return shops.shopInfo(this, kind, images);
   }
   /** Walk into a shop. */
   // ---- Training rooms --------------------------------------------------------
 
   private trainingKind: TrainingKind = "archery";
   /** a 30-second challenge under way */
-  private challenge: { score: number; left: number } | null = null;
+  challenge: { score: number; left: number } | null = null;
 
-  private makeTraining(kind: TrainingKind): Area {
+  makeTraining(kind: TrainingKind): Area {
     this.trainingKind = kind;
     this.challenge = null;
     return buildTraining(kind, {
@@ -2945,11 +2298,11 @@ export class Game {
     }
   }
 
-  private enterShop(kind: ShopKind): void {
+  enterShop(kind: ShopKind): void {
     this.go(() => this.makeShopRoom(kind));
   }
 
-  private shopKind: ShopKind = "armory";
+  shopKind: ShopKind = "armory";
 
   private makeShopRoom(kind: ShopKind): Area {
     this.shopKind = kind;
@@ -2990,7 +2343,7 @@ export class Game {
   }
 
   /** Put this account's best level on the shared leaderboard. */
-  private async publishScore(): Promise<void> {
+  async publishScore(): Promise<void> {
     const acc = currentAccount();
     if (!acc?.token || !this.playerName) return; // never publish a nameless line
     const best = Math.max(this.save.bestFloor, this.save.floor);
@@ -3002,104 +2355,12 @@ export class Game {
 
   /** The strongest players, with the level each has reached. */
   async showLeaderboard(): Promise<void> {
-    if (this.mode !== "play") return;
-    this.mode = "busy";
-    this.input.reset();
-    // The list from last time at once, then the latest when the relays have answered.
-    const me = this.myId;
-    const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-    const table = (all: Score[], fresh: boolean) => {
-      const list = withoutDoubles(all, me);
-      const mine = Math.max(this.save.bestFloor, this.save.floor), at = list.find((x) => x.id === me);
-      if (at) at.floor = Math.max(at.floor, mine);
-      else if (me && list.length) list.push({ id: me, name: this.playerName, floor: mine });
-      list.sort((a, b) => b.floor - a.floor || a.name.localeCompare(b.name));
-      // The first twenty, and yourself with your rank when you're further down.
-      const rank = list.findIndex((x) => x.id === me), top = list.slice(0, 20);
-      if (rank >= 20) top.push(list[rank]);
-      return `<div id="lb-list">${fresh ? "" : `<p class="lb-wait">${esc(t(top.length ? "lb.updating" : "lb.loading"))}</p>`}${top.length ? `<table class="lb">${top.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank"><b class="${i < 3 ? `m${i + 1}` : ""}">${(sc.id === me ? rank : i) + 1}</b></td>
-        <td class="who">${faceImg(sc.id === me ? this.save.skin : sc.skin || knownSkin(sc.id))}${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("")}</table>` : fresh ? `<p>${esc(t("lb.empty"))}</p>` : ""}</div>`;
-    };
-    void Promise.all([getScores(200), this.publishScore()]).then(([list]) => {
-      if (list.length) saveScores(list);
-      const el = document.getElementById("lb-list");
-      if (el) el.outerHTML = table(list.length ? list : savedScores(), true);
-      fillFaces();
-    });
-    const shown = this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, table(savedScores(), false));
-    fillFaces();
-    await shown;
-    this.mode = "play";
-    this.input.reset();
+    return social.showLeaderboard(this);
   }
 
   /** The bag: switch to any weapon or spell you own, drink a potion, see your gear. */
   openInventory(): void {
-    if (this.mode !== "play" || this.player.dead) return;
-    this.mode = "busy";
-    this.input.reset();
-    this.player.frozen = true;
-    const s = this.save;
-    this.ui.panel(t("inv.title"), t("inv.sub"), () => {
-      const cards: Card[] = [];
-      for (const w of WEAPONS.filter((w) => s.weapons[w.id] !== undefined)) {
-        const level = s.weapons[w.id];
-        const on = s.weapon === w.id;
-        cards.push({
-          tab: t("inv.weapons"), title: tr(w.name), icon: hex(w.color), thumb: () => itemThumb(w.id), badge: stars(level, WEAPON_MAX_LEVEL) + (on ? " · " + t("shop.equipped") : ""),
-          desc: tr(w.desc), tier: this.tierTag(weaponTier(w)), bars: this.weaponBars(w, level), more: this.weaponStats(w, level),
-          actions: [{ label: on ? "✓ " + t("shop.equipped") : t("shop.equip"), primary: !on, disabled: on, onClick: () => {
-            s.weapon = w.id;
-            this.player.setWeapon(w);
-            writeSave(s);
-          } }],
-        });
-      }
-      s.spellSlots.forEach((id, i) => {
-        const sp = SPELLS.find((x) => x.id === id);
-        if (!sp) return;
-        const on = s.spell === id;
-        cards.push({
-          tab: t("inv.spells"), title: tr(sp.name), icon: hex(sp.color), thumb: () => itemThumb(sp.id), badge: this.spellKey(i) + (on ? t("shop.selected") : ""),
-          stats: [t("stat.mana", { n: sp.mana })],
-          actions: [{ label: on ? "✓" : t("shop.choose"), primary: !on, disabled: on, onClick: () => {
-            s.spell = id;
-            writeSave(s);
-          } }],
-        });
-      });
-      cards.push(
-        { tab: t("inv.items"), title: tr(ITEMS[0].name), thumb: itemThumb(ITEMS[0].id), icon: "#ff5a5a", badge: `×${s.potions.hp}`,
-          actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.hp || this.player.hp >= this.maxHp, onClick: () => this.usePotion("hp") }] },
-        { tab: t("inv.items"), title: tr(ITEMS[1].name), thumb: itemThumb(ITEMS[1].id), icon: "#5a8aff", badge: `×${s.potions.mana}`,
-          actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || this.player.mana >= this.player.maxMana, onClick: () => this.usePotion("mana") }] },
-        { tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
-        ...(s.nukes ? [{ tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
-      );
-      const worn = wornArmor(s.gear);
-      for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
-        cards.push({ tab: t("inv.outfit"), title: tr(g.name), desc: tr(g.desc), thumb: itemThumb(g.id), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });
-      }
-      for (const c of CLOTHES) if (s.clothes.includes(c.id)) cards.push({ ...this.clothesCard(c), tab: t("inv.outfit") });
-      // Dances: unlocked ones to play (G, Shift + number), the rest still to win.
-      DANCE_LIST.forEach((d) => {
-        const at = s.dances.indexOf(d.id);
-        if (at < 0) {
-          cards.push({ tab: t("inv.dances"), title: tr(d.name), state: "locked", thumb: iconUrl("dance"), desc: t("dance.lockedDesc", { floor: this.floorTitle(danceLevel(d.id)) }), icon: "#3a3450", actions: [] });
-          return;
-        }
-        cards.push({ tab: t("inv.dances"), title: tr(d.name), thumb: iconUrl("dance"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
-          actions: [{ label: t("dance.play"), primary: true, onClick: () => {
-            this.ui.closePanel();
-            setTimeout(() => this.danceNumber(at), 50);
-          } }] });
-      });
-      return cards;
-    }, () => {
-      this.player.frozen = false;
-      this.mode = "play";
-      this.input.reset();
-    }, () => s.coins);
+    return shops.openInventory(this);
   }
 
   /** Marks the best thing to buy with the coins there are or, if there is none, the next one to save up for. */

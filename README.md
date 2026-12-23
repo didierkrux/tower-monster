@@ -144,7 +144,7 @@ nothing to set up. There is **no server to run**:
 ### Good to know
 
 The interface has one style, taken from the game's world: plain slabs in the soft colours of the village,
-with gold edges (`src/theme.css`), with
+with gold edges (`src/style.css`), with
 the Bungee font for big titles only. Its pictures are drawn as grids of letters in `art/icons.txt` and turned into blocks by
 `npm run icons` (needs Playwright); the logo, the start screen's picture, the app icons and the share picture
 are made by `npm run title` (`art/logo.ts`, `art/title-scene.js`, `art/share-scene.js`); the small signs inside texts come from `art/glyphs.txt` (`npm run glyphs`, needs
@@ -195,7 +195,9 @@ returned by `play()`) so its feet don't slide; `src/game/player.ts` does this.
 
 ```
 src/meebits/      the Meebits integration (engine-level, no game logic)
-src/game/game.ts  the game: places, combat, levels, shops, saving
+src/game/game.ts  the game: places, combat, levels, saving
+src/game/panels/  the windows: shops and bag, travel and level list, play together and leaderboard, account
+src/style.css     every style, in one sheet: layout first, then the look
 src/game/         catalog (balance), changelog (what's new), thumbs (item pictures), shopRoom (shop interiors), gear, clothes, touch (phone controls), merge (fewer draw calls),
                   multiplayer + net + relay + remote + teamplay (playing together), save + cloud (accounts), fullscreen, i18n (FR/EN texts), player, monsters, village, tower, ui, effects, voxel helpers
 src/main.ts       boot

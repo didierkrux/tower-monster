@@ -12,7 +12,7 @@ const browser = await chromium.launch(), at = "http://localhost:5198";
 const save = (file, url) => writeFileSync(file, Buffer.from(url.split(",")[1], "base64"));
 try {
   const drawn = await browser.newPage();
-  drawn.on("console", (m) => m.text().startsWith("monster at") && console.log(m.text(), "(#logo .poke in theme.css)"));
+  drawn.on("console", (m) => m.text().startsWith("monster at") && console.log(m.text(), "(#logo .poke in style.css)"));
   await drawn.goto(`${at}/art/logo.html`);
   await drawn.waitForFunction(() => window.logo, null, { timeout: 60000 });
   save("public/logo.webp", await drawn.evaluate(() => window.logo));

@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.61.1", date: "2026-12-23", title: { fr: "Rangement", en: "Tidying up" }, items: [
+    { fr: "Du ménage dans le code, rien ne change dans le jeu", en: "A tidier code base; nothing changes in the game" },
+  ] },
   { version: "0.61.0", date: "2026-12-23", title: { fr: "Un écran d'accueil vivant", en: "A living home screen" }, items: [
     { fr: "Derrière le logo, c'est le vrai village : ton Meebit danse avec deux amis devant la Tour, face aux monstres", en: "Behind the logo is the real village: your Meebit dances with two friends in front of the Tower, facing the monsters" },
     { fr: "Le décor suit la saison (neige et décorations à Noël)", en: "The scenery follows the season (snow and decorations at Christmas)" },

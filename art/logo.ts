@@ -48,17 +48,22 @@ function word(g: CanvasRenderingContext2D, text: string, y: number, top: string,
   return w;
 }
 
-/** Without the empty margins. */
-function trim(c: HTMLCanvasElement): HTMLCanvasElement {
+/** What is drawn: x, y, width, height. */
+function bounds(c: HTMLCanvasElement): [number, number, number, number] {
   const { width: w, height: h } = c, d = c.getContext("2d")!.getImageData(0, 0, w, h).data;
   let x0 = w, x1 = 0, y0 = h, y1 = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
-  const out = document.createElement("canvas");
-  out.width = x1 - x0 + 1;
-  out.height = y1 - y0 + 1;
-  out.getContext("2d")!.drawImage(c, -x0, -y0);
+  return [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+}
+
+/** Without the empty margins. */
+function trim(c: HTMLCanvasElement): HTMLCanvasElement {
+  const [x, y, w, h] = bounds(c), out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  out.getContext("2d")!.drawImage(c, -x, -y);
   return out;
 }
 
@@ -71,9 +76,16 @@ function run(): void {
   word(g, "MONSTER", 328, "#ffdc7c", "#f7b23f", "#9a5426");
   const words = trim(c).toDataURL(); // without the drawings: the share picture has real characters
   g.drawImage(icon("tower", 230), (W - w) / 2 - 268, 42);
-  g.drawImage(icon("monster", 230), (W + w) / 2 + 38, 42);
-  const done = trim(c);
+  // The monster is a picture of its own, laid over the logo's empty corner: players can poke it (src/game/egg.ts).
+  const mx = (W + w) / 2 + 38;
+  g.drawImage(icon("monster", 230), mx, 42);
+  const [x0, y0, lw, lh] = bounds(c), done = document.createElement("canvas");
+  g.clearRect(mx - 4, 0, W, 292);
+  done.width = lw;
+  done.height = lh;
+  done.getContext("2d")!.drawImage(c, -x0, -y0);
+  console.log("monster at %", [(mx - x0) / lw, (42 - y0) / lh, 230 / lw].map((n) => (n * 100).toFixed(2)).join(" "), "logo", lw, lh);
   document.body.append(done);
-  Object.assign(window, { words, monster: icon("monster", 720), logo: done.toDataURL("image/webp", 0.94) });
+  Object.assign(window, { words, small: icon("monster", 300).toDataURL("image/webp", 0.92), monster: icon("monster", 720), logo: done.toDataURL("image/webp", 0.94) });
 }
 run();

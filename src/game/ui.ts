@@ -12,6 +12,7 @@ export function accountTokenFrom(raw: string): string {
 export function accountCode(token: string): string {
   return token.match(/.{1,4}/g)!.join("-").toUpperCase();
 }
+import { pokeTheMonster } from "./egg";
 import { getLang, Lang, setLang, t } from "./i18n";
 import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, parentCodeOf, parentCodes } from "./save";
 import { EXTRA_MIN, parseAge } from "./playtime";
@@ -927,6 +928,7 @@ export class Ui {
 
   /** The logo screen: shows "loading" until called, then the accounts to play with. */
   chooseAccount(): Promise<string> {
+    if (!$("#logo .poke")) pokeTheMonster($("#logo"), $("#title"));
     $("#title").classList.remove("hidden");
     $("#title-loading").classList.add("hidden");
     return new Promise((done) => {

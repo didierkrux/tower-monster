@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.54.4", date: "2026-12-23", title: { fr: "Un secret", en: "A secret" }, items: [
+    { fr: "Un secret se cache sur l'écran d'accueil. À toi de le trouver !", en: "A secret is hiding on the home screen. Can you find it?" },
+  ] },
   { version: "0.54.3", date: "2026-12-23", title: { fr: "Un logo plus lisible", en: "A clearer logo" }, items: [
     { fr: "Les lettres du nom sont séparées et plus nettes", en: "The letters of the name are separate and cleaner" },
     { fr: "L'image de partage montre la Tour, ses monstres et trois Meebits", en: "The share picture shows the Tower, its monsters and three Meebits" },

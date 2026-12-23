@@ -195,7 +195,7 @@ body.touch #where { max-width: 50vw; }
 /* ---- The start screen: the village (art/title-scene.js), the logo, and a slab to pick who plays ---- */
 #title { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px;
   padding: max(3.5vh, var(--sat)) max(16px, var(--sar)) max(3.5vh, var(--sab)) max(16px, var(--sal)); background: #bfe2ff url(/title-bg.jpg) center 60% / cover no-repeat; }
-#logo { margin: 0; line-height: 0; animation: float 4s ease-in-out infinite alternate; } #logo img { width: min(680px, 80vw, 88vh); height: auto; filter: drop-shadow(0 9px 0 rgb(29 26 38 / 0.25)); }
+#logo { margin: 0; line-height: 0; animation: float 4s ease-in-out infinite alternate; } #logo > img { width: min(680px, 80vw, 88vh); height: auto; filter: drop-shadow(0 9px 0 rgb(29 26 38 / 0.25)); }
 @keyframes float { to { transform: translateY(8px); } }
 #title-bottom { display: flex; flex-direction: column; align-items: center; min-height: 0; }
 #title-loading { font: 400 22px var(--title); color: var(--cream); padding: 12px 22px; border-radius: 5px; background: var(--slate); box-shadow: 0 0 0 3px var(--gold-dark), 0 0 0 6px var(--ink); margin-bottom: 8px; }
@@ -225,9 +225,25 @@ body.touch #where { max-width: 50vw; }
 /* A phone on its side: the logo beside the board. */
 @media (orientation: landscape) and (max-height: 520px) {
   #title { flex-direction: row; justify-content: space-evenly; align-items: center; gap: 18px; padding-top: max(50px, var(--sat)); }
-  #logo { flex: 0 1 auto; align-self: flex-start; } #logo img { width: min(46vw, 118vh); }
+  #logo { flex: 0 1 auto; align-self: flex-start; } #logo > img { width: min(46vw, 118vh); }
   #title-bottom { max-height: 100%; } #accounts { width: min(330px, 40vw); padding: 10px 13px 12px; gap: 10px; }
   #accounts .acc-title { font-size: 14px; } #accounts .acc { padding: 5px 10px 7px 8px; } #accounts .acc .ic { width: 32px; height: 32px; } #accounts .acc .who { font-size: 16px; }
   #accounts form { gap: 10px; } #accounts input { padding: 8px 10px; } #accounts .acc-help { font-size: 12.5px; } #accounts .links button { font-size: 12.5px; padding: 6px 7px; }
 }
+/* The monster of the logo: a secret (src/game/egg.ts). Its place comes from `npm run title`. */
+#logo { position: relative; }
+#logo .poke { position: absolute; left: 86.02%; top: 2.51%; width: 14.69%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 0; cursor: pointer; transform-origin: 50% 90%; -webkit-tap-highlight-color: transparent; }
+#logo .poke:hover, #logo .poke:active { background: none; box-shadow: none; transform: none; filter: none; }
+#logo .poke::after { content: ""; position: absolute; inset: -18%; } /* easier to hit with a finger */
+#logo .poke img { display: block; width: 100%; height: auto; transition: filter 0.3s; }
+#logo .poke.angry img { filter: hue-rotate(-125deg) saturate(1.5); } #logo .poke.gold img { filter: hue-rotate(-75deg) saturate(1.7) brightness(1.25); }
+#logo .poke.hop { animation: egg-hop 0.45s ease-out; } #logo .poke.shake { animation: egg-shake 0.4s linear; } #logo .poke.pop { animation: egg-pop 0.9s ease-out; }
+@keyframes egg-hop { 30% { transform: translateY(-34%) scale(0.92, 1.1); } 70% { transform: translateY(0) scale(1.12, 0.86); } }
+@keyframes egg-shake { 15%, 55%, 95% { transform: translateX(-9%) rotate(-7deg); } 35%, 75% { transform: translateX(9%) rotate(7deg); } }
+@keyframes egg-pop { 35% { transform: scale(1.7) rotate(200deg); } 70% { transform: scale(0.8) rotate(360deg); } 100% { transform: rotate(360deg); } }
+#logo .say { position: absolute; right: -2%; top: 31%; z-index: 2; padding: 7px 12px 8px; border-radius: 5px; background: var(--cream); color: var(--ink); font: 800 15px/1.2 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 0 0 3px var(--ink); pointer-events: none; }
+#logo .say.hidden { display: none; }
+.egg-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.egg-rain img { position: absolute; top: -90px; height: auto; animation: egg-fall linear both; }
+@keyframes egg-fall { to { transform: translateY(calc(100vh + 120px)) rotate(var(--turn)); } }
 @media (prefers-reduced-motion: reduce) { #logo, #guide i { animation: none !important; } }

@@ -1,4 +1,5 @@
-// `npm run title`: the logo (art/logo.ts), the home picture (art/title-scene.js), the app icons and the share picture.
+// `npm run title`: the logo (art/logo.ts), the home picture (art/title-scene.js), the share picture
+// (art/share-scene.js) and the app icons.
 // Needs Playwright with Chromium, and the network (the Meebits are downloaded). Look at the pictures before committing them.
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
@@ -15,23 +16,30 @@ try {
   await drawn.waitForFunction(() => window.logo, null, { timeout: 60000 });
   save("public/logo.webp", await drawn.evaluate(() => window.logo));
 
-  const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.5 })).newPage();
-  await page.addInitScript(() => {
-    localStorage["tower-monster-lang"] = "en";
-    localStorage["tower-monster-accounts"] = JSON.stringify([{ id: "a", name: "Picture", created: 1, token: "testonly" + Math.random().toString(36).slice(2).padEnd(20, "q") }]);
-    localStorage["tower-monster-save-v1:a"] = JSON.stringify({ floor: 1, bestFloor: 1, coins: 5, skin: 2000, skins: [2000], seenWelcome: true, guard: { age: 30, at: Date.now() } });
-  });
-  await page.goto(`${at}/?season=none`);
-  await page.click("button[data-id]", { timeout: 60000 });
-  await page.waitForFunction(() => window.game?.mode === "play" && !game.player.falling, null, { timeout: 60000 });
-  await page.addStyleTag({ content: "body > *:not(#game) { display: none !important; }" });
-  await page.evaluate(async () => (await import("/art/title-scene.js")).default(game));
-  await page.waitForTimeout(500);
-  const scene = (await page.screenshot()).toString("base64");
+  /** A picture of the game's village, staged by one of the scenes in art/. */
+  const shoot = async (file, viewport, deviceScaleFactor) => {
+    const page = await (await browser.newContext({ viewport, deviceScaleFactor })).newPage();
+    await page.addInitScript(() => {
+      localStorage["tower-monster-lang"] = "en";
+      localStorage["tower-monster-accounts"] = JSON.stringify([{ id: "a", name: "Picture", created: 1, token: "testonly" + Math.random().toString(36).slice(2).padEnd(20, "q") }]);
+      localStorage["tower-monster-save-v1:a"] = JSON.stringify({ floor: 1, bestFloor: 1, coins: 5, skin: 2000, skins: [2000], seenWelcome: true, guard: { age: 30, at: Date.now() } });
+    });
+    await page.goto(`${at}/?season=none`);
+    await page.click("button[data-id]", { timeout: 60000 });
+    await page.waitForFunction(() => window.game?.mode === "play" && !game.player.falling, null, { timeout: 60000 });
+    await page.addStyleTag({ content: "body > *:not(#game) { display: none !important; }" });
+    await page.evaluate(async (file) => (await import(file)).default(game), file);
+    await page.waitForTimeout(500);
+    return (await page.screenshot()).toString("base64");
+  };
+  const [scene, shared] = await Promise.all([
+    shoot("/art/title-scene.js", { width: 1600, height: 900 }, 1.5),
+    shoot("/art/share-scene.js", { width: 1200, height: 630 }, 2),
+  ]);
 
-  const out = await drawn.evaluate(async (scene) => {
+  const out = await drawn.evaluate(async ([scene, shared]) => {
     const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
-    const [bg, logo, monster, coin] = await Promise.all([load(`data:image/png;base64,${scene}`), load(window.logo), load("/icons/monster.webp"), load("/icons/coin.webp")]);
+    const [bg, share, logo, monster] = await Promise.all([load(`data:image/png;base64,${scene}`), load(`data:image/png;base64,${shared}`), load(window.logo), load("/icons/monster.webp")]);
     const paint = (w, h, type, draw, q = 0.86) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; draw(g, w, h); return c.toDataURL(type, q); };
     const cover = (g, w, h, y = 0.5) => { const k = Math.max(w / bg.width, h / bg.height); g.drawImage(bg, (w - bg.width * k) / 2, (h - bg.height * k) * y, bg.width * k, bg.height * k); };
     // The app's icon: the monster of the logo, in front of the sky.
@@ -44,11 +52,11 @@ try {
     return {
       "public/title-bg.jpg": paint(2240, 1260, "image/jpeg", (g, w, h) => cover(g, w, h), 0.84),
       "public/title-bg-small.jpg": paint(1280, 720, "image/jpeg", (g, w, h) => cover(g, w, h), 0.8),
-      "public/og.jpg": paint(1200, 630, "image/jpeg", (g, w, h) => { cover(g, w, h, 0.9); const lw = 860; g.drawImage(logo, (w - lw) / 2, 26, lw, lw * logo.height / logo.width); }),
+      "public/og.jpg": paint(1200, 630, "image/jpeg", (g, w, h) => { g.drawImage(share, 0, 0, w, h); const lw = 880; g.drawImage(logo, (w - lw) / 2, 18, lw, lw * logo.height / logo.width); }),
       "public/icon-180.png": icon(180), "public/icon-192.png": icon(192), "public/icon-512.png": icon(512),
       "public/favicon.png": paint(64, 64, "image/png", (g) => g.drawImage(monster, 0, 0, 64, 64)),
     };
-  }, scene);
+  }, [scene, shared]);
   for (const [file, url] of Object.entries(out)) save(file, url);
   console.log("logo.webp", ...Object.keys(out).map((f) => f.slice(7)));
 } finally {

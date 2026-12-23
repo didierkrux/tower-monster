@@ -2,7 +2,7 @@ import { Camera, CircleGeometry, DoubleSide, Group, MathUtils, Material, Mesh, M
 import { damageScale, difficulty, GUARDIAN_MOVES, GuardianMove, guardianMoves, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
-import { Collider, resolve } from "./physics";
+import { Bound, Collider, resolve } from "./physics";
 import { box, keepMaterial } from "./voxel";
 
 interface Stats {
@@ -88,7 +88,7 @@ export interface MonsterContext {
   playerAlive: boolean;
   others: Monster[];
   colliders: Collider[];
-  bound: number;
+  bound: Bound;
   hitPlayer(damage: number, from: Vector3, target: string): void;
   shoot(from: Vector3, dir: Vector3, damage: number, color: number): void;
   /** a guardian hits the ground */

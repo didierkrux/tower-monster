@@ -475,10 +475,12 @@ function small(kind: Prop, g: Group, x: number, z: number, rand: Rand, tint: num
 }
 
 /** Things along the wall, except where `free` says no. */
-export function edges(kind: Prop, g: Group, radius: number, rand: Rand, tint: number, accent: number, free: (x: number, z: number) => boolean, colliders: Collider[]): void {
-  const n = 18;
+export function edges(kind: Prop, g: Group, radius: number, rand: Rand, tint: number, accent: number, free: (x: number, z: number) => boolean, colliders: Collider[], square = false): void {
+  const n = square ? 22 : 18;
   for (let i = 0; i < n; i++) {
-    const a = ((i + rand() * 0.7) / n) * Math.PI * 2, r = radius - 1 - rand() * 0.6, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const a = ((i + rand() * 0.7) / n) * Math.PI * 2;
+    // Along the walls of a square room: the same turn round, pushed out to the sides.
+    const r = (radius - 1 - rand() * 0.6) / (square ? Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) : 1), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!free(x, z)) continue;
     small(kind, g, x, z, rand, tint, accent);
     colliders.push({ kind: "circle", x, z, r: 0.45 });

@@ -223,9 +223,9 @@ const STRINGS = {
   "floor.title": { fr: "{planet} · Niveau {l}", en: "{planet} · Level {l}" },
   "floor.left": { fr: "Monstres restants : {n}", en: "Monsters left: {n}" },
   "room.at": { fr: "Salle {n} sur {max}", en: "Room {n} of {max}" },
-  "room.open": { fr: "La porte est ouverte !", en: "The door is open!" },
-  "room.go": { fr: "Passe la porte", en: "Go through the door" },
-  "room.next": { fr: "Salle suivante", en: "Next room" },
+  "room.open": { fr: "L'escalier est ouvert !", en: "The stairs are open!" },
+  "room.go": { fr: "Monte l'escalier", en: "Climb the stairs" },
+  "room.next": { fr: "Monter à la salle suivante", en: "Up to the next room" },
   "room.guardian": { fr: "Le Gardien t'attend dans la dernière salle.", en: "The Guardian is waiting in the last room." },
   "floor.done": { fr: "Niveau terminé", en: "Level cleared" },
 

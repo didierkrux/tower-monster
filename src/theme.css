@@ -269,3 +269,18 @@ body.touch #slots { gap: 9px; }
 #touch .use { right: calc(var(--r) + 100px); bottom: calc(var(--b) + 148px); width: 68px; height: 68px; }
 #touch .dance { right: calc(var(--r) + 174px); bottom: calc(var(--b) + 80px); width: 56px; height: 56px; }
 @media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(6)) { gap: 5px; left: calc(50% - 20px); } }
+
+/* Climbing the stairs: the dark wipes down from the top, then leaves by the bottom. */
+#fade.up { opacity: 1; transform: translateY(-101%); transition: transform 0.33s ease-in; }
+#fade.up.on { transform: translateY(0); }
+#fade.up:not(.on) { transform: translateY(101%); }
+
+/* Where you are in a level: a little tower that fills from the bottom, the guardian at the top. */
+body.in-level #where { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; text-align: left; }
+body.in-level #rooms { grid-row: 1 / span 2; flex-direction: column-reverse; gap: 3px; height: auto; margin: 0; padding: 2px 3px 0; }
+body.in-level #rooms i { width: 26px; height: 9px; border-radius: 1px; box-shadow: 0 0 0 2px var(--cream); }
+body.in-level #rooms i + i::before { display: none; }
+body.in-level #rooms .now { box-shadow: 0 0 0 2px var(--gold); }
+body.in-level #rooms i:last-child:not(:has(.ic)) { width: 20px; }
+body.in-level #rooms i:has(.ic) { height: 16px; } body.in-level #rooms i .ic { width: 22px; height: 22px; margin: -3px; }
+@media (max-height: 480px) { body.in-level #rooms i { width: 22px; height: 7px; } body.in-level #rooms i:last-child:not(:has(.ic)) { width: 16px; } }

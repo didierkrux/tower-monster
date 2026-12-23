@@ -9,6 +9,7 @@ import { t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
+import { Planet, planetOf } from "./catalog";
 import { air, column, edges } from "./scenery";
 import { christmasTree, currentSeason, FairyLights, wearSantaHat } from "./season";
 import { box, seeded, sign, vary } from "./voxel";
@@ -16,59 +17,113 @@ import { box, seeded, sign, vary } from "./voxel";
 const WALL_H = 5.2;
 const CEILING_H = 5.6;
 
+/** What the windows show: the sky of the planet and, low in the Tower, its ground. */
+export interface View {
+  sky: number;
+  ground: number;
+  /** how high up: 0 at the bottom of the Tower, 3 in a level's last room */
+  height: number;
+  /** stars instead of clouds */
+  stars?: boolean;
+}
+const VIEWS: Record<Planet, Omit<View, "height">> = {
+  earth: { sky: 0x8fd0ff, ground: 0x5f9f4a },
+  moon: { sky: 0x0b0d22, ground: 0xb9b9c4, stars: true },
+  mars: { sky: 0xe0a070, ground: 0xa5472a },
+};
+const viewFrom = (planet: Planet, height: number): View => ({ ...VIEWS[planet], height });
+
+/** A window in a wall block (its inner face is at x = -0.6): the higher in the Tower, the less ground and the more clouds. */
+function windowIn(g: Group, v: View, rand: () => number): Object3D {
+  const w = new Group(), lit = (c: number, glow = 0.9) => ({ emissive: c, glow, shadow: false });
+  box(w, 0.14, 2.0, 1.36, 0x4a4652, -0.6, 2.6, 0, { shadow: false });
+  box(w, 0.08, 1.7, 1.06, v.sky, -0.66, 2.6, 0, lit(v.sky, v.stars ? 0.5 : 0.9));
+  const land = [0.75, 0.42, 0.16, 0][v.height] ?? 0;
+  if (land) box(w, 0.09, land, 1.06, v.ground, -0.67, 1.75 + land / 2, 0, lit(v.ground, 0.45));
+  if (v.stars) for (let i = 0; i < 5; i++) box(w, 0.09, 0.06, 0.06, 0xffffff, -0.675, 2.1 + land + rand() * (1.25 - land), (rand() - 0.5) * 0.9, lit(0xffffff, 2));
+  else if (v.height >= 2) {
+    // Clouds: level with the window half-way up, under it at the top.
+    const y = v.height >= 3 ? 1.98 : 2.7;
+    for (const [dz, dy, len] of [[-0.22, 0, 0.5], [0.2, 0.16, 0.42], [0.05, -0.1, 0.7]]) box(w, 0.09, 0.16, len, 0xffffff, -0.675, y + dy, dz, lit(0xffffff, 0.7));
+  }
+  for (const y of [1.72, 3.48]) box(w, 0.2, 0.1, 1.5, 0x6b6577, -0.62, y, 0, { shadow: false }); // sill and lintel
+  box(w, 0.1, 1.7, 0.06, 0x4a4652, -0.68, 2.6, 0, { shadow: false }); // the middle bar
+  g.add(w);
+  return w;
+}
+
 /**
- * A closed round stone room: floor, a full wall of blocks with torches, a ceiling, and a wooden
- * door at +Z. Returns `walls(camera)`: call it every frame to lower the stretch of wall between
- * the camera and the room (and only that), so the player is always in view.
+ * A closed square stone room, like the Tower seen from outside: floor, four walls of blocks with torches
+ * and windows, pillars in the corners, a ceiling. `way` is what stands at +Z: the wooden door out of the
+ * Tower, or the stairs the player came up by. `out` leaves a gap at -Z for the stairs up.
+ * Returns `walls(camera)`: call it every frame to lower the stretch of wall between the camera and the
+ * room (and only that), so the player is always in view.
  */
-function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number, keep: Set<Object3D>, way: "door" | "gate" = "door", torches = 6) {
+function room(group: Group, half: number, floorColor: number, wallColor: number, accent: number, seed: number, keep: Set<Object3D>, view: View, way: "door" | "stairs" = "door", torches = 6, out = false) {
   const rand = seeded(seed);
-  const floor = new Mesh(new CircleGeometry(radius + 1, 48), new MeshStandardMaterial({ color: floorColor, roughness: 0.95 }));
+  const side = half * 2 + 2;
+  const floor = new Mesh(new PlaneGeometry(side, side), new MeshStandardMaterial({ color: floorColor, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);
-  for (let i = 0; i < 90; i++) {
-    const a = rand() * Math.PI * 2, r = rand() * radius;
-    box(group, 0.9, 0.03, 0.9, vary(floorColor, 0.25, rand), Math.cos(a) * r, 0.015, Math.sin(a) * r, { shadow: false });
+  for (let i = 0; i < 110; i++) {
+    box(group, 0.9, 0.03, 0.9, vary(floorColor, 0.25, rand), (rand() * 2 - 1) * (half - 0.5), 0.015, (rand() * 2 - 1) * (half - 0.5), { shadow: false });
   }
   // Ceiling: only seen from below (from above, it is culled), and it casts no shadow.
-  const ceiling = new Mesh(new CircleGeometry(radius + 1.3, 48), new MeshStandardMaterial({ color: new Color(wallColor).multiplyScalar(0.55) }));
+  const ceiling = new Mesh(new PlaneGeometry(side + 0.6, side + 0.6), new MeshStandardMaterial({ color: new Color(wallColor).multiplyScalar(0.55) }));
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.y = CEILING_H;
   group.add(ceiling);
 
-  const segs: { g: Group; a: number; torch?: Object3D; cur: number }[] = [];
-  const n = 44;
-  const r = radius + 0.6;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
+  const segs: { g: Group; a: number; extras: Object3D[]; cur: number }[] = [];
+  const r = half + 0.6, n = Math.round(half / 0.75) * 2, w = (2 * r) / n; // an even number of blocks: a gap of two in the middle is 3 m wide
+  let k = 0;
+  for (const A of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const ox = Math.cos(A), oz = Math.sin(A);
+    for (let i = 0; i < n; i++, k++) {
+      const off = -r + w * (i + 0.5), mid = Math.abs(off) < w * 1.05;
+      // The stairs go through the wall: no blocks there.
+      if (mid && ((oz > 0.5 && way === "stairs") || (oz < -0.5 && out))) continue;
+      const g = new Group();
+      g.position.set(ox * r - oz * off, 0, oz * r + ox * off);
+      g.rotation.y = -A;
+      const h = WALL_H + rand() * 0.6;
+      box(g, 1.2, h, w + 0.06, vary(wallColor, 0.25, rand), 0, h / 2, 0);
+      const extras: Object3D[] = [];
+      // Windows in the side walls, a third of the way from each end.
+      if (Math.abs(ox) > 0.5 && (i === Math.round(n / 3) - 1 || i === n - Math.round(n / 3))) extras.push(windowIn(g, view, rand));
+      else if (k % torches === (torches >> 1) && !mid) extras.push(box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false }));
+      group.add(g);
+      keep.add(g);
+      segs.push({ g, a: Math.atan2(g.position.z, g.position.x), extras, cur: 1 });
+    }
+  }
+  // Stone pillars in the corners, a little taller than the walls.
+  for (const [cx, cz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
     const g = new Group();
-    g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-    g.rotation.y = -a;
-    const h = WALL_H + rand() * 0.6;
-    box(g, 1.2, h, (2 * Math.PI * r) / n + 0.06, vary(wallColor, 0.25, rand), 0, h / 2, 0);
-    let torch: Object3D | undefined;
-    if (i % torches === (torches >> 1)) torch = box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false });
+    g.position.set(cx * r, 0, cz * r);
+    box(g, 1.7, WALL_H + 0.9, 1.7, new Color(wallColor).multiplyScalar(0.8).getHex(), 0, (WALL_H + 0.9) / 2, 0);
+    box(g, 1.95, 0.4, 1.95, new Color(wallColor).multiplyScalar(0.65).getHex(), 0, 0.2, 0);
     group.add(g);
     keep.add(g);
-    segs.push({ g, a, torch, cur: 1 });
+    segs.push({ g, a: Math.atan2(cz, cx), extras: [], cur: 1 });
   }
-  // The way in: the wooden door out of the tower or, further inside, the gate that closed behind you.
-  const entry = way === "door" ? woodenDoor(accent) : gate();
-  entry.group.position.set(0, 0, radius - 0.02);
-  if (way === "gate") entry.group.rotation.y = Math.PI;
+  // The way in: the wooden door out of the tower or, further up, the stairs the player climbed.
+  const entry = way === "door" ? woodenDoor(accent) : stairway(false);
+  entry.group.position.set(0, 0, way === "door" ? half - 0.02 : half);
+  if (way === "stairs") entry.group.rotation.y = Math.PI;
   group.add(entry.group);
   keep.add(entry.group);
 
   return (camera: Vector3, dt: number) => {
     const camAz = Math.atan2(camera.z, camera.x);
-    const outside = Math.hypot(camera.x, camera.z) > radius * 0.45;
+    const outside = Math.max(Math.abs(camera.x), Math.abs(camera.z)) > half * 0.45;
     for (const s of segs) {
       const diff = Math.abs(MathUtils.euclideanModulo(s.a - camAz + Math.PI, Math.PI * 2) - Math.PI);
       const target = outside && diff < 1.15 ? 0.2 : 1;
       s.cur += (target - s.cur) * Math.min(1, dt * 8);
       s.g.scale.y = s.cur;
-      if (s.torch) s.torch.visible = s.cur > 0.7;
+      for (const e of s.extras) e.visible = s.cur > 0.7;
     }
     fadeWay(entry.mats, Math.PI / 2, camAz, outside, dt);
   };
@@ -95,30 +150,50 @@ function woodenDoor(accent: number): { group: Group; mats: MeshStandardMaterial[
   return { group: door, mats };
 }
 
-/** A big stone gate with bars, facing +Z. `open` lifts the bars and lights it up. */
-function gate(): { group: Group; mats: MeshStandardMaterial[]; open(on: boolean, dt: number): void } {
-  const g = new Group(), [stone, trim, dark, iron] = wayMats(0x8d8798, 0x6b6577, 0x0d0b14, 0x3c3f4a), mats = [stone, trim, dark, iron];
+/**
+ * Stairs through the wall, facing +Z into the room: a stone arch, and steps behind it. `up`: they climb to the
+ * next room, behind bars that `open` lifts; otherwise they come from the room below.
+ */
+function stairway(up: boolean): { group: Group; mats: MeshStandardMaterial[]; open(on: boolean, dt: number): void } {
+  const g = new Group(), [stone, trim, dark, iron, step] = wayMats(0x8d8798, 0x6b6577, 0x17141f, 0x3c3f4a, 0xa39cae), mats = [stone, trim, dark, iron, step];
   for (const x of [-1.85, 1.85]) {
     box(g, 0.7, 3.9, 0.8, 0, x, 1.95, 0.1, { material: stone });
     box(g, 0.9, 0.35, 1.0, 0, x, 0.17, 0.1, { material: trim });
   }
   box(g, 4.7, 0.65, 0.95, 0, 0, 4.2, 0.1, { material: trim });
-  box(g, 3.0, 3.88, 0.1, 0, 0, 1.94, 0, { material: dark });
-  const light = new Mesh(new PlaneGeometry(3, 3.84), new MeshBasicMaterial({ color: PORTAL_UP, transparent: true, opacity: 0, depthWrite: false }));
-  light.position.set(0, 1.93, 0.08);
-  g.add(light);
+  // The stairwell behind the arch: dark walls, and the steps.
+  const deep = 4.4;
+  for (const x of [-1.62, 1.62]) box(g, 0.24, 6.6, deep, 0, x, 1.3, -deep / 2 - 0.2, { material: dark });
+  box(g, 3.48, 6.6, 0.24, 0, 0, 1.3, -deep - 0.3, { material: dark });
+  box(g, 3.48, 0.24, deep, 0, 0, 4.4, -deep / 2 - 0.2, { material: dark });
+  const steps = 7;
+  for (let i = 0; i < steps; i++) {
+    const z = -1.25 - i * 0.48, top = up ? 0.42 * (i + 1) : -0.42 * (i + 1);
+    box(g, 3.0, 0.42, 0.5, 0, 0, top - 0.21, z, { material: step });
+    if (up) box(g, 3.0, top - 0.42, 0.5, 0, 0, (top - 0.42) / 2, z, { material: dark });
+  }
+  if (!up) box(g, 3.0, 0.3, 1.2, 0, 0, -0.15, -0.6, { material: step }); // the landing at the top
+  // Light at the end of the stairs: daylight from above, or a torch on the way down.
+  const glow = new Mesh(new PlaneGeometry(3, up ? 2.2 : 1.4), new MeshBasicMaterial({ color: up ? PORTAL_UP : 0xffb347, transparent: true, opacity: up ? 0 : 0.5, depthWrite: false }));
+  glow.position.set(0, up ? 3.3 : 2.9, -deep - 0.15);
+  g.add(glow);
   const bars = new Group();
-  bars.position.set(0, 3.86, 0.28); // hung from the top: they go up into the stone
-  for (let i = 0; i < 6; i++) box(bars, 0.13, 3.8, 0.13, 0, -1.25 + i * 0.5, -1.91, 0, { material: iron });
-  for (const y of [-0.9, -2.7]) box(bars, 2.96, 0.14, 0.1, 0, 0, y, 0, { material: iron });
-  g.add(bars);
-  let up = 0;
+  if (up) {
+    bars.position.set(0, 3.86, 0.28); // hung from the top: they go up into the stone
+    for (let i = 0; i < 6; i++) box(bars, 0.13, 3.8, 0.13, 0, -1.25 + i * 0.5, -1.91, 0, { material: iron });
+    for (const y of [-0.9, -2.7]) box(bars, 2.96, 0.14, 0.1, 0, 0, y, 0, { material: iron });
+    g.add(bars);
+  } else {
+    // A rail either side of the stairs coming up.
+    for (const x of [-1.3, 1.3]) box(g, 0.12, 0.9, 0.12, 0, x, 0.45, -0.1, { material: iron });
+  }
+  let lift = 0;
   return {
     group: g, mats,
     open(on, dt) {
-      up = Math.max(0, Math.min(1, up + (on ? dt : -dt) * 1.4));
-      bars.scale.y = 1 - 0.94 * up;
-      (light.material as MeshBasicMaterial).opacity = up * 0.75;
+      lift = Math.max(0, Math.min(1, lift + (on ? dt : -dt) * 1.4));
+      bars.scale.y = 1 - 0.94 * lift;
+      if (up) (glow.material as MeshBasicMaterial).opacity = lift * 0.85;
     },
   };
 }
@@ -202,11 +277,11 @@ const GUESTS: [number, number, number, number, "chat1" | "chat2" | "chat3" | "id
 ];
 
 /** The tower's ground floor: a welcome desk, tables with people, the way up and the way out. */
-export function buildLobby(actions: LobbyActions): Area {
+export function buildLobby(actions: LobbyActions, planet: Planet = "earth"): Area {
   const group = new Group();
   const R = 11;
   const keep = new Set<Object3D>();
-  const walls = room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3, keep);
+  const walls = room(group, R, 0x8a7a6a, 0x6a6258, 0xffb347, 3, keep, viewFrom(planet, 0));
   // Carpet to the desk.
   box(group, 2.4, 0.04, 14, 0x8a2a3a, 0, 0.03, 2, { shadow: false });
   // Reception desk.
@@ -265,8 +340,7 @@ export function buildLobby(actions: LobbyActions): Area {
   }
   // Banners on the back wall.
   for (const [a, c] of [[-2.3, 0xd8434a], [-1.95, 0x3a6ab8], [-1.2, 0x3a7a4a], [-0.85, 0x9b6bff]] as const) {
-    const bn = box(group, 1.0, 2.2, 0.08, c, Math.cos(a) * (R - 0.15), 3.0, Math.sin(a) * (R - 0.15), { shadow: false });
-    bn.rotation.y = -a - Math.PI / 2;
+    box(group, 1.0, 2.2, 0.08, c, (Math.cos(a) / -Math.sin(a)) * (R - 1.2), 3.0, -(R - 0.06), { shadow: false }); // on the back wall
   }
 
   mergeStatic(group, keep);
@@ -309,7 +383,7 @@ export function buildLobby(actions: LobbyActions): Area {
       return t("lobby.name");
     },
     group, colliders, interactables,
-    bound: R,
+    bound: { half: R },
     spawn: new Vector3(0, 0, R - 2.5),
     spawnYaw: Math.PI,
     sky: inside(0x6a6258),
@@ -343,8 +417,8 @@ export interface FloorActions {
   isRoomDone(): boolean;
 }
 
-/** Each room of a level is wider than the one before. */
-const ROOM_RADIUS = [12, 13, 15];
+/** Each room of a level is wider than the one before (half its side). */
+const ROOM_RADIUS = [11, 12, 13.5];
 const PORTAL_UP = 0x3dff7a;
 const PORTAL_HALL = 0x4aa8ff;
 const PORTAL_FLOORS = 0x9b6bff;
@@ -358,10 +432,10 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
   const keep = new Set<Object3D>();
   // The last room is darker, with twice the torches.
   const wall = last ? new Color(theme.wall).multiplyScalar(0.72).getHex() : theme.wall;
-  const walls = room(group, R, theme.floor, wall, theme.accent, seed, keep, at ? "gate" : "door", last ? 3 : 6);
-  const exit = last ? null : gate();
+  const walls = room(group, R, theme.floor, wall, theme.accent, seed, keep, viewFrom(planetOf(floor), at + 1), at ? "stairs" : "door", last ? 3 : 6, !last);
+  const exit = last ? null : stairway(true);
   if (exit) {
-    exit.group.position.set(0, 0, -R + 0.02);
+    exit.group.position.set(0, 0, -R);
     group.add(exit.group);
     keep.add(exit.group);
   }
@@ -380,7 +454,7 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
     column(theme.stands, group, x, z, rand, theme.tint, theme.accent);
   }
   edges(theme.edges, group, R, rand, theme.edges === theme.stands ? theme.tint : theme.accent, theme.accent,
-    (x, z) => !(z > 8 && Math.abs(x) < 3.4) && !(exit && z < -8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
+    (x, z) => !(z > 8 && Math.abs(x) < 3.4) && !(exit && z < -8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders, true);
 
   // Green goes up, blue goes back to the hall, violet (in the hall) goes to the floors.
   const up = portal(PORTAL_UP);
@@ -422,7 +496,7 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
       return title();
     },
     group, colliders, interactables,
-    bound: R,
+    bound: { half: R },
     spawn: new Vector3(0, 0, R - 3.5),
     spawnYaw: Math.PI,
     sky: inside(wall),
@@ -437,7 +511,7 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
       walls(camera, dt);
       if (exit) {
         exit.open(actions.isRoomDone(), dt);
-        fadeWay(exit.mats, -Math.PI / 2, Math.atan2(camera.z, camera.x), Math.hypot(camera.x, camera.z) > R * 0.45, dt);
+        fadeWay(exit.mats, -Math.PI / 2, Math.atan2(camera.z, camera.x), Math.max(Math.abs(camera.x), Math.abs(camera.z)) > R * 0.45, dt);
       }
     },
     dispose() {

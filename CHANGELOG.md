@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.57.0 · A real tower
+
+_2026-12-23_
+
+- Rooms are square, like the Tower from outside, with pillars and windows: the higher you climb, the more clouds you see
+- Between two rooms, you climb a staircase
+- At the top of the screen, a little tower fills from the bottom up, with the guardian on top
+
 ## 0.56.0 · Mars has an ending
 
 _2026-12-23_

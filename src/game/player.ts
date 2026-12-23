@@ -2,7 +2,7 @@ import { MathUtils, Object3D, Quaternion, Vector3 } from "three";
 import { armsDownFrame, Frame, Meebit, MOTION_BONES, MOTION_NAMES, MotionBone, MotionName } from "../meebits";
 import type { WeaponDef } from "./catalog";
 import type { Input } from "./input";
-import { Collider, resolve } from "./physics";
+import { Bound, Collider, resolve } from "./physics";
 import { collapse, limp } from "./dying";
 import { attachGear } from "./gear";
 import type { Planet } from "./catalog";
@@ -389,7 +389,7 @@ export class Player {
    * `camYaw`: where the camera is round the player (0 = on the +Z side, looking towards -Z).
    * Keys move the player relative to the screen, so "up" always goes away from the camera.
    */
-  update(dt: number, input: Input, colliders: Collider[], bound: number, camYaw = 0, lockYaw?: number): void {
+  update(dt: number, input: Input, colliders: Collider[], bound: Bound, camYaw = 0, lockYaw?: number): void {
     if (lockYaw !== undefined && !this.falling) this.yaw = lockYaw; // first person: face where we look
     const m = this.meebit;
     this.shake = Math.max(0, this.shake - dt);

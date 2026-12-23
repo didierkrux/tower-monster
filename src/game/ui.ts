@@ -449,6 +449,7 @@ export class Ui {
     if (el.dataset.k === key) return;
     el.dataset.k = key;
     document.body.classList.toggle("in-level", !!r);
+    el.title = r ? t("room.at", { n: r.at + 1, max: r.of }) : "";
     el.innerHTML = r ? Array.from({ length: r.of }, (_, i) => `<i class="${i < r.at || (i === r.at && r.done) ? "done" : i === r.at ? "now" : ""}">${r.guardian && i === r.of - 1 ? icon("guardian") : ""}</i>`).join("") : "";
   }
 
@@ -980,8 +981,10 @@ export class Ui {
   }
 
   /** Fade to black, run `during`, fade back. */
-  async fade(during: () => Promise<void> | void): Promise<void> {
+  /** `up`: climbing the stairs, the dark comes down from the top and leaves by the bottom. */
+  async fade(during: () => Promise<void> | void, up = false): Promise<void> {
     const el = $("#fade");
+    el.classList.toggle("up", up);
     el.classList.add("on");
     await new Promise((r) => setTimeout(r, 350));
     await during();

@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.57.0", date: "2026-12-23", title: { fr: "Une vraie tour", en: "A real tower" }, items: [
+    { fr: "Les salles sont carrées, comme la Tour vue de dehors, avec des piliers et des fenêtres : plus tu montes, plus tu vois les nuages", en: "Rooms are square, like the Tower from outside, with pillars and windows: the higher you climb, the more clouds you see" },
+    { fr: "Entre deux salles, tu montes un escalier", en: "Between two rooms, you climb a staircase" },
+    { fr: "En haut de l'écran, une petite tour se remplit de bas en haut, avec le gardien au sommet", en: "At the top of the screen, a little tower fills from the bottom up, with the guardian on top" },
+  ] },
   { version: "0.56.0", date: "2026-12-23", title: { fr: "Mars a une fin", en: "Mars has an ending" }, items: [
     { fr: "Mars a 10 niveaux, comme la Terre et la Lune. Bats le dernier gardien : la prochaine planète arrive bientôt !", en: "Mars has 10 levels, like Earth and the Moon. Beat the last guardian: the next planet is coming soon!" },
     { fr: "Sur téléphone : les boutons d'action sont mieux rangés et mieux espacés", en: "On phones: the action buttons are tidier and better spaced" },

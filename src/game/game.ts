@@ -14,7 +14,7 @@ import { Effects } from "./effects";
 import { Input } from "./input";
 import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
 import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor, topHit } from "./monsters";
-import { leap, resolve } from "./physics";
+import { keepIn, leap, reach, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
@@ -1269,16 +1269,16 @@ export class Game {
   }
 
   /** Fade out, change place, fade in. */
-  private go(build: () => Area, after?: () => void): void {
+  private go(build: () => Area, after?: () => void, up = false): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
     this.input.reset();
-    audio.play("portal");
+    audio.play(up ? "step" : "portal");
     void this.ui.fade(() => {
       this.clearCombat(); // before build(): a floor spawns its monsters while building
       this.setArea(build());
       this.camYaw = this.player.yaw + Math.PI; // look the way the player comes in
-    }).then(() => {
+    }, up).then(() => {
       this.mode = "play";
       after?.();
     });
@@ -1516,7 +1516,7 @@ export class Game {
       leave: () => this.goOut(),
       leaveLabel: () => t(this.home === "moon" ? "moon.outside" : this.home === "mars" ? "mars.outside" : "prompt.leaveLobby"),
       nextFloorLabel: () => (this.picksLevel() ? t("prompt.chooseLevel") : this.nextFloorLabel(1)),
-    });
+    }, this.home);
   }
 
   private nextFloorLabel(floor: number): string {
@@ -1556,7 +1556,7 @@ export class Game {
       const area = this.makeFloor(this.floor, room);
       this.fought = fought;
       return area;
-    }, () => this.announceRoom());
+    }, () => this.announceRoom(), true);
   }
 
   /** A level, from its first room or from the one where the team is fighting. */
@@ -1589,7 +1589,7 @@ export class Game {
     for (const spec of monstersFor(floor, monsterKinds(floor), room)) {
       const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, theme.accent, room);
       const a = Math.random() * Math.PI * 2;
-      const r = spec.boss ? 2 : 3 + Math.random() * (area.bound - 6);
+      const r = spec.boss ? 2 : 3 + Math.random() * (reach(area.bound) - 6);
       m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - (spec.boss ? 3 : 2));
       if (m.position.z > 4) m.position.z = 4 - Math.random() * 3;
       resolve(m.position, m.radius, area.colliders, area.bound);
@@ -2291,7 +2291,7 @@ export class Game {
         p.mesh.rotation.y += dt * 7;
       }
       const pos = p.mesh.position;
-      let done = p.life <= 0 || Math.hypot(pos.x, pos.z) > bound;
+      let done = p.life <= 0 || !keepIn({ x: pos.x, z: pos.z }, bound);
       const tr = this.area?.training;
       if (!done && p.fromPlayer && tr && tr.shot(pos.clone().addScaledVector(p.vel, -dt), pos)) {
         audio.play("hit");
@@ -3212,7 +3212,7 @@ export class Game {
       const away = Math.hypot(p.position.x, p.position.z);
       const goal = playing && !p.dead && !p.falling ? this.goal() : null;
       this.ui.guide(area.kind === "floor" && this.cleared && playing && !p.dead && away > 2.5 ? _guide.set(0, away > 7 ? 3 : 2.2, 0)
-        : area.kind === "floor" && this.roomDone && !this.cleared && playing && !p.dead ? (Math.hypot(p.position.x, p.position.z + area.bound) > 6 ? _guide.set(0, 3, 0.6 - area.bound) : null)
+        : area.kind === "floor" && this.roomDone && !this.cleared && playing && !p.dead ? (Math.hypot(p.position.x, p.position.z + reach(area.bound)) > 6 ? _guide.set(0, 3, 0.6 - reach(area.bound)) : null)
         : goal && Math.hypot(p.position.x - goal.x, p.position.z - goal.z) > 2.5 ? _guide.set(goal.x, 3, goal.z) : null, this.stage.camera);
     }
 
@@ -3381,11 +3381,7 @@ export class Game {
     // Close to the player inside the tower: stay under the ceiling and within the walls.
     if (inTower && this.camDist < 9) {
       cam.position.y = Math.min(cam.position.y, 5.2);
-      const d = Math.hypot(cam.position.x, cam.position.z), max = area.bound - 0.4;
-      if (d > max) {
-        cam.position.x *= max / d;
-        cam.position.z *= max / d;
-      }
+      keepIn(cam.position, area.bound, 0.4);
     }
     const shake = p.shakeAmount;
     if (shake > 0) cam.position.add(new Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));

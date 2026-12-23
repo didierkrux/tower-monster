@@ -19,7 +19,7 @@ ever seen, one floor of monsters at a time.
 - **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
 - **The Tower**: the violet portal of the reception leads to any level you have reached. A level is three
-  rooms in a row, each harder: beat every monster and the gate opens to the next room, and in the last one a green
+  square rooms one above the other, each harder: beat every monster and the bars lift on the stairs up to the next room (windows show the view getting higher), and in the last one a green
   portal opens to the next level. The blue one (E) goes back to the reception. Every 5 levels a Guardian is waiting in the last room,
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.

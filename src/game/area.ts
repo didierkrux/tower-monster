@@ -1,5 +1,5 @@
 import { Group, Vector3 } from "three";
-import type { Collider } from "./physics";
+import type { Bound, Collider } from "./physics";
 import type { Rocket } from "./rocket";
 
 export interface Interactable {
@@ -37,8 +37,8 @@ export interface Area {
   readonly rocket?: Rocket;
   readonly group: Group;
   readonly colliders: Collider[];
-  /** the player stays within this distance of the origin */
-  readonly bound: number;
+  /** the player stays within this distance of the origin (or within a square room) */
+  readonly bound: Bound;
   /** 1 on Earth (the default); lower: long, slow jumps */
   readonly gravity?: number;
   readonly interactables: Interactable[];

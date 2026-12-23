@@ -4,8 +4,28 @@ export type Collider =
   | { kind: "circle"; x: number; z: number; r: number }
   | { kind: "box"; minX: number; maxX: number; minZ: number; maxZ: number };
 
-/** Push a circle of `radius` at `pos` (x, z) out of every collider and keep it within `bound` of the origin. */
-export function resolve(pos: Vector3, radius: number, colliders: Collider[], bound: number): void {
+/** How far a place goes from its middle: a circle's radius, or half the side of a square room. */
+export type Bound = number | { half: number };
+/** The distance from the middle to the nearest wall. */
+export const reach = (b: Bound): number => (typeof b === "number" ? b : b.half);
+/** Bring a point back within `margin` of the walls. Returns false when it was outside. */
+export function keepIn(pos: { x: number; z: number }, bound: Bound, margin = 0): boolean {
+  const max = reach(bound) - margin;
+  if (typeof bound !== "number") {
+    const ok = Math.abs(pos.x) <= max && Math.abs(pos.z) <= max;
+    pos.x = Math.max(-max, Math.min(max, pos.x));
+    pos.z = Math.max(-max, Math.min(max, pos.z));
+    return ok;
+  }
+  const d = Math.hypot(pos.x, pos.z);
+  if (d <= max) return true;
+  pos.x *= max / d;
+  pos.z *= max / d;
+  return false;
+}
+
+/** Push a circle of `radius` at `pos` (x, z) out of every collider and keep it within the walls. */
+export function resolve(pos: Vector3, radius: number, colliders: Collider[], bound: Bound): void {
   for (const c of colliders) {
     if (c.kind === "circle") {
       const dx = pos.x - c.x, dz = pos.z - c.z;
@@ -35,11 +55,7 @@ export function resolve(pos: Vector3, radius: number, colliders: Collider[], bou
       }
     }
   }
-  const d = Math.hypot(pos.x, pos.z), max = bound - radius;
-  if (d > max) {
-    pos.x *= max / d;
-    pos.z *= max / d;
-  }
+  keepIn(pos, bound, radius);
 }
 
 /** Axis-aligned box collider for a w x d footprint centred at (x, z), turned by yaw (multiples of 90° only). */
@@ -50,7 +66,7 @@ export function boxCollider(x: number, z: number, w: number, d: number, yaw = 0)
 }
 
 /** Move `dist` along `dir` in small steps, stopped by walls: a single leap could land on the far side of one. */
-export function leap(pos: Vector3, dir: { x: number; z: number }, dist: number, radius: number, colliders: Collider[], bound: number): void {
+export function leap(pos: Vector3, dir: { x: number; z: number }, dist: number, radius: number, colliders: Collider[], bound: Bound): void {
   const steps = Math.ceil(dist / 0.2);
   for (let i = 0; i < steps; i++) {
     pos.x += (dir.x * dist) / steps;

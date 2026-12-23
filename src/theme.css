@@ -220,6 +220,8 @@ body.touch #where { max-width: 50vw; }
 #lang-switch button { padding: 7px 12px; font-size: 14px; min-height: 38px; background: var(--slate-light); } #lang-switch button.on { background: var(--gold); color: #3a2205; }
 #version { position: absolute; bottom: max(8px, var(--sab)); right: max(12px, var(--sar)); font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 @media (max-width: 900px), (max-height: 520px) { #title { background-image: url(/title-bg-small.jpg); } }
+/* Narrow screens: the logo starts below the language buttons. */
+@media (max-width: 1000px) and (min-height: 521px) { #title { padding-top: calc(max(14px, var(--sat)) + 54px); } }
 /* A phone on its side: the logo beside the board. */
 @media (orientation: landscape) and (max-height: 520px) {
   #title { flex-direction: row; justify-content: space-evenly; align-items: center; gap: 18px; padding-top: max(50px, var(--sat)); }

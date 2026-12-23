@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.54.2 · Home screen on phones
+
+_2026-12-23_
+
+- The language buttons no longer cover the logo
+
 ## 0.54.1 · Back to the menu
 
 _2026-12-23_

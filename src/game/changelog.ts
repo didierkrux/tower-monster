@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.54.2", date: "2026-12-23", title: { fr: "Accueil sur téléphone", en: "Home screen on phones" }, items: [
+    { fr: "Les boutons de langue ne cachent plus le logo", en: "The language buttons no longer cover the logo" },
+  ] },
   { version: "0.54.1", date: "2026-12-23", title: { fr: "Retour au menu", en: "Back to the menu" }, items: [
     { fr: "Une flèche ← en haut de chaque fenêtre ouverte depuis le menu y ramène", en: "An arrow ← at the top of every window opened from the menu takes you back to it" },
     { fr: "Une nouvelle image quand on partage le jeu", en: "A new picture when the game is shared" },

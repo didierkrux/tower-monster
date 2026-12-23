@@ -253,3 +253,8 @@ body.touch #where { max-width: 50vw; }
 .egg-rain img { position: absolute; top: -90px; height: auto; animation: egg-fall linear both; }
 @keyframes egg-fall { to { transform: translateY(calc(100vh + 120px)) rotate(var(--turn)); } }
 @media (prefers-reduced-motion: reduce) { #logo, #guide i, #logo .poke { animation: none !important; } .egg-rain { display: none; } }
+
+/* The bar on a phone: frames need room, or one slot's frame hides its neighbour's. */
+body.touch #slots { gap: 9px; }
+.slot.selected { z-index: 1; }
+@media (max-width: 700px) { body.touch .slot { width: 46px; } body.touch .slot img { width: 32px; height: 32px; } }

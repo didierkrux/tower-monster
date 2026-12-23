@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.55.1 · Cleaner bottom bar
+
+_2026-12-23_
+
+- On phones: the spell's gold frame is no longer cut off by the next slot
+
 ## 0.55.0 · Big check-up
 
 _2026-12-23_

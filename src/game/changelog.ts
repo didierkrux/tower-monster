@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.55.1", date: "2026-12-23", title: { fr: "Barre du bas plus nette", en: "Cleaner bottom bar" }, items: [
+    { fr: "Sur téléphone : le cadre doré du sort n'est plus coupé par la case d'à côté", en: "On phones: the spell's gold frame is no longer cut off by the next slot" },
+  ] },
   { version: "0.55.0", date: "2026-12-23", title: { fr: "Grande révision", en: "Big check-up" }, items: [
     { fr: "En équipe : celui qui a combattu dans les premières salles reçoit bien sa récompense, et personne n'arrive seul dans la dernière salle", en: "In a team: whoever fought in the first rooms does get their reward, and nobody lands alone in the last room" },
     { fr: "Temps de jeu : on peut finir son niveau en entier, pas seulement la salle en cours", en: "Play time: you can finish your whole level, not just the current room" },

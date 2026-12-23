@@ -63,6 +63,8 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
 /** as low as the camera goes: just above the ground */
 const LOW_PITCH = 0.08;
 const OUTDOORS = ["village", "moon", "mars"];
+/** How close the camera starts behind a player who has just come out of a door. */
+const DOORWAY_DIST = 3;
 const FALL_CFG: [number, number] = [15, 0.2];
 /** Looking at the body, and at the soul above it. */
 const DEATH_CFG: [number, number] = [7.5, 0.62];
@@ -1269,6 +1271,9 @@ export class Game {
   }
 
   /** Fade out, change place, fade in. */
+  /** just out of a building: where, and which way the camera looked */
+  private doorway: { at: Vector3; yaw: number } | null = null;
+
   private go(build: () => Area, after?: () => void, up = false): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
@@ -1278,6 +1283,9 @@ export class Game {
       this.clearCombat(); // before build(): a floor spawns its monsters while building
       this.setArea(build());
       this.camYaw = this.player.yaw + Math.PI; // look the way the player comes in
+      // Out of a door: the wall is right behind, so the camera starts close and high, and backs away with the player.
+      this.doorway = OUTDOORS.includes(this.area!.kind) ? { at: this.area!.spawn.clone(), yaw: this.camYaw } : null;
+      if (this.doorway) this.camDist = Math.min(this.camDist, DOORWAY_DIST);
     }, up).then(() => {
       this.mode = "play";
       after?.();
@@ -3369,12 +3377,22 @@ export class Game {
     const free = !p.dead && !this.trying;
     const wanted = pitch + (free ? this.pitchAdjust : 0);
     this.camPitch += (MathUtils.clamp(wanted, LOW_PITCH, 1.48) - this.camPitch) * k;
+    const door = this.doorway;
+    if (door) {
+      const moved = Math.hypot(p.position.x - door.at.x, p.position.z - door.at.z);
+      const turned = Math.abs(MathUtils.euclideanModulo(this.camYaw - door.yaw + Math.PI, Math.PI * 2) - Math.PI);
+      // Far enough from the wall, or looking another way: the camera is free again (and eases back out).
+      if (moved > 7 || turned > 1.1 || inTower || p.dead) this.doorway = null;
+      else {
+        this.camDist = Math.min(this.camDist, DOORWAY_DIST + moved * 1.15);
+      }
+    }
     this.lookUp += ((free && !inTower && !p.falling ? Math.max(0, LOW_PITCH - wanted) : 0) - this.lookUp) * Math.min(1, dt * 8);
     const flat = Math.cos(this.camPitch) * this.camDist;
     const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
     // Close behind the player, look a little ahead of them.
     const shift = view === "behind" && !p.falling && !p.dead && !this.trying
-      ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5)
+      ? new Vector3(-Math.sin(this.camYaw) * 2.5, 0.3, -Math.cos(this.camYaw) * 2.5).multiplyScalar(MathUtils.clamp((this.camDist - 1.5) / 4, 0.15, 1)) // close up: look at the player
       : new Vector3();
     this.lookShift.lerp(shift, Math.min(1, dt * 6));
     cam.position.copy(this.camLook).add(offset);

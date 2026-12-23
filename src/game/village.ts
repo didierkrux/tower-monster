@@ -103,10 +103,10 @@ function eaves(g: Group, lights: FairyLights, w: number, d: number, h: number): 
   for (const s of [-1, 1]) lights.string(g, new Vector3(s * x, y, z), new Vector3(s * x, y, -z), 8, 0.12);
 }
 
-/** Where you come back out of a shop: just in front of its door, facing away from it. */
+/** Where you come back out of a shop: a few steps in front of its door (room for the camera behind), facing away from it. */
 export function shopDoor(kind: ShopKind): { at: Vector3; yaw: number } {
   const h = SHOPS.find((x) => x.kind === kind)!;
-  return { at: new Vector3(h.x + Math.sin(h.yaw) * 5, 0, h.z + Math.cos(h.yaw) * 5), yaw: h.yaw };
+  return { at: new Vector3(h.x + Math.sin(h.yaw) * 6.5, 0, h.z + Math.cos(h.yaw) * 6.5), yaw: h.yaw };
 }
 
 export const VILLAGE_RADIUS = 38;

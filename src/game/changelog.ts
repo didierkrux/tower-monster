@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.57.1", date: "2026-12-23", title: { fr: "Meilleure vue en sortant", en: "Better view on the way out" }, items: [
+    { fr: "En sortant d'un magasin ou de la Tour, la caméra reste près de ton épaule au lieu de se retrouver dans le mur, puis recule quand tu avances", en: "Coming out of a shop or the Tower, the camera stays by your shoulder instead of ending up inside the wall, then backs away as you walk" },
+  ] },
   { version: "0.57.0", date: "2026-12-23", title: { fr: "Une vraie tour", en: "A real tower" }, items: [
     { fr: "Les salles sont carrées, comme la Tour vue de dehors, avec des piliers et des fenêtres : plus tu montes, plus tu vois les nuages", en: "Rooms are square, like the Tower from outside, with pillars and windows: the higher you climb, the more clouds you see" },
     { fr: "Entre deux salles, tu montes un escalier", en: "Between two rooms, you climb a staircase" },

@@ -44,7 +44,7 @@ export const shopYaw = (s: { x: number; z: number }): number => Math.atan2(-s.x,
 /** Where one stands coming out of a shop, and the way one faces. */
 export function baseShopDoor(shops: BaseShop[], kind: ShopKind): { at: Vector3; yaw: number } {
   const s = shops.find((x) => x.kind === kind)!, yaw = shopYaw(s);
-  return { at: new Vector3(s.x + Math.sin(yaw) * 5, 0, s.z + Math.cos(yaw) * 5), yaw };
+  return { at: new Vector3(s.x + Math.sin(yaw) * 6.5, 0, s.z + Math.cos(yaw) * 6.5), yaw };
 }
 
 /** Crew and moon people (green visitors among them), by Meebit token. */

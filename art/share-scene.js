@@ -1,5 +1,5 @@
-// The picture shown when the game is shared: a few big characters face to face, seen through a long lens, with the
-// village pale behind them so that the name stands out. Runs inside the game (scripts/make-title.mjs).
+// The picture shown when the game is shared: a few big characters in front of the Tower, seen level through a long
+// lens, with a plain sky on the left for the name. Runs inside the game (scripts/make-title.mjs).
 import * as T from "three";
 import { Meebit } from "/src/meebits/index.ts";
 import { Monster } from "/src/game/monsters.ts";
@@ -23,42 +23,58 @@ export default async function stageShare(game) {
     m.object.userData.share = true;
     scene.add(m.object);
   };
-  const monster = (kind, x, z, yaw, scale = 1, y = 0) => {
+  const monster = (kind, x, z, yaw, scale = 1, y = 0, tint = 0xffffff) => {
     const g = new Monster(kind, 1, false, document.createElement("div"), 0x8a5cff, 0).portrait();
     g.position.set(x, y, Z + z);
     g.rotation.y = yaw;
     g.scale.multiplyScalar(scale);
     shade(g);
+    g.traverse((o) => { if (o.isMesh && tint !== 0xffffff && !o.material.emissive?.getHex()) (o.material = o.material.clone()).color.multiply(new T.Color(tint)).multiplyScalar(1.5); });
     g.userData.share = true;
     scene.add(g);
   };
-  await Promise.all([hero(2000, "crystal", -1.2, 1.2, 0.5, "idle1", 0.5), hero(17128, "hammer", -2.65, 0.5, 0.45, "idle1", 1.3), hero(8506, "axe", -4, 1.1, 0.55, "idle1", 2)]);
-  monster("golem", 3.95, -0.6, -0.4, 0.9);
-  monster("goblin", 1.05, 1, -0.45, 1.1);
-  monster("slime", 2.45, 1.7, -0.35);
+  await Promise.all([hero(2000, "crystal", -0.75, 1.2, 0.5, "idle1", 0.5), hero(17128, "hammer", -2.25, 0.5, 0.45, "idle1", 1.3), hero(8506, "axe", -3.8, 1.1, 0.55, "idle1", 2)]);
+  monster("golem", 4.2, -0.4, -0.35, 0.72, 0, 0x8f86c8);
+  monster("goblin", 1.35, 1, -0.45, 1.05);
+  monster("slime", 2.45, 1.9, -0.3, 0.8);
 
-  // Only the ground is kept between the characters and the Tower: houses and fences there are cut away.
-  const cut = [new T.Plane(new T.Vector3(0, 0, -1), 9), new T.Plane(new T.Vector3(0, -1, 0), 0.03)], keep = new Set();
-  st.renderer.localClippingEnabled = true;
+  // Nothing of the village: a lawn and the sky, so that the characters and the name stand out.
+  const keep = new Set();
   scene.traverse((o) => o.userData.share && o.traverse((x) => keep.add(x)));
-  scene.traverse((o) => {
-    if (!o.material) return;
-    const own = (m) => Object.assign(m.clone(), keep.has(o) ? {} : { clippingPlanes: cut, clipIntersection: true, clipShadows: true });
-    o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
-  });
+  scene.traverse((o) => { if ((o.isMesh || o.isPoints) && !keep.has(o)) o.visible = false; });
+  const block = (w, h, d, x, y, z, color, basic) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, d), basic ? new T.MeshBasicMaterial({ color, fog: false }) : new T.MeshStandardMaterial({ color, roughness: 1 }));
+    m.position.set(x, y, Z + z);
+    m.receiveShadow = !basic;
+    scene.add(m);
+  };
+  block(60, 1, 14, 0, -0.5, 2, 0x4f9a48);
+  for (let i = 0; i < 46; i++) block(0.5 + (i % 3) * 0.3, 0.02, 0.3 + (i % 4) * 0.1, ((i * 7.31) % 15) - 7.5, 0.01, ((i * 3.17) % 8) - 3.5, i % 2 ? 0x5cab52 : 0x458c40);
+  // The Tower: square, of pale stone, rising out of the picture.
+  const X = 3.2, STONE = 0xd8cdbd, EDGE = 0xb5a897, DARK = 0x8f8378;
+  block(3, 12, 3, X, 5, -4, STONE);
+  for (const side of [-1, 1]) block(0.5, 12, 0.5, X + side * 1.5, 5, -2.5, EDGE);
+  for (const y of [0.15, 2.45, 4.5]) block(3.7, 0.24, 0.6, X, y, -2.45, EDGE);
+  for (const [x, y, w] of [[-0.85, 0.9, 0.42], [0.95, 1.75, 0.36], [-0.95, 1.95, 0.3], [0.2, 2.95, 0.4], [-0.25, 4.05, 0.36], [0.9, 4.85, 0.3], [-0.7, 5, 0.4]]) block(w, 0.18, 0.1, X + x, y, -2.49, EDGE);
+  block(1.5, 2, 0.3, X, 1, -2.45, DARK);
+  block(1.16, 1.8, 0.1, X, 0.9, -2.28, 0x8a4f2a);
+  for (const x of [-0.29, 0, 0.29]) block(0.04, 1.8, 0.02, X + x, 0.9, -2.22, 0x5f3318);
+  for (const y of [0.5, 1.45]) block(1.16, 0.1, 0.04, X, y, -2.2, 0x3d3640);
+  for (const x of [-0.75, 0.75]) { block(0.42, 0.66, 0.1, X + x, 3.5, -2.46, DARK); block(0.28, 0.5, 0.12, X + x, 3.5, -2.44, 0xffd873, true); }
+  for (const [x, color] of [[-1.5, 0xd2473f], [1.5, 0x3a78cf]]) { block(0.44, 1.1, 0.06, X + x, 3.65, -2.2, color); block(0.24, 0.16, 0.06, X + x, 3.04, -2.2, color); block(0.2, 0.2, 0.08, X + x, 3.85, -2.19, 0xffd873); }
   const c = document.createElement("canvas");
   c.width = 4;
   c.height = 512;
   const g = c.getContext("2d"), sky = g.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, "#6fb4ea");
-  sky.addColorStop(0.75, "#cfe8fb");
+  sky.addColorStop(0, "#2f7fd0");
+  sky.addColorStop(0.75, "#a9dcff");
   g.fillStyle = sky;
   g.fillRect(0, 0, 4, 512);
   scene.background = new T.CanvasTexture(c);
   scene.background.colorSpace = T.SRGBColorSpace;
-  scene.fog = new T.Fog(0xb9dcf6, 24, 72); // clear at the characters, pale at the Tower
+  scene.fog = null;
+  st.renderer.toneMapping = T.NoToneMapping; // clear, bright colours
   scene.traverse((o) => {
-    if (o.isPoints) o.visible = false;
     if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true));
   });
   const s = st.sun.shadow.camera;
@@ -72,12 +88,12 @@ export default async function stageShare(game) {
   st.sun.shadow.map = null;
   const render = st.render.bind(st);
   st.render = () => {
-    cam.fov = 17;
-    cam.near = 12; // whatever stands between the camera and the characters is cut away
+    cam.fov = 9;
+    cam.near = 20; // whatever stands between the camera and the characters is cut away
     cam.far = 300;
     cam.updateProjectionMatrix();
-    cam.position.set(0, 2.6, Z + 17.5);
-    cam.lookAt(0, 2.25, Z);
+    cam.position.set(0, 2.42, Z + 33);
+    cam.lookAt(0, 2.42, Z);
     cam.updateMatrixWorld();
     st.sun.target.position.set(0, 0, Z);
     st.sun.position.set(-5, 11, Z + 18);

@@ -39,7 +39,7 @@ try {
 
   const out = await drawn.evaluate(async ([scene, shared]) => {
     const load = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
-    const [bg, share, logo, monster] = await Promise.all([load(`data:image/png;base64,${scene}`), load(`data:image/png;base64,${shared}`), load(window.logo), load("/icons/monster.webp")]);
+    const [bg, share, words, monster] = await Promise.all([load(`data:image/png;base64,${scene}`), load(`data:image/png;base64,${shared}`), load(window.words), load("/icons/monster.webp")]);
     const paint = (w, h, type, draw, q = 0.86) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; draw(g, w, h); return c.toDataURL(type, q); };
     const cover = (g, w, h, y = 0.5) => { const k = Math.max(w / bg.width, h / bg.height); g.drawImage(bg, (w - bg.width * k) / 2, (h - bg.height * k) * y, bg.width * k, bg.height * k); };
     // The app's icon: the monster of the logo, in front of the sky.
@@ -52,7 +52,7 @@ try {
     return {
       "public/title-bg.jpg": paint(2240, 1260, "image/jpeg", (g, w, h) => cover(g, w, h), 0.84),
       "public/title-bg-small.jpg": paint(1280, 720, "image/jpeg", (g, w, h) => cover(g, w, h), 0.8),
-      "public/og.jpg": paint(1200, 630, "image/jpeg", (g, w, h) => { g.drawImage(share, 0, 0, w, h); const lw = 880; g.drawImage(logo, (w - lw) / 2, 18, lw, lw * logo.height / logo.width); }),
+      "public/og.jpg": paint(1200, 630, "image/jpeg", (g, w, h) => { g.drawImage(share, 0, 0, w, h); const lw = 716; g.drawImage(words, 24, 40, lw, lw * words.height / words.width); }),
       "public/icon-180.png": icon(180), "public/icon-192.png": icon(192), "public/icon-512.png": icon(512),
       "public/favicon.png": paint(64, 64, "image/png", (g) => g.drawImage(monster, 0, 0, 64, 64)),
     };

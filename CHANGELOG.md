@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.54.3 · A clearer logo
+
+_2026-12-23_
+
+- The letters of the name are separate and cleaner
+- The share picture shows the Tower, its monsters and three Meebits
+
 ## 0.54.2 · Home screen on phones
 
 _2026-12-23_

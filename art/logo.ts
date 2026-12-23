@@ -4,7 +4,7 @@ import { parse } from "./blocks";
 import { draw } from "./draw";
 import source from "./icons.txt?raw";
 
-const INK = "#2a2430", W = 1600, H = 640, DEPTH = 20, EDGE = 13;
+const INK = "#2a2430", W = 1600, H = 640, DEPTH = 16, EDGE = 12;
 const icons = parse(source), icon = (name: string, px: number) => draw(icons.get(name)!, px, px / 45);
 
 /** The letters of the name, built from squares like everything in the game. */
@@ -18,17 +18,19 @@ const LETTERS: Record<string, string> = {
   N: "###...## ###...## ####..## ####..## ##.##.## ##.##.## ##..#### ##..#### ##...### ##...###",
   S: "###### ###### ##.... ##.... ###### ###### ....## ....## ###### ######",
 };
-const CELL_W = 26, CELL_H = 23;
+const CELL_W = 26, CELL_H = 23, GAP = 42; // GAP: wide enough to see between the outlines of two letters
 
 /** Writes `text` centred, its top at `y`; returns its width. */
 function word(g: CanvasRenderingContext2D, text: string, y: number, top: string, bottom: string, side: string): number {
   const glyphs = [...text].map((c) => LETTERS[c].split(" "));
-  const w = (glyphs.reduce((n, r) => n + r[0].length + 1, 0) - 1) * CELL_W;
+  const w = glyphs.reduce((n, r) => n + r[0].length * CELL_W + GAP, -GAP);
   let x = Math.round((W - w) / 2);
-  const cells: [number, number][] = [];
+  const cells: [number, number][] = [], backs: number[][] = [];
   for (const rows of glyphs) {
     rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && cells.push([x + i * CELL_W, y + j * CELL_H])));
-    x += (rows[0].length + 1) * CELL_W;
+    // The gaps inside a letter are dark, whatever is behind the name: its shape stands out.
+    if (rows !== glyphs[text.indexOf("T")]) backs.push([x, y, rows[0].length * CELL_W, rows.length * CELL_H]);
+    x += rows[0].length * CELL_W + GAP;
   }
   const paint = (color: string | CanvasGradient, dy: number, grow = 0) => {
     g.fillStyle = color;
@@ -36,10 +38,12 @@ function word(g: CanvasRenderingContext2D, text: string, y: number, top: string,
   };
   // from the back: the dark edge, the thickness, the face
   for (let d = 0; d <= DEPTH; d += 2) paint(INK, d, EDGE);
+  g.fillStyle = INK;
+  for (const [bx, by, bw, bh] of backs) g.fillRect(bx - EDGE, by - EDGE, bw + EDGE * 2, bh + DEPTH + EDGE * 2);
   for (let d = DEPTH; d > 0; d--) paint(side, d);
   const face = g.createLinearGradient(0, y, 0, y + CELL_H * 10);
-  face.addColorStop(0.5, top);
-  face.addColorStop(0.5, bottom);
+  face.addColorStop(0, top);
+  face.addColorStop(1, bottom);
   paint(face, 0);
   return w;
 }
@@ -63,12 +67,13 @@ function run(): void {
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
-  const w = word(g, "TOWER", 40, "#ffffff", "#f3e9dc", "#a39484");
+  const w = word(g, "TOWER", 40, "#ffffff", "#fbf1e2", "#8d7f86");
+  word(g, "MONSTER", 328, "#ffdc7c", "#f7b23f", "#9a5426");
+  const words = trim(c).toDataURL(); // without the drawings: the share picture has real characters
   g.drawImage(icon("tower", 230), (W - w) / 2 - 268, 42);
   g.drawImage(icon("monster", 230), (W + w) / 2 + 38, 42);
-  word(g, "MONSTER", 328, "#f8d27a", "#ecb04e", "#a9683a");
   const done = trim(c);
   document.body.append(done);
-  Object.assign(window, { monster: icon("monster", 720), logo: done.toDataURL("image/webp", 0.94) });
+  Object.assign(window, { words, monster: icon("monster", 720), logo: done.toDataURL("image/webp", 0.94) });
 }
 run();

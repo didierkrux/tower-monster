@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.54.3", date: "2026-12-23", title: { fr: "Un logo plus lisible", en: "A clearer logo" }, items: [
+    { fr: "Les lettres du nom sont séparées et plus nettes", en: "The letters of the name are separate and cleaner" },
+    { fr: "L'image de partage montre la Tour, ses monstres et trois Meebits", en: "The share picture shows the Tower, its monsters and three Meebits" },
+  ] },
   { version: "0.54.2", date: "2026-12-23", title: { fr: "Accueil sur téléphone", en: "Home screen on phones" }, items: [
     { fr: "Les boutons de langue ne cachent plus le logo", en: "The language buttons no longer cover the logo" },
   ] },

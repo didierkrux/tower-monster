@@ -134,12 +134,16 @@ export class Multiplayer {
   online(): Map<string, OnlinePlayer> {
     const map = new Map<string, OnlinePlayer>();
     for (const pk of this.farFriends()) {
+      markSeen(pk);
       const f = this.far.get(pk)!;
       map.set(pk, { name: f.name, area: f.area, otherTeam: f.others && f.tag !== this.net.teamTag, mate: !!f.tag && f.tag === this.net.teamTag,
         skin: knownSkin(pk), cutOff: performance.now() - f.since > 20_000 }); // the direct link takes a few seconds
     }
     for (const [pk, r] of onlineById(this)) {
-      if (this.game.isFriend(pk)) rememberSkin(pk, r.state!.skin);
+      if (this.game.isFriend(pk)) {
+        rememberSkin(pk, r.state!.skin);
+        markSeen(pk);
+      }
       map.set(pk, { name: r.state!.name, skin: r.state!.skin, area: r.state!.area, otherTeam: this.busyElsewhere(r.id), mate: this.net.isMate(r.id), cutOff: false });
     }
     return map;
@@ -491,6 +495,27 @@ export interface OnlinePlayer {
 }
 
 const SKINS_KEY = "tower-monster-friend-skins";
+const SEEN_KEY = "tower-monster-friends-seen";
+let seen: Record<string, number> | null = null;
+/** When this device last saw a friend online (seconds since 1970), or 0. */
+export function lastSeen(pk: string): number {
+  if (!seen) {
+    try {
+      seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, number>;
+    } catch { /* storage off or damaged */ }
+    seen ??= {};
+  }
+  return Number(seen[pk]) || 0;
+}
+function markSeen(pk: string): void {
+  const now = Math.floor(Date.now() / 1000);
+  if (now - lastSeen(pk) < 30) return;
+  seen![pk] = now;
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+  } catch { /* storage off or full */ }
+}
+
 let skins: Record<string, number> | null = null;
 /** The Meebit someone was last seen wearing from this device, or 0. */
 export function knownSkin(pk: string): number {

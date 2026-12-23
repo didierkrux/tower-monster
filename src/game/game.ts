@@ -2,6 +2,7 @@ import { levelShort, levelTitle, PLANET_ICON } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
+import { ago } from "./ago";
 import { controlsHtml } from "./controls";
 import { floorIn } from "./proto";
 import {
@@ -26,7 +27,7 @@ import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
 import { buildGear } from "./gear";
 import { isInstalled, isIOS, toggleFullscreen } from "./fullscreen";
-import { knownSkin, Multiplayer } from "./multiplayer";
+import { knownSkin, lastSeen, Multiplayer } from "./multiplayer";
 import { TouchControls } from "./touch";
 import { audio } from "./audio";
 import { HandView } from "./handview";
@@ -970,7 +971,7 @@ export class Game {
     // What this device knows at once, then what the relays answer.
     this.knownFriends();
     this.ui.setFriendBadge(0);
-    let level = new Map(savedScores().map((x) => [x.id, x.floor]));
+    let level = new Map(savedScores().map((x) => [x.id, x.floor])), scoreAt = new Map(savedScores().map((x) => [x.id, x.at ?? 0]));
     const face = (id: string): Card["thumb"] => {
       const skin = online.get(id)?.skin || knownSkin(id);
       return skin ? () => meebitThumb(skin) : () => emojiThumb("👤", "#8a8aa8");
@@ -986,7 +987,11 @@ export class Game {
     };
     const where = (id: string) => {
       const r = online.get(id);
-      if (!r) return t("fr.offline");
+      if (!r) {
+        // Seen from here, or the last time their game put their level online.
+        const at = Math.max(lastSeen(id), scoreAt.get(id) ?? 0);
+        return at ? t("fr.lastSeen", { when: ago(at, getLang()) }) : t("fr.offline");
+      }
       const a = r.area;
       return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(floorIn(a).floor) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
     };
@@ -1083,6 +1088,7 @@ export class Game {
       if (!scores.length) return;
       saveScores(scores);
       level = new Map(scores.map((x) => [x.id, x.floor]));
+      scoreAt = new Map(scores.map((x) => [x.id, x.at ?? 0]));
       shown = ""; // draw again with everybody's level
     });
   }

@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.52.3 · 🕒 When your friends last played
+
+_2026-12-23_
+
+- The friends list shows when each one was last online
+
 ## 0.52.2 · 🔕 Quieter updates
 
 _2026-12-23_

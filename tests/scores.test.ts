@@ -10,3 +10,14 @@ test("the leaderboard hides empty accounts that double someone's name", () => {
   expect(ids(withoutDoubles(list, "e"))).toBe("abcde"); // you always see yourself
   expect(ids(withoutDoubles(list, "f"))).toBe("abcf");
 });
+
+test("how long ago a friend was online, in both languages", async () => {
+  const { ago } = await import("../src/game/ago");
+  const now = 1_800_000_000;
+  expect(ago(now - 20, "en", now)).toBe("1 minute ago");
+  expect(ago(now - 300, "fr", now)).toBe("il y a 5 minutes");
+  expect(ago(now - 7200, "en", now)).toBe("2 hours ago");
+  expect(ago(now - 86400, "fr", now)).toBe("hier");
+  expect(ago(now - 86400 * 65, "en", now)).toBe("2 months ago");
+  expect(ago(now + 50, "en", now)).toBe("1 minute ago"); // a friend's clock slightly ahead
+});

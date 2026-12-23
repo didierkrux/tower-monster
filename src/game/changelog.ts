@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.52.3", date: "2026-12-23", emoji: "🕒", title: { fr: "Quand tes amis ont joué", en: "When your friends last played" }, items: [
+    { fr: "La liste d'amis montre quand chacun a été en ligne pour la dernière fois", en: "The friends list shows when each one was last online" },
+  ] },
   { version: "0.52.2", date: "2026-12-23", emoji: "🔕", title: { fr: "Des mises à jour plus discrètes", en: "Quieter updates" }, items: [
     { fr: "Plus de bandeau pendant que tu joues : un petit bouton « Mettre à jour » près du menu, jamais pendant un combat", en: "No more banner while you play: a small \"Update\" button by the menu, never during a fight" },
     { fr: "Les nouveautés sont dans ☰ > Nouveautés, avec un point quand il y a quelque chose à lire", en: "News is in ☰ > What's new, with a dot when there is something to read" },

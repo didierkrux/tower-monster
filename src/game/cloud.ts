@@ -93,6 +93,8 @@ export interface Score {
   floor: number;
   /** who (the account's public key), to spot "me" */
   id: string;
+  /** when they last put it online: each time they start playing (seconds) */
+  at?: number;
 }
 
 /** Higher than this is not a real score. Scores can't be verified without a server: this only hides the absurd ones. */
@@ -128,7 +130,7 @@ export async function getScores(limit = 20): Promise<Score[]> {
         const floor = Math.floor(Number(c.f));
         if (!name || !(floor >= 1 && floor <= MAX_SCORE) || ev.created_at > Date.now() / 1000 + 3600) continue;
         const old = latest.get(ev.pubkey);
-        if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey } });
+        if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey, at: ev.created_at } });
       } catch {
         /* skip */
       }

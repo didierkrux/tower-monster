@@ -197,12 +197,11 @@ export function buildMoon(actions: MoonActions, launch = false): Area {
     box(group, w, h, c === 0x1d1a26 ? 0.13 : 0.1, c, -2.7 + dx, 2.6 + dy, 17, { shadow: false });
   }
   colliders.push({ kind: "circle", x: -3.6, z: 17, r: 0.25 });
-  // And the French flag, on the way to the Tower: blue by the pole.
-  box(group, 0.4, 0.2, 0.4, 0x8a90a4, 5, 0.1, 10.5);
-  box(group, 0.11, 4, 0.11, 0xe4e6ee, 5, 2, 10.5);
-  box(group, 0.2, 0.2, 0.2, 0xffc93a, 5, 4.08, 10.5);
-  for (const [i, c] of [0x1a3fb8, 0xffffff, 0xe8202e].entries()) box(group, 0.75, 1.5, 0.07, c, 5.43 + i * 0.75, 3.1, 10.5);
-  colliders.push({ kind: "circle", x: 5, z: 10.5, r: 0.3 });
+  // And a small French flag, off to the side by the rocks: blue by the pole.
+  box(group, 0.28, 0.14, 0.28, 0x8a90a4, -19, 0.07, 11.5);
+  box(group, 0.07, 2.2, 0.07, 0xe4e6ee, -19, 1.1, 11.5);
+  for (const [i, c] of [0x1a3fb8, 0xffffff, 0xe8202e].entries()) box(group, 0.32, 0.64, 0.05, c, -18.8 + i * 0.32, 1.85, 11.5);
+  colliders.push({ kind: "circle", x: -19, z: 11.5, r: 0.25 });
 
   for (const s of MOON_SHOPS) {
     module(group, s);

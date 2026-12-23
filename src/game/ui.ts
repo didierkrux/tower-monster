@@ -393,6 +393,15 @@ export class Ui {
     $("#objective").textContent = objective;
   }
 
+  /** The rooms of the level, as dots under its name: beaten, current, still to come. */
+  setRooms(r: { at: number; of: number; done: boolean; guardian: boolean } | null): void {
+    const el = $("#rooms"), key = r ? `${r.at}/${r.of}/${r.done}/${r.guardian}` : "";
+    if (el.dataset.k === key) return;
+    el.dataset.k = key;
+    document.body.classList.toggle("in-level", !!r);
+    el.innerHTML = r ? Array.from({ length: r.of }, (_, i) => `<i class="${i < r.at || (i === r.at && r.done) ? "done" : i === r.at ? "now" : ""}">${r.guardian && i === r.of - 1 ? "👹" : ""}</i>`).join("") : "";
+  }
+
   setBoss(name: string | null, hp = 0, maxHp = 1): void {
     const el = $("#bossbar");
     el.classList.toggle("hidden", !name);

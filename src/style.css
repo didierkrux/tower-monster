@@ -548,6 +548,10 @@ body.touch .menu-links a { display: inline-block; padding: 10px 12px; }
   #panel .head { margin-bottom: 6px; }
 }
 body.touch.has-boss #toast { top: calc(84px + var(--sat)); }
+body.touch.in-level #toast { top: calc(64px + var(--sat)); }
+body.touch.in-level.has-boss #toast { top: calc(100px + var(--sat)); }
+.in-level #bossbar { top: calc(86px + var(--sat)); }
+body.touch.in-level #bossbar { top: calc(max(6px, var(--sat)) + 52px); }
 
 /* Dying: the edges of the screen go dark red */
 #dying { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; z-index: 1;
@@ -692,3 +696,12 @@ body.touch .card button.more { min-height: 34px; padding-right: 20px; }
   #panel .box:has(.map) .card.wide .title { font-size: 15.5px; } #panel .box:has(.map) .card.wide .stats { order: 1; }
   #panel .box:has(.map) .card.wide .actions { margin-top: 0; } #panel .box:has(.map) .card.wide .actions button { min-height: 38px; }
 }
+
+/* The rooms of a level, as dots joined by a line. */
+#rooms { display: flex; justify-content: center; align-items: center; gap: 18px; height: 18px; margin: 2px 0; }
+#rooms:empty { display: none; }
+#rooms i { position: relative; display: grid; place-items: center; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / 0.45); font: 13px/1 sans-serif; text-shadow: none; }
+#rooms i + i::before { content: ""; position: absolute; right: calc(100% + 3px); top: 50%; width: 12px; height: 2px; margin-top: -1px; background: rgb(255 255 255 / 0.6); }
+#rooms .done { background: #3dff7a; border-color: #3dff7a; }
+#rooms .now { background: #ffd23f; box-shadow: 0 0 0 3px rgb(255 210 63 / 0.35); }
+@media (max-height: 480px) { #rooms { height: 14px; margin: 1px 0; gap: 15px; } #rooms i { width: 10px; height: 10px; font-size: 11px; } #rooms i + i::before { width: 9px; } }

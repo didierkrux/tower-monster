@@ -18,8 +18,9 @@ ever seen, one floor of monsters at a time.
 
 - **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
-- **The Tower**: the violet portal of the hall leads to any level you have reached. Beat every monster on a floor and a
-  green portal opens to the next; the blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting,
+- **The Tower**: the violet portal of the hall leads to any level you have reached. A level is three
+  rooms in a row, each harder: beat every monster and the gate opens to the next room, and in the last one a green
+  portal opens to the next level. The blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting in the last room,
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
@@ -57,7 +58,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 - **Teams**: type the same **team name** in ☰ > Friends & team, open a team link, or press the button on a friend's card. Any
   number of players. Each account stays in its team on that device until it leaves.
 - **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for
-  everyone, and the whole team goes up together. Helping a friend beyond your own level pays coins but doesn't unlock yours.
+  everyone, and the whole team goes up together, from room to room too. Helping a friend beyond your own level pays coins but doesn't unlock yours.
 - **Friends**: walk up to someone and press E, or use a friend code. The list shows who is online and where, live.
 - **Chat** (💬 or Enter): with your team and your friends online. The last 100 messages stay on the device.
 - **Leaderboard** (☰ menu, or the board in the hall): the highest level each player has reached.
@@ -193,7 +194,8 @@ public/motions    Bailey's motions from meebits-kit
 
 Balance (prices, damage, kinds of monsters) is all in `src/game/catalog.ts`. The Tower is endless:
 `TOUGHNESS` sets how strong monsters are on the first ten levels and grows steadily after them, `damageScale` does the same for
-their blows and stops growing, and `helpAfter` is the helping hand after several defeats. Monsters, buildings and
+their blows and stops growing, and `helpAfter` is the helping hand after several defeats. `ROOMS`, `ROOM_HIT` and `monsterCount` (`monsters.ts`) set
+how many rooms a level has, how hard each one hits and how full it is. Monsters, buildings and
 weapons are original blocky models built in code; the only external art is the Meebits themselves.
 
 ## Rights

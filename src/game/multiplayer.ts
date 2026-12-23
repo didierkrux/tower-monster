@@ -3,13 +3,13 @@ import { MateLevel, teamLevel } from "./teamplay";
 import { Vector3 } from "three";
 import type { Game } from "./game";
 import { t } from "./i18n";
-import { Monster, Target } from "./monsters";
+import { Monster, ROOMS, Target } from "./monsters";
 import { cleanTeam, newTeamCode, sameTeam } from "./identity";
 import { Mailbox, relayPool } from "./mailbox";
 import { RelayLink } from "./relay";
 import { loadTeam, saveTeam } from "./save";
 import { Net, NetMsg } from "./net";
-import { cleanMonsters, cleanState, num, text } from "./proto";
+import { cleanMonsters, cleanState, floorIn, num, text } from "./proto";
 import { type PlayerState, RemotePlayer } from "./remote";
 
 /**
@@ -225,7 +225,7 @@ export class Multiplayer {
   areaKey(): string {
     const a = this.game.area;
     if (!a) return "";
-    if (a.kind === "floor") return `floor:${this.game.currentFloor}`;
+    if (a.kind === "floor") return `floor:${this.game.currentFloor}${this.game.currentRoom ? `/${this.game.currentRoom}` : ""}`;
     if (a.kind === "shop") return `shop:${this.game.currentShop}`;
     if (a.kind === "training") return `training:${this.game.currentTraining}`;
     return a.kind;
@@ -276,13 +276,24 @@ export class Multiplayer {
     return best.id;
   }
 
+  /** The furthest room of `floor` where a teammate is now (0: the first, or nobody there). The team stays together. */
+  mateRoom(floor: number): number {
+    let room = 0;
+    if (this.net.team) for (const r of this.remotes.values()) {
+      if (!r.state || !this.net.isMate(r.id) || performance.now() - r.lastSeen > (r.relayed ? 10_000 : 5000)) continue;
+      const at = floorIn(r.state.area);
+      if (at.floor && floorId(at.floor) === floor) room = Math.max(room, at.room);
+    }
+    return Math.min(room, ROOMS - 1);
+  }
+
   /** How far each teammate online is, and the level they are in. `here`: only those on this floor. */
   teamLevels(here = false): MateLevel[] {
     if (!this.net.team) return [];
     const area = this.areaKey();
     return [...this.remotes.values()]
       .filter((r) => r.state && this.net.isMate(r.id) && performance.now() - r.lastSeen < 15_000 && (!here || r.state.area === area))
-      .map((r) => ({ name: r.state!.name, best: r.state!.bf && floorId(r.state!.bf), at: Number(/^floor:(\d+)$/.exec(r.state!.area)?.[1] ?? 0) }))
+      .map((r) => ({ name: r.state!.name, best: r.state!.bf && floorId(r.state!.bf), at: floorIn(r.state!.area).floor }))
       .map((m) => ({ ...m, at: m.at && floorId(m.at) }));
   }
 
@@ -376,7 +387,7 @@ export class Multiplayer {
     const s = cleanState(m), was = r.state?.area;
     r.apply(s);
     // A teammate goes up while I'm not in the levels: say so, once.
-    if (was && !was.startsWith("floor") && s.area.startsWith("floor") && this.net.isMate(id)) this.game.mateWentUp(s.name, Number(s.area.slice(6)));
+    if (was && !was.startsWith("floor") && s.area.startsWith("floor") && this.net.isMate(id)) this.game.mateWentUp(s.name, floorIn(s.area).floor);
   }
 
   private onMonsters(m: NetMsg): void {

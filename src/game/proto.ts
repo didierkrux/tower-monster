@@ -22,6 +22,12 @@ const WEAPON_IDS = new Set(WEAPONS.map((w) => w.id));
 const MOTIONS = new Set<string>(MOTION_NAMES);
 const KINDS = new Set<string>(["slime", "goblin", "bat", "golem", "shaman"]);
 
+/** The level and the room (0: the first) in a place's name, "floor:6" or "floor:6/2". Level 0: not in the levels. */
+export function floorIn(area: string): { floor: number; room: number } {
+  const m = /^floor:(\d{1,5})(?:\/(\d))?$/.exec(area);
+  return { floor: Number(m?.[1] ?? 0), room: Number(m?.[2] ?? 0) };
+}
+
 export function cleanState(m: Raw): PlayerState {
   return {
     area: text(m.area, 40),

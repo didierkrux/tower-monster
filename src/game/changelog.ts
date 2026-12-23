@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.52.0", date: "2026-12-23", emoji: "🚪", title: { fr: "Trois salles par niveau", en: "Three rooms per level" }, items: [
+    { fr: "Chaque niveau a maintenant trois salles, de plus en plus difficiles : bats tous les monstres et la porte s'ouvre", en: "Every level now has three rooms, each harder than the last: beat every monster and the door opens" },
+    { fr: "Trois points sous le nom du niveau montrent où tu en es", en: "Three dots under the level's name show how far you are" },
+    { fr: "Aux niveaux 5 et 10, le Gardien t'attend dans la dernière salle", en: "On levels 5 and 10, the Guardian is waiting in the last room" },
+    { fr: "En équipe, tout le monde passe à la salle suivante ensemble", en: "In a team, everybody moves on to the next room together" },
+    { fr: "Le Sorcier s'essouffle : il ne s'enfuit plus sans fin", en: "The Sorcerer runs out of breath: it no longer flees for ever" },
+  ] },
   { version: "0.51.0", date: "2026-12-22", emoji: "🗺️", title: { fr: "Une carte des planètes, et « Aller à… »", en: "A planet map, and \"Go to…\"" }, items: [
     { fr: "☰ > Aller à… t'emmène d'un geste au village, dans une boutique, à la Tour ou sur une autre planète", en: "☰ > Go to… takes you in one tap to the village, a shop, the Tower or another planet" },
     { fr: "Le choix du niveau est une carte : la Terre, la Lune et Mars, avec ta progression", en: "Picking a level is now a map: Earth, the Moon and Mars, with your progress" },

@@ -107,7 +107,7 @@ export function monsterThumb(kind: MonsterKind, floor: number): string {
   const world = worldOf(floor), key = `${kind}${world > 5 ? `x${paletteOf(world)}` : world}`;
   let url = monsters.get(key);
   if (!url) {
-    const m = new Monster(kind, floor, false, document.createElement("div"), themeOf(floor).accent);
+    const m = new Monster(kind, floor, false, document.createElement("div"), themeOf(floor).accent, 0);
     const g = m.portrait();
     g.rotation.y = 0.45;
     url = shoot(g, Math.max(1.5, m.stats.height * 1.15));

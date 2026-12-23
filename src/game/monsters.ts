@@ -138,13 +138,17 @@ export class Monster {
   private originals = new Map<Mesh, Material>();
   private readonly accent: number;
 
-  constructor(readonly kind: MonsterKind, floor: number, readonly boss: boolean, layer: HTMLElement, accent: number) {
+  /** seconds a shooter can still back away, then stands still */
+  private breath = 2;
+  private rest = 0;
+
+  constructor(readonly kind: MonsterKind, floor: number, readonly boss: boolean, layer: HTMLElement, accent: number, room: number) {
     this.stats = STATS[kind];
     const world = worldOf(floor);
     const info = monsterInfo(kind, floor, boss);
     this.scale = boss ? 1.9 : 1;
     this.maxHp = this.hp = info.hp;
-    this.damage = info.damage;
+    this.damage = Math.max(1, Math.round(info.damage * ROOM_HIT[room]));
     this.coins = info.coins;
     this.radius = this.stats.radius * this.scale;
     this.accent = accent;
@@ -360,7 +364,16 @@ export class Monster {
         }
       } else {
         let want = 0; // -1 back off, 1 approach
-        if (s.ranged) want = dist > s.range ? 1 : dist < 5 ? -1 : 0;
+        if (s.ranged) {
+          // It backs away, but not for ever: out of breath, it stands its ground for a while.
+          if (this.breath <= 0) {
+            this.breath = 2;
+            this.rest = 3;
+          }
+          this.rest -= dt;
+          want = dist > s.range ? 1 : dist < 5 && this.rest <= 0 ? -1 : 0;
+          if (want < 0) this.breath -= dt;
+        }
         else want = dist > reach ? 1 : 0;
         if (want !== 0) {
           this.position.addScaledVector(dir, want * speed * dt);
@@ -560,20 +573,31 @@ export class Monster {
 export function guardianOf(kinds: MonsterKind[]): MonsterKind {
   return kinds.includes("golem") ? "golem" : kinds[kinds.length - 1];
 }
-/** How many monsters a level has (the guardian included). */
-export function monsterCount(floor: number): number {
-  return hasGuardian(floor) ? 3 : Math.min(8, 3 + Math.floor(worldOf(floor) / 2));
+/** A level is a few rooms in a row, each a bit fuller than the one before; the guardian is in the last one. */
+export const ROOMS = 3;
+/** A level is one long fight: the monsters of the first rooms hit softer, so there is health left for the last one. */
+export const ROOM_HIT = [0.5, 0.65, 0.85];
+const lastRoom = (room: number) => room === ROOMS - 1;
+
+/** How many monsters wait in a room (0: the first), or in the whole level. */
+export function monsterCount(floor: number, room?: number): number {
+  if (room === undefined) return Array.from({ length: ROOMS }, (_, r) => monsterCount(floor, r)).reduce((a, b) => a + b, 0);
+  if (lastRoom(room) && hasGuardian(floor)) return 3;
+  return Math.min(8, 2 + room + Math.floor(worldOf(floor) / 2));
 }
 /** Coins for beating a level the first time: enough to get ready for the next one, which is a good deal harder. */
 export function firstWinCoins(floor: number, kinds: MonsterKind[]): number {
   const each = kinds.reduce((sum, k) => sum + monsterInfo(k, floor).coins, 0) / kinds.length;
-  return Math.round(4 * (each * (4 + monsterCount(floor)) + 10 * difficulty(floor)));
+  // A level used to be a single fight, worth `once` monsters. The ones added since pay on their own: take them off
+  // the bonus, so a level still pays the same.
+  const once = hasGuardian(floor) ? 3 : Math.min(8, 3 + Math.floor(worldOf(floor) / 2));
+  return Math.round(each * Math.max(4, 16 + 5 * once - monsterCount(floor)) + 40 * difficulty(floor));
 }
 
-/** Monsters for a floor: more each level, and a guardian every five levels. */
-export function monstersFor(floor: number, kinds: MonsterKind[], lastLevel: boolean): { kind: MonsterKind; boss: boolean }[] {
-  if (lastLevel) {
-    return [{ kind: guardianOf(kinds), boss: true }, ...[0, 1].map(() => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }))];
-  }
-  return Array.from({ length: monsterCount(floor) }, () => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false }));
+/** The monsters of one room of a level. */
+export function monstersFor(floor: number, kinds: MonsterKind[], room: number): { kind: MonsterKind; boss: boolean }[] {
+  const any = () => ({ kind: kinds[Math.floor(Math.random() * kinds.length)], boss: false });
+  const list = Array.from({ length: monsterCount(floor, room) }, any);
+  if (lastRoom(room) && hasGuardian(floor)) list[0] = { kind: guardianOf(kinds), boss: true };
+  return list;
 }

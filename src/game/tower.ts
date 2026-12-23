@@ -1,7 +1,8 @@
 import {
   CircleGeometry, Color, DoubleSide, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, ShaderMaterial, TorusGeometry,
-  Vector3,
+  Vector3, PlaneGeometry, MeshBasicMaterial,
 } from "three";
+import { ROOMS } from "./monsters";
 import type { Area, Interactable } from "./area";
 import type { Theme } from "./themes";
 import { t, tr } from "./i18n";
@@ -20,7 +21,7 @@ const CEILING_H = 5.6;
  * door at +Z. Returns `walls(camera)`: call it every frame to lower the stretch of wall between
  * the camera and the room (and only that), so the player is always in view.
  */
-function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number, keep: Set<Object3D>) {
+function room(group: Group, radius: number, floorColor: number, wallColor: number, accent: number, seed: number, keep: Set<Object3D>, way: "door" | "gate" = "door", torches = 6) {
   const rand = seeded(seed);
   const floor = new Mesh(new CircleGeometry(radius + 1, 48), new MeshStandardMaterial({ color: floorColor, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
@@ -47,22 +48,17 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
     const h = WALL_H + rand() * 0.6;
     box(g, 1.2, h, (2 * Math.PI * r) / n + 0.06, vary(wallColor, 0.25, rand), 0, h / 2, 0);
     let torch: Object3D | undefined;
-    if (i % 6 === 3) torch = box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false });
+    if (i % torches === (torches >> 1)) torch = box(g, 0.2, 0.5, 0.2, accent, -0.65, 2.6, 0, { emissive: accent, glow: 2, shadow: false });
     group.add(g);
     keep.add(g);
     segs.push({ g, a, torch, cur: 1 });
   }
-  // The way out: a wooden door set in the wall at +Z.
-  const door = new Group();
-  door.position.set(0, 0, radius - 0.02);
-  // Its own materials, so it can turn see-through instead of being cut down like the wall.
-  const doorMats = [0x8a5a30, 0x5a3a20, 0x4a4a52].map((c) => new MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true }));
-  box(door, 2.2, 3.2, 0.2, 0, 0, 1.6, 0, { material: doorMats[0] });
-  for (const x of [-0.55, 0, 0.55]) box(door, 0.08, 3.2, 0.24, 0, x, 1.6, 0, { material: doorMats[1] });
-  for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0, 0, y, 0, { material: doorMats[2] });
-  box(door, 2.6, 0.05, 0.12, accent, 0, 0.05, -0.5, { emissive: accent, glow: 1.5, shadow: false });
-  group.add(door);
-  keep.add(door);
+  // The way in: the wooden door out of the tower or, further inside, the gate that closed behind you.
+  const entry = way === "door" ? woodenDoor(accent) : gate();
+  entry.group.position.set(0, 0, radius - 0.02);
+  if (way === "gate") entry.group.rotation.y = Math.PI;
+  group.add(entry.group);
+  keep.add(entry.group);
 
   return (camera: Vector3, dt: number) => {
     const camAz = Math.atan2(camera.z, camera.x);
@@ -74,13 +70,56 @@ function room(group: Group, radius: number, floorColor: number, wallColor: numbe
       s.g.scale.y = s.cur;
       if (s.torch) s.torch.visible = s.cur > 0.7;
     }
-    const doorAz = Math.PI / 2;
-    const dd = Math.abs(MathUtils.euclideanModulo(doorAz - camAz + Math.PI, Math.PI * 2) - Math.PI);
-    const op = outside && dd < 1.15 ? 0.3 : 1;
-    for (const m of doorMats) {
-      m.opacity += (op - m.opacity) * Math.min(1, dt * 8);
-      m.depthWrite = m.opacity > 0.95;
-    }
+    fadeWay(entry.mats, Math.PI / 2, camAz, outside, dt);
+  };
+}
+
+/** Doors turn see-through when the camera is behind them, instead of being cut down like the wall. */
+function fadeWay(mats: MeshStandardMaterial[], at: number, camAz: number, outside: boolean, dt: number): void {
+  const off = Math.abs(MathUtils.euclideanModulo(at - camAz + Math.PI, Math.PI * 2) - Math.PI);
+  const op = outside && off < 1.15 ? 0.3 : 1;
+  for (const m of mats) {
+    m.opacity += (op - m.opacity) * Math.min(1, dt * 8);
+    m.depthWrite = m.opacity > 0.95;
+  }
+}
+
+const wayMats = (...colors: number[]) => colors.map((c) => new MeshStandardMaterial({ color: c, roughness: 0.9, transparent: true }));
+
+function woodenDoor(accent: number): { group: Group; mats: MeshStandardMaterial[] } {
+  const door = new Group(), mats = wayMats(0x8a5a30, 0x5a3a20, 0x4a4a52);
+  box(door, 2.2, 3.2, 0.2, 0, 0, 1.6, 0, { material: mats[0] });
+  for (const x of [-0.55, 0, 0.55]) box(door, 0.08, 3.2, 0.24, 0, x, 1.6, 0, { material: mats[1] });
+  for (const y of [0.8, 2.4]) box(door, 2.2, 0.14, 0.26, 0, 0, y, 0, { material: mats[2] });
+  box(door, 2.6, 0.05, 0.12, accent, 0, 0.05, -0.5, { emissive: accent, glow: 1.5, shadow: false });
+  return { group: door, mats };
+}
+
+/** A big stone gate with bars, facing +Z. `open` lifts the bars and lights it up. */
+function gate(): { group: Group; mats: MeshStandardMaterial[]; open(on: boolean, dt: number): void } {
+  const g = new Group(), [stone, trim, dark, iron] = wayMats(0x8d8798, 0x6b6577, 0x0d0b14, 0x3c3f4a), mats = [stone, trim, dark, iron];
+  for (const x of [-1.85, 1.85]) {
+    box(g, 0.7, 3.9, 0.8, 0, x, 1.95, 0.1, { material: stone });
+    box(g, 0.9, 0.35, 1.0, 0, x, 0.17, 0.1, { material: trim });
+  }
+  box(g, 4.7, 0.65, 0.95, 0, 0, 4.2, 0.1, { material: trim });
+  box(g, 3.0, 3.88, 0.1, 0, 0, 1.94, 0, { material: dark });
+  const light = new Mesh(new PlaneGeometry(3, 3.84), new MeshBasicMaterial({ color: PORTAL_UP, transparent: true, opacity: 0, depthWrite: false }));
+  light.position.set(0, 1.93, 0.08);
+  g.add(light);
+  const bars = new Group();
+  bars.position.set(0, 3.86, 0.28); // hung from the top: they go up into the stone
+  for (let i = 0; i < 6; i++) box(bars, 0.13, 3.8, 0.13, 0, -1.25 + i * 0.5, -1.91, 0, { material: iron });
+  for (const y of [-0.9, -2.7]) box(bars, 2.96, 0.14, 0.1, 0, 0, y, 0, { material: iron });
+  g.add(bars);
+  let up = 0;
+  return {
+    group: g, mats,
+    open(on, dt) {
+      up = Math.max(0, Math.min(1, up + (on ? dt : -dt) * 1.4));
+      bars.scale.y = 1 - 0.94 * up;
+      (light.material as MeshBasicMaterial).opacity = up * 0.75;
+    },
   };
 }
 
@@ -296,22 +335,36 @@ export interface FloorActions {
   /** back to the tower's hall */
   hall(): void;
   nextFloorLabel(): string;
+  /** the whole level is beaten */
   isCleared(): boolean;
+  /** through the open gate, to the next room */
+  nextRoom(): void;
+  /** this room's monsters are beaten */
+  isRoomDone(): boolean;
 }
 
-export const FLOOR_RADIUS = 13;
+/** Each room of a level is wider than the one before. */
+const ROOM_RADIUS = [12, 13, 15];
 const PORTAL_UP = 0x3dff7a;
 const PORTAL_HALL = 0x4aa8ff;
 const PORTAL_FLOORS = 0x9b6bff;
 /** Where the portal back to the hall stands on every floor. */
 const HALL_PORTAL = { x: -8, z: 6.5 };
 
-/** One level of the tower, themed by its world. Monsters are added by the game. */
-export function buildFloor(theme: Theme, title: () => string, actions: FloorActions, seed: number): Area & { portal: Group } {
+/** One room of a level, dressed in the level's theme: a gate leads on to the next, the last one has the portal up. Monsters are added by the game. */
+export function buildFloor(theme: Theme, title: () => string, actions: FloorActions, floor: number, at: number): Area & { portal: Group } {
   const group = new Group();
-  const R = FLOOR_RADIUS;
+  const R = ROOM_RADIUS[Math.min(at, ROOM_RADIUS.length - 1)], last = at === ROOMS - 1, seed = floor + at * 1009;
   const keep = new Set<Object3D>();
-  const walls = room(group, R, theme.floor, theme.wall, theme.accent, seed, keep);
+  // The last room is darker, with twice the torches.
+  const wall = last ? new Color(theme.wall).multiplyScalar(0.72).getHex() : theme.wall;
+  const walls = room(group, R, theme.floor, wall, theme.accent, seed, keep, at ? "gate" : "door", last ? 3 : 6);
+  const exit = last ? null : gate();
+  if (exit) {
+    exit.group.position.set(0, 0, -R + 0.02);
+    group.add(exit.group);
+    keep.add(exit.group);
+  }
   const colliders: Collider[] = [];
   const rand = seeded(seed * 31 + 1);
   // What stands in the room.
@@ -322,11 +375,12 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 6 && Math.abs(x) < 3) continue; // keep the entrance clear
     if (Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) < 3.2) continue; // and the way to the hall
+    if (exit && z < -5 && Math.abs(x) < 3) continue; // and the gate
     colliders.push({ kind: "circle", x, z, r: 1.0 });
     column(theme.stands, group, x, z, rand, theme.tint, theme.accent);
   }
   edges(theme.edges, group, R, rand, theme.edges === theme.stands ? theme.tint : theme.accent, theme.accent,
-    (x, z) => !(z > 8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
+    (x, z) => !(z > 8 && Math.abs(x) < 3.4) && !(exit && z < -8 && Math.abs(x) < 3.4) && Math.hypot(x - HALL_PORTAL.x, z - HALL_PORTAL.z) > 3.6, colliders);
 
   // Green goes up, blue goes back to the hall, violet (in the hall) goes to the floors.
   const up = portal(PORTAL_UP);
@@ -353,12 +407,13 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
   const interactables: Interactable[] = [
     { x: 0, z: 0, r: 1.0, label: "", action: actions.climb, enabled: actions.isCleared, auto: true },
     // Not automatic: running past them in a fight shouldn't take you out of the floor.
-    { x: 0, z: R - 0.5, r: 1.6, label: "", action: actions.leave },
     { x: HALL_PORTAL.x, z: HALL_PORTAL.z, r: 1.4, label: "", action: actions.hall },
   ];
-  Object.defineProperty(interactables[2], "label", { get: () => t("prompt.hall") });
+  Object.defineProperty(interactables[1], "label", { get: () => t("prompt.hall") });
   Object.defineProperty(interactables[0], "label", { get: actions.nextFloorLabel });
-  Object.defineProperty(interactables[1], "label", { get: () => t("prompt.leaveFloor") });
+  const add = (it: Interactable, label: () => string) => interactables.push(Object.defineProperty(it, "label", { get: label }));
+  if (!at) add({ x: 0, z: R - 0.5, r: 1.6, label: "", action: actions.leave }, () => t("prompt.leaveFloor"));
+  if (exit) add({ x: 0, z: -R + 1, r: 1.6, label: "", action: actions.nextRoom, enabled: actions.isRoomDone, auto: true }, () => t("room.next"));
 
   let time = 0;
   return {
@@ -370,7 +425,7 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
     bound: R,
     spawn: new Vector3(0, 0, R - 3.5),
     spawnYaw: Math.PI,
-    sky: inside(theme.wall),
+    sky: inside(wall),
     fog: [26, 50],
     portal: up,
     update(dt, _player, camera) {
@@ -380,6 +435,10 @@ export function buildFloor(theme: Theme, title: () => string, actions: FloorActi
       hall.children[0].rotation.z = -time;
       floating.update(time);
       walls(camera, dt);
+      if (exit) {
+        exit.open(actions.isRoomDone(), dt);
+        fadeWay(exit.mats, -Math.PI / 2, Math.atan2(camera.z, camera.x), Math.hypot(camera.x, camera.z) > R * 0.45, dt);
+      }
     },
     dispose() {
       floating.dispose();

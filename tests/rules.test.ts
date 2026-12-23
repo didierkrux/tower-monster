@@ -68,14 +68,17 @@ test("guardians: every one has a big move of its own to dodge, and none beats a 
 });
 
 test("the numbers shown for a level match the monsters that really come", async () => {
-  const { guardianOf, monsterCount, monstersFor } = await import("../src/game/monsters");
+  const { guardianOf, monsterCount, monstersFor, ROOMS } = await import("../src/game/monsters");
   const { hasGuardian, monsterKinds } = await import("../src/game/catalog");
   expect([1, 16, 21, 26, 46, 51, 71, 96, 121].map(hasGuardian)).toEqual([false, false, true, false, true, false, true, true, true]); // levels 5 and 10
   for (let f = 1; f <= 200; f++) {
-    const kinds = monsterKinds(f), list = monstersFor(f, kinds, hasGuardian(f));
-    expect(list).toHaveLength(monsterCount(f));
-    if (hasGuardian(f)) expect(list[0]).toEqual({ kind: guardianOf(kinds), boss: true });
-    for (const m of list) expect(kinds).toContain(m.kind);
+    const kinds = monsterKinds(f), rooms = Array.from({ length: ROOMS }, (_, r) => monstersFor(f, kinds, r));
+    expect(rooms.flat()).toHaveLength(monsterCount(f));
+    rooms.forEach((list, r) => {
+      expect(list).toHaveLength(monsterCount(f, r));
+      expect(list.filter((m) => m.boss)).toEqual(hasGuardian(f) && r === ROOMS - 1 ? [{ kind: guardianOf(kinds), boss: true }] : []);
+      for (const m of list) expect(kinds).toContain(m.kind);
+    });
   }
 });
 
@@ -146,4 +149,11 @@ test("levels of every planet visited can be picked, but the first trip to one is
   expect(visitedPlanets(56, {})).toEqual(["moon", "earth"]);
   expect(visitedPlanets(101, { moon: true })).toEqual(["moon", "earth"]);
   expect(visitedPlanets(131, {})).toEqual(["mars", "moon", "earth"]);
+});
+
+test("a place in the levels says which level and which room", async () => {
+  const { floorIn } = await import("../src/game/proto");
+  expect(floorIn("floor:6")).toEqual({ floor: 6, room: 0 });
+  expect(floorIn("floor:101/2")).toEqual({ floor: 101, room: 2 });
+  for (const a of ["village", "floor:", "floor:6/22", "floor:x"]) expect(floorIn(a)).toEqual({ floor: 0, room: 0 });
 });

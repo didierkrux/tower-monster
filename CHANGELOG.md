@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.52.0 · 🚪 Three rooms per level
+
+_2026-12-23_
+
+- Every level now has three rooms, each harder than the last: beat every monster and the door opens
+- Three dots under the level's name show how far you are
+- On levels 5 and 10, the Guardian is waiting in the last room
+- In a team, everybody moves on to the next room together
+- The Sorcerer runs out of breath: it no longer flees for ever
+
 ## 0.51.0 · 🗺️ A planet map, and "Go to…"
 
 _2026-12-22_

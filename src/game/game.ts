@@ -3,6 +3,7 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import { controlsHtml } from "./controls";
+import { floorIn } from "./proto";
 import {
   skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
   spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
@@ -10,7 +11,7 @@ import {
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
-import { guardianOf, Monster, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
+import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
@@ -20,7 +21,7 @@ import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { look, setLook } from "./look";
 import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
-import { buildFloor, buildLobby, FLOOR_RADIUS } from "./tower";
+import { buildFloor, buildLobby } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
 import { buildGear } from "./gear";
@@ -106,6 +107,9 @@ interface Projectile {
 }
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
+
+/** share of the health and mana given back when a room is beaten */
+const ROOM_HEAL = 0.4;
 
 export class Game {
   readonly stage: Stage;
@@ -367,7 +371,7 @@ export class Game {
     }
     if (this.timeUp) return this.ui.breakClock(clock(breakLeft(s, now)));
     // In the middle of a fight: a few minutes to finish it, then a moment to enjoy the victory.
-    if (this.area?.kind === "floor" && !this.cleared && !this.player.dead) this.lastFight = performance.now();
+    if (this.area?.kind === "floor" && !this.roomDone && !this.player.dead) this.lastFight = performance.now();
     if (left > -GRACE_SEC && performance.now() - this.lastFight < 8000) {
       if (this.leftBefore > 0) this.ui.toast(t("pt.finish"), t("pt.finish.sub"), 5);
       this.leftBefore = left;
@@ -969,7 +973,7 @@ export class Game {
       const r = online.get(id);
       if (!r) return t("fr.offline");
       const a = r.area;
-      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(Number(a.slice(6))) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
+      return t("fr.online", { where: a.startsWith("floor:") ? this.floorTitle(floorIn(a).floor) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
     };
     const myCode = friendCode(this.myId);
     const cards = (): Card[] => {
@@ -1514,8 +1518,23 @@ export class Game {
     this.goOut();
   }
 
-  private makeFloor(level: number): Area {
+  /** which room of the level (0: the first), and whether its monsters are beaten */
+  private room = 0;
+  private roomDone = false;
+  get currentRoom(): number {
+    return this.room;
+  }
+
+  /** On to the next room, or to the one the team is in. */
+  private enterRoom(room: number): void {
+    this.go(() => this.makeFloor(this.floor, room), () => this.announceRoom());
+  }
+
+  /** A level, from its first room or from the one where the team is fighting. */
+  private makeFloor(level: number, room = 0): Area {
     const floor = floorId(level);
+    this.room = room = Math.max(room, this.mp.mateRoom(floor));
+    this.roomDone = false;
     this.floor = floor;
     this.home = planetOf(floor);
     this.cleared = false;
@@ -1528,14 +1547,16 @@ export class Game {
       hall: () => this.go(() => this.makeLobby()),
       nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
       isCleared: () => this.cleared,
-    }, floor);
-    for (const spec of monstersFor(floor, monsterKinds(floor), hasGuardian(floor))) {
-      const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, theme.accent);
+      nextRoom: () => this.enterRoom(this.room + 1),
+      isRoomDone: () => this.roomDone,
+    }, floor, room);
+    for (const spec of monstersFor(floor, monsterKinds(floor), room)) {
+      const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, theme.accent, room);
       const a = Math.random() * Math.PI * 2;
-      const r = spec.boss ? 2 : 3 + Math.random() * (FLOOR_RADIUS - 6);
+      const r = spec.boss ? 2 : 3 + Math.random() * (area.bound - 6);
       m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - (spec.boss ? 3 : 2));
       if (m.position.z > 4) m.position.z = 4 - Math.random() * 3;
-      resolve(m.position, m.radius, area.colliders, FLOOR_RADIUS);
+      resolve(m.position, m.radius, area.colliders, area.bound);
       this.mp.tag(m);
       area.group.add(m.group);
       this.monsters.push(m);
@@ -1545,10 +1566,15 @@ export class Game {
 
   private announceFloor(): void {
     const l = levelOn(this.floor), theme = tr(themeOf(this.floor).name);
-    if (hasGuardian(this.floor)) this.ui.toast(t("toast.boss", { l }), guardianMoves(this.floor).map((m) => t(`boss.${m}`)).join(" "), 6);
-    else this.ui.toast(t("toast.level", { l, theme }), this.floorSummary(), 3);
+    if (this.room) this.announceRoom(); // joined the team further in
+    else this.ui.toast(t("toast.level", { l, theme }), hasGuardian(this.floor) ? t("room.guardian") : this.floorSummary(), 3);
     const help = this.help;
     if (help.hit > 1) setTimeout(() => this.ui.toast(t("help.title"), t("help.sub", { a: Math.round((help.hit - 1) * 100), b: Math.round((1 - help.hurt) * 100) }), 3.5), 3400);
+  }
+
+  private announceRoom(): void {
+    if (this.room === ROOMS - 1 && hasGuardian(this.floor)) this.ui.toast(t("toast.boss"), guardianMoves(this.floor).map((m) => t(`boss.${m}`)).join(" "), 6);
+    else this.ui.toast(t("room.at", { n: this.room + 1, max: ROOMS }), "", 2);
   }
 
   /** The health of the monsters met on this floor. */
@@ -1610,7 +1636,7 @@ export class Game {
       return true;
     };
     // The potion can't wait for the tip on screen to go away.
-    const fighting = this.area!.kind === "floor" && !this.cleared;
+    const fighting = this.area!.kind === "floor" && !this.roomDone;
     if (fighting && p.hp < this.maxHp * 0.6 && s.potions.hp && tell("potion")) return;
     if (this.ui.tipShown || document.body.classList.contains("toasting")) return;
     if (this.area!.kind === "village") return void tell("move");
@@ -1729,7 +1755,7 @@ export class Game {
   private killed(m: Monster): void {
     this.rewardKill(m.coins, m.center(), m.boss);
     this.mp.sendKill(m);
-    if (this.monsters.every((x) => !x.alive)) this.floorCleared();
+    if (this.monsters.every((x) => !x.alive)) this.roomCleared();
   }
 
   /** Coins for a monster beaten (by this player or a teammate). */
@@ -1746,8 +1772,22 @@ export class Game {
   /** did this player see any of this floor's fight? (no reward for walking into a level already cleared) */
   private fought = false;
 
-  /** The teammate running the floor says it's cleared. */
+  /** This room's monsters are beaten: the gate opens, or the level is won. */
+  private roomCleared(): void {
+    this.roomDone = true;
+    if (this.room >= ROOMS - 1) return this.floorCleared();
+    if (this.fought && !this.player.dead) {
+      this.healPlayer(Math.min(this.maxHp * ROOM_HEAL, this.maxHp - this.player.hp));
+      this.player.mana = Math.min(this.player.maxMana, this.player.mana + this.player.maxMana * ROOM_HEAL);
+    }
+    audio.play("levelup");
+    this.ui.toast(t("room.open"), "", 2);
+  }
+
+  /** The teammate running the room says it's cleared. */
   teamCleared(): void {
+    if (this.room < ROOMS - 1) return this.roomCleared();
+    this.roomDone = true;
     if (!this.fought) {
       // Just too late for the fight: no coins, but the level counts, so the team stays together.
       this.cleared = true;
@@ -1755,7 +1795,7 @@ export class Game {
       writeSave(this.save);
       return;
     }
-    this.floorCleared();
+    this.roomCleared();
   }
 
   get currentFloor(): number {
@@ -1770,8 +1810,9 @@ export class Game {
     return this.shopKind;
   }
 
+  /** Is the room this player is in beaten? */
   isCleared(): boolean {
-    return this.cleared;
+    return this.roomDone;
   }
 
   isPlaying(): boolean {
@@ -1780,7 +1821,7 @@ export class Game {
 
   /** A monster run by a teammate, shown here. */
   spawnMirror(kind: Monster["kind"], boss: boolean, id: number, x: number, z: number): Monster {
-    const m = new Monster(kind, this.floor, boss, this.ui.layer, themeOf(this.floor).accent);
+    const m = new Monster(kind, this.floor, boss, this.ui.layer, themeOf(this.floor).accent, this.room);
     m.mirror = true;
     this.fought = true;
     m.netId = id;
@@ -1881,7 +1922,7 @@ export class Game {
       const kinds = monsterKinds(f), theme = themeOf(f), boss = hasGuardian(f), dances = dancesFor(f).filter((d) => !this.save.dances.includes(d.id));
       return {
         thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
-        title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { n: monsterCount(f) })}`, icon: hex(theme.accent),
+        title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { r: ROOMS, n: monsterCount(f) })}`, icon: hex(theme.accent),
         stats: [
           ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
           ...(dances.length ? [t("levels.dance", { name: dances.map((d) => `${d.emoji} ${tr(d.name)}`).join(", ") })] : []),
@@ -3104,6 +3145,8 @@ export class Game {
       this.updateBombs(dt);
       this.updateSpellEffects(dt);
       this.mp.update(dt);
+      // The team moves on together: when one goes through the gate, everybody follows.
+      if (playing && !p.dead && area.kind === "floor" && this.mp.mateRoom(this.floor) > this.room) this.enterRoom(this.room + 1);
 
       if (p.dead && this.mode === "play") {
         if (!this.soul) {
@@ -3125,6 +3168,7 @@ export class Game {
       const away = Math.hypot(p.position.x, p.position.z);
       const goal = playing && !p.dead && !p.falling ? this.goal() : null;
       this.ui.guide(area.kind === "floor" && this.cleared && playing && !p.dead && away > 2.5 ? _guide.set(0, away > 7 ? 3 : 2.2, 0)
+        : area.kind === "floor" && this.roomDone && !this.cleared && playing && !p.dead ? (Math.hypot(p.position.x, p.position.z + area.bound) > 6 ? _guide.set(0, 3, 0.6 - area.bound) : null)
         : goal && Math.hypot(p.position.x - goal.x, p.position.z - goal.z) > 2.5 ? _guide.set(goal.x, 3, goal.z) : null, this.stage.camera);
     }
 
@@ -3141,9 +3185,10 @@ export class Game {
     this.ui.setCoins(s.coins);
     document.body.classList.toggle("has-spear", this.weaponInHand().style === "spear");
     const alive = this.monsters.filter((m) => m.alive).length;
+    this.ui.setRooms(area.kind === "floor" ? { at: this.room, of: ROOMS, done: this.roomDone, guardian: hasGuardian(this.floor) } : null);
     if (area.kind === "floor") {
       this.ui.setLocation(`${area.name} · ${tr(themeOf(this.floor).name)}`,
-        this.cleared ? t("floor.done") : t("floor.left", { n: alive }));
+        this.cleared ? t("floor.done") : this.roomDone ? t("room.go") : t("floor.left", { n: alive }));
     } else if (area.kind === "shop") {
       this.ui.setLocation(area.name, t("shop.inside"));
     } else if (area.kind === "training") {

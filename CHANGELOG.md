@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.60.1 · Well-centred avatars
+
+_2026-12-23_
+
+- Each avatar is centred on the Meebit's head, with its whole hair or hat
+- When everything is beaten, the leaderboard says "Mars · Finished"
+
 ## 0.60.0 · Your Meebit, your avatar
 
 _2026-12-23_

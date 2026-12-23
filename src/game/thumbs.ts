@@ -114,20 +114,23 @@ export function drawFace(token: number): Promise<string> {
         const m = await Meebit.load(token);
         await m.play("idle1", { fade: 0 });
         m.update(0.5);
-        m.object.rotation.y = 0.22;
-        // The head is the top fifth of a Meebit: look at it from just in front.
+        // A square centred on the head itself, from the skeleton: from the base of the skull to the top of the
+        // hair or hat, which make every Meebit's head a different size.
         renderer ??= new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-        renderer.setSize(112, 112, false);
+        renderer.setSize(128, 128, false);
         renderer.outputColorSpace = SRGBColorSpace;
         renderer.toneMapping = AgXToneMapping;
         const scene = new Scene(), h = m.height;
         scene.add(new HemisphereLight(0xffffff, 0x8a7a68, 1.7));
         const sun = new DirectionalLight(0xffe2c4, 2.4);
-        sun.position.set(2, 3, 4);
+        sun.position.set(1.2, 3, 4);
         scene.add(sun, m.object);
-        const cam = new PerspectiveCamera(26, 1, 0.05, 20);
-        cam.position.set(0, h * 0.87, h * 1.08);
-        cam.lookAt(0, h * 0.84, 0);
+        scene.updateMatrixWorld(true);
+        const skull = m.object.getObjectByName("head")?.getWorldPosition(new Vector3()) ?? new Vector3(0, h * 0.72, 0);
+        const chin = skull.y - h * 0.05, side = Math.max(h - chin, h * 0.22) * 1.14;
+        const cam = new PerspectiveCamera(20, 1, 0.05, 30), far = side / (2 * Math.tan((10 * Math.PI) / 180));
+        cam.position.set(skull.x, (chin + h) / 2, skull.z + far);
+        cam.lookAt(skull.x, (chin + h) / 2, skull.z);
         renderer.render(scene, cam);
         const url = renderer.domElement.toDataURL("image/png");
         m.dispose();

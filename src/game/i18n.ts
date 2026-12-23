@@ -377,7 +377,7 @@ const STRINGS = {
   "win.hall": { fr: "Retour à l'accueil", en: "Back to reception" },
   "soon.title": { fr: "La prochaine planète arrive bientôt !", en: "The next planet is coming soon!" },
   "soon.sub": { fr: "Tu as battu tous les niveaux de la Tour. Rejoue ceux que tu veux en attendant.", en: "You have beaten every level of the Tower. Replay any you like in the meantime." },
-  "floor.all": { fr: "Tour terminée", en: "Tower finished" },
+  "floor.all": { fr: "Mars · Terminé", en: "Mars · Finished" },
   "win.next": { fr: "Niveau suivant", en: "Next level" },
   "win.moon": { fr: "Vers la Lune", en: "To the Moon" },
   "win.mars": { fr: "Vers Mars", en: "To Mars" },

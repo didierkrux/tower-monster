@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.60.1", date: "2026-12-23", title: { fr: "Des avatars bien centrés", en: "Well-centred avatars" }, items: [
+    { fr: "Chaque avatar est centré sur la tête du Meebit, avec ses cheveux ou son chapeau en entier", en: "Each avatar is centred on the Meebit's head, with its whole hair or hat" },
+    { fr: "Quand tout est fini, le classement dit « Mars · Terminé »", en: "When everything is beaten, the leaderboard says \"Mars · Finished\"" },
+  ] },
   { version: "0.60.0", date: "2026-12-23", title: { fr: "Ton Meebit, ton avatar", en: "Your Meebit, your avatar" }, items: [
     { fr: "Le visage de ton Meebit devient ton avatar : écran d'accueil, menu, équipe, amis et classement", en: "Your Meebit's face becomes your avatar: home screen, menu, team, friends and leaderboard" },
     { fr: "Change de skin : ton avatar suit tout seul", en: "Change skin: your avatar follows by itself" },

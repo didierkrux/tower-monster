@@ -78,6 +78,7 @@ const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
 const _guide = new Vector3();
 const VIEW_KEY = "tower-monster-view-v2";
 /** The version last played here, to say what came since. */
+const RELOAD_KEY = "tower-monster-reloaded-for";
 const NEWS_KEY = "tower-monster-news-seen";
 function loadView(): View {
   try {
@@ -772,31 +773,40 @@ export class Game {
   private mouseHintUntil = 0;
 
   /** Everything that changed since the start; what came after `seen` is marked as new. */
-  private async showNews(seen = __APP_VERSION__): Promise<void> {
+  private async showNews(): Promise<void> {
     if (this.mode !== "play") return;
+    const seen = this.newsSeen;
+    this.newsSeen = __APP_VERSION__;
+    this.ui.setNewsDot(false);
+    try {
+      localStorage.setItem(NEWS_KEY, __APP_VERSION__);
+    } catch { /* storage off */ }
     this.mode = "busy";
     this.input.reset();
     const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(getLang(), { day: "numeric", month: "long" });
-    const list = RELEASES.map((r) => `<li class="${isLater(r.version, seen) ? "fresh" : ""}"><i>${r.emoji}</i><div>
+    const entry = (r: (typeof RELEASES)[number]) => `<li class="${isLater(r.version, seen) ? "fresh" : ""}"><i>${r.emoji}</i><div>
       <h3>${tr(r.title)}${isLater(r.version, seen) ? ` <b>${t("news.fresh")}</b>` : ""}</h3><small>${r.version} · ${day(r.date)}</small>
-      <ul>${r.items.map((x) => `<li>${tr(x)}</li>`).join("")}</ul></div></li>`).join("");
-    await this.ui.dialog(t("menu.news"), [t("news.sub", { v: __APP_VERSION__ })], ["OK"], undefined, `<ul class="news">${list}</ul>`);
+      <ul>${r.items.map((x) => `<li>${tr(x)}</li>`).join("")}</ul></div></li>`;
+    // What's new for this player, or the last few; the rest is folded.
+    const n = Math.max(3, Math.min(newsSince(seen).length, 8)), older = RELEASES.slice(n);
+    await this.ui.dialog(t("menu.news"), [t("news.sub", { v: __APP_VERSION__ })], ["OK"], undefined, `<ul class="news">${RELEASES.slice(0, n).map(entry).join("")}</ul><details class="older"><summary>${t("news.older")}</summary><ul class="news">${older.map(entry).join("")}</ul></details>`);
     this.mode = "play";
     this.input.reset();
   }
 
-  /** First landing after an update: say what's new, without stopping the game. */
+  /** After an update: a dot on the menu until the list is opened. Nothing pops up over the game. */
   private announceNews(): void {
     let seen: string | null = null;
     try {
       seen = localStorage.getItem(NEWS_KEY);
-      localStorage.setItem(NEWS_KEY, __APP_VERSION__);
+      // No version kept: someone who played before there was a list, or a new player (nothing to announce).
+      if (seen === null) localStorage.setItem(NEWS_KEY, seen = this.save.seenWelcome ? "0.38.0" : __APP_VERSION__);
     } catch { /* storage off */ }
-    // No version kept: someone who played before there was a list, or a new player (nothing to announce).
-    if (seen === null) seen = this.save.seenWelcome ? "0.38.0" : __APP_VERSION__;
-    const news = newsSince(seen);
-    if (news.length) setTimeout(() => this.ui.banner(t("news.banner", { title: tr(news[0].title) }), t("news.see"), () => void this.showNews(seen!)), 4000);
+    this.newsSeen = seen ?? __APP_VERSION__;
+    this.ui.setNewsDot(newsSince(this.newsSeen).length > 0);
   }
+  /** the last version whose news were read */
+  private newsSeen = __APP_VERSION__;
 
   private async showHelp(): Promise<void> {
     if (this.mode !== "play") return;
@@ -1855,7 +1865,15 @@ export class Game {
   checkVersion(id: string, title?: { fr: string; en: string }): void {
     if (this.versionWarned || !id || id === "dev" || __BUILD_ID__ === "dev" || id === __BUILD_ID__) return;
     this.versionWarned = true;
-    this.ui.updateBanner(() => {
+    // Still on the start screen: just load it (once, in case the old one is still being served).
+    const typing = [...document.querySelectorAll<HTMLInputElement>("#title input")].some((i) => i.value);
+    try {
+      if (this.mode === "title" && !typing && sessionStorage.getItem(RELOAD_KEY) !== id) {
+        sessionStorage.setItem(RELOAD_KEY, id);
+        return location.reload();
+      }
+    } catch { /* storage off */ }
+    this.ui.offerUpdate(() => {
       writeSave(this.save);
       location.reload();
     }, title?.fr && title.en ? tr(title) : "");

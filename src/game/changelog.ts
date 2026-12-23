@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.52.2", date: "2026-12-23", emoji: "🔕", title: { fr: "Des mises à jour plus discrètes", en: "Quieter updates" }, items: [
+    { fr: "Plus de bandeau pendant que tu joues : un petit bouton « Mettre à jour » près du menu, jamais pendant un combat", en: "No more banner while you play: a small \"Update\" button by the menu, never during a fight" },
+    { fr: "Les nouveautés sont dans ☰ > Nouveautés, avec un point quand il y a quelque chose à lire", en: "News is in ☰ > What's new, with a dot when there is something to read" },
+  ] },
   { version: "0.52.1", date: "2026-12-23", emoji: "🗼", title: { fr: "Lève les yeux vers la Tour", en: "Look up at the Tower" }, items: [
     { fr: "Dehors, tourne la vue vers le haut pour voir la Tour monter jusque dans les nuages, sur les trois planètes", en: "Outside, turn the view upwards to see the Tower rise into the clouds, on all three planets" },
     { fr: "La vue redescend toute seule quand tu repars", en: "The view comes back down by itself when you walk off" },

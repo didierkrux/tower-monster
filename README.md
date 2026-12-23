@@ -134,7 +134,7 @@ nothing to set up. There is **no server to run**:
 
 1. Raise `version` in `package.json`. Once it is online, open games offer to refresh.
 2. If players will notice the change, add it to `src/game/changelog.ts` (French and English) and run `npm test -- -u` to
-   rewrite `CHANGELOG.md`. The game lists it in ☰ > What's new and announces it after the update.
+   rewrite `CHANGELOG.md`. The game lists it in ☰ > What's new and a dot on the menu says so after an update.
 3. Push to `main`.
 
 ### Good to know

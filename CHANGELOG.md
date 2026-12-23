@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.52.2 · 🔕 Quieter updates
+
+_2026-12-23_
+
+- No more banner while you play: a small "Update" button by the menu, never during a fight
+- News is in ☰ > What's new, with a dot when there is something to read
+
 ## 0.52.1 · 🗼 Look up at the Tower
 
 _2026-12-23_

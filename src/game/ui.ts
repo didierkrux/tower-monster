@@ -264,21 +264,23 @@ export class Ui {
     $("#btn-sfx").onclick = sfx;
   }
 
-  /** A newer version of the game is online. */
-  updateBanner(refresh: () => void, title = ""): void {
-    this.banner(title ? t("news.new", { title }) : t("update.text"), t("update.button"), refresh);
+  /** A newer version is online: a small button by the menu, out of sight during fights (see style.css). */
+  offerUpdate(refresh: () => void, title = ""): void {
+    const el = $("#update");
+    el.textContent = t("update.button");
+    el.title = title ? t("news.new", { title }) : t("update.text");
+    el.onclick = refresh;
+    el.classList.remove("hidden");
   }
 
-  /** A line at the top of the screen with one button, and ✕ to hide it. */
-  banner(text: string, button: string, action: () => void): void {
-    const el = $("#update");
-    el.innerHTML = `<span>${esc(text)}</span><button class="primary">${esc(button)}</button><button class="later">✕</button>`;
-    el.classList.remove("hidden");
-    el.querySelector<HTMLButtonElement>(".primary")!.onclick = () => {
-      el.classList.add("hidden");
-      action();
-    };
-    el.querySelector<HTMLButtonElement>(".later")!.onclick = () => el.classList.add("hidden");
+  /** Something unread in What's new. */
+  setNewsDot(on: boolean): void {
+    $("#btn-news").classList.toggle("dot", on);
+    this.menuDot();
+  }
+
+  private menuDot(): void {
+    $("#btn-menu").classList.toggle("dot", !!document.querySelector("#btn-news.dot, #btn-friends.dot"));
   }
 
   closePanel(): void {
@@ -342,8 +344,8 @@ export class Ui {
 
   /** A red dot on the menu (and its Friends button) while friend requests wait. */
   setFriendBadge(n: number): void {
-    $("#btn-menu").classList.toggle("dot", n > 0);
     $("#btn-friends").classList.toggle("dot", n > 0);
+    this.menuDot();
   }
 
   onHelpButton(f: () => void): void {

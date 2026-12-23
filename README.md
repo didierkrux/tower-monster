@@ -18,9 +18,9 @@ ever seen, one floor of monsters at a time.
 
 - **Monster Village**: homes, villagers, six shops and three training rooms, all of which you walk into. It dresses up by
   the date (Christmas from 1 December to 6 January, `season.ts`); `?season=christmas` or `?season=none` tries one.
-- **The Tower**: the violet portal of the hall leads to any level you have reached. A level is three
+- **The Tower**: the violet portal of the reception leads to any level you have reached. A level is three
   rooms in a row, each harder: beat every monster and the gate opens to the next room, and in the last one a green
-  portal opens to the next level. The blue one (E) goes back to the hall. Every 5 levels a Guardian is waiting in the last room,
+  portal opens to the next level. The blue one (E) goes back to the reception. Every 5 levels a Guardian is waiting in the last room,
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
@@ -53,15 +53,15 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the moon, on Mars, in the hall and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the moon, on Mars, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: type the same **team name** in ☰ > Friends & team, open a team link, or press the button on a friend's card. Any
   number of players. Each account stays in its team on that device until it leaves.
 - **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for
   everyone, and the whole team goes up together, from room to room too. Helping a friend beyond your own level pays coins but doesn't unlock yours.
 - **Friends**: walk up to someone and press E, or use a friend code. The list shows who is online and where, live.
-- **Chat** (💬 or Enter): with your team and your friends online. The last 100 messages stay on the device.
-- **Leaderboard** (☰ menu, or the board in the hall): the highest level each player has reached.
+- **Chat** (the chat button, or Enter): with your team and your friends online. The last 100 messages stay on the device.
+- **Leaderboard** (☰ menu, or the board in the reception): the highest level each player has reached.
 - **Safety**: only teammates can affect your fight, and only teammates and friends can write to you or invite you. Games prove
   to each other that they know the team's name or code; it is never sent.
 
@@ -89,10 +89,10 @@ Physical keys, the same on AZERTY and QWERTY:
 | H | throw the spear, far (with a spear in hand) |
 | K, F or right click | cast the spell (1-9 to pick one, L or a tap on the spell slot for the next) |
 | R / T / B / N | health potion / mana potion / bomb / nuclear bomb |
-| I (or 🎒, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
-| E | buy, talk, the hall portal and the exit on a floor (other doors and portals: automatic) |
-| G, Shift + 1-9 (or 💃) | dance an unlocked dance |
-| Enter or 💬 | chat with your team and friends |
+| I (or the bag button, or tap the weapon slot) | bag: switch weapon or spell, drink a potion |
+| E | buy, talk, the reception portal and the exit on a floor (other doors and portals: automatic) |
+| G, Shift + 1-9 (or the dance button) | dance an unlocked dance |
+| Enter or the chat button | chat with your team and friends |
 | mouse | click in the game: the mouse turns the camera (Esc frees it) |
 | wheel, + / − | zoom, in every view |
 | V | view: Behind (default), Classic, First person (your hand and weapon in front of you), Top, Far |
@@ -132,7 +132,7 @@ nothing to set up. There is **no server to run**:
 
 ### Publishing a new version
 
-1. Raise `version` in `package.json`. Once it is online, open games offer to refresh.
+1. Raise `version` in `package.json`. Once it is online, open games offer to update.
 2. If players will notice the change, add it to `src/game/changelog.ts` (French and English) and run `npm test -- -u` to
    rewrite `CHANGELOG.md`. The game lists it in ☰ > What's new and a dot on the menu says so after an update.
 3. Push to `main`.

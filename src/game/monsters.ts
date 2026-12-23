@@ -44,6 +44,11 @@ export interface MonsterInfo {
 }
 
 /** A monster's numbers on a floor (the ones it fights with), with its name in the current language. */
+/** The hardest blow of a monster in a level, as shown to players: the one it deals in the last room. */
+export function topHit(m: MonsterInfo): number {
+  return Math.max(1, Math.round(m.damage * ROOM_HIT[ROOM_HIT.length - 1]));
+}
+
 export function monsterInfo(kind: MonsterKind, floor: number, boss = false): MonsterInfo {
   const s = STATS[kind], name = tr(s.name);
   return {

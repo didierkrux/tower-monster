@@ -2,6 +2,17 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.55.0 · Big check-up
+
+_2026-12-23_
+
+- In a team: whoever fought in the first rooms does get their reward, and nobody lands alone in the last room
+- Play time: you can finish your whole level, not just the current room
+- Monsters' damage is shown as what they really deal
+- Friends: "last seen" is more accurate
+- On phones: bigger buttons and less tiny text
+- The same words everywhere: your bag, your nickname, the Tower's reception
+
 ## 0.54.5 · A lighter logo
 
 _2026-12-23_

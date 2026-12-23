@@ -193,6 +193,7 @@ export class Multiplayer {
   private onMail(pk: string, m: NetMsg): void {
     const name = text(m.name, 16) || "?";
     if (m.t === "here") {
+      markSeen(pk);
       this.far.set(pk, { name, area: text(m.area, 40), tag: text(m.tag, 40), others: m.others === true, seen: performance.now(), since: this.far.get(pk)?.since ?? performance.now() });
       if (m.ask === true && !document.hidden) this.here(pk, false);
     } else if (m.t === "away") this.far.delete(pk);
@@ -284,7 +285,7 @@ export class Multiplayer {
   mateRoom(floor: number): number {
     let room = 0;
     if (this.net.team) for (const r of this.remotes.values()) {
-      if (!r.state || !this.net.isMate(r.id) || performance.now() - r.lastSeen > (r.relayed ? 10_000 : 5000)) continue;
+      if (!r.state || !this.net.isMate(r.id) || performance.now() - r.lastSeen > (r.relayed ? 10_000 : 2500)) continue; // not someone who just left
       const at = floorIn(r.state.area);
       if (at.floor && floorId(at.floor) === floor) room = Math.max(room, at.room);
     }
@@ -361,6 +362,7 @@ export class Multiplayer {
     if (auth && !this.wasAuthority) {
       for (const m of g.monsters) if (m.mirror) m.takeOver(); // the one running the floor left: carry on
       if (!g.isCleared() && g.monsters.length && g.monsters.every((m) => !m.alive)) g.teamCleared(); // they left before saying it was won
+      else if (!g.isCleared() && !g.monsters.length && g.area) g.spawnRoom(g.area); // they left before sharing the room's monsters
     } else if (!auth) {
       // Someone got here first: their monsters are the real ones.
       for (const m of g.monsters) if (!m.mirror) m.dispose();
@@ -390,6 +392,8 @@ export class Multiplayer {
     r.relayed = this.net.isRelayed(id);
     const s = cleanState(m), was = r.state?.area;
     r.apply(s);
+    const pk = this.net.accountOf(id);
+    if (pk && this.game.isFriend(pk)) markSeen(pk);
     // A teammate goes up while I'm not in the levels: say so, once.
     if (was && !was.startsWith("floor") && s.area.startsWith("floor") && this.net.isMate(id)) this.game.mateWentUp(s.name, floorIn(s.area).floor);
   }

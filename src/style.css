@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-f
 #game { display: block; width: 100vw; height: 100vh; height: 100dvh; }
 .hidden { display: none !important; }
 button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 9px 16px; background: #3a3450; color: #fff; font-weight: 600; }
-button:hover:not(:disabled) { filter: brightness(1.2); }
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.2); } } /* not on phones, where it sticks after a tap */
 button.primary { background: linear-gradient(#8a5cff, #6a3ce0); }
 button:disabled { opacity: 0.4; cursor: default; }
 kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 5px; background: #fff; color: var(--ink); font-weight: 800; text-align: center; }
@@ -56,7 +56,6 @@ body[data-planet="mars"] .coin { background-image: url("/coin-mars.png"); }
 .slot .name { font-size: 10.5px; line-height: 1.1; text-align: center; font-weight: 700; }
 .slot .count { position: absolute; top: 3px; right: 5px; font-size: 12px; font-weight: 900; }
 .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgb(0 0 0 / 0.6); }
-#help { position: absolute; top: 58px; right: 14px; font-size: 11.5px; line-height: 1.5; text-align: right; opacity: 0.85; text-shadow: 0 1px 3px #000; }
 #prompt { position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: var(--panel); font-weight: 800; font-size: 17px; }
 
 #toast { position: fixed; top: 26%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 3px 6px #000; }
@@ -135,7 +134,7 @@ body.can-use #touch .use { display: block; animation: pulse 0.9s infinite altern
 @keyframes pulse { to { box-shadow: 0 0 0 8px rgb(255 255 255 / 0.25); } }
 
 /* Touch layout: hints off, action bar at the top, everything a bit smaller. */
-body.touch #help, body.touch #mouse-hint { display: none !important; }
+body.touch #mouse-hint { display: none !important; }
 body.touch #slots { bottom: auto; top: 64px; gap: 4px; }
 body.touch .slot { width: 56px; height: 46px; }
 body.touch .slot .name { font-size: 9px; }
@@ -176,15 +175,14 @@ body.touch #toast .t { font-size: 30px; }
 }
 
 .nametag { font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
-.nametag.me { color: #ffe066; }
-#touch .bomb { right: calc(max(24px, var(--sar)) + 190px); bottom: 34px; width: 50px; height: 50px; font-size: 20px; }
+.nametag.me { color: #ecbb5c; }
 
 /* Team list and update banner */
 #team { display: grid; gap: 3px; margin-top: 4px; }
 #team .mate { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
 #team .mate span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #team .mate i { font-style: normal; font-size: 10px; opacity: 0.9; }
-#team .mate.me span { color: #ffe066; }
+#team .mate.me span { color: #ecbb5c; }
 #team .bar { height: 8px; border-width: 1px; }
 #team .bar > div { background: linear-gradient(#7dff8a, #2ca83a); }
 /* A new version is online: a small button under the menu's, never during a fight. */
@@ -205,7 +203,6 @@ body.installed #btn-full { display: none; }
 #touch .jump { bottom: calc(136px + var(--sab)); }
 #touch .crouch { bottom: calc(104px + var(--sab)); }
 #touch .use { bottom: calc(172px + var(--sab)); }
-#touch .bomb { bottom: calc(34px + var(--sab)); }
 @media (max-width: 900px), (max-height: 520px) {
   #stats { top: max(8px, var(--sat)); left: max(8px, var(--sal)); }
   #top-buttons { top: max(8px, var(--sat)); right: max(8px, var(--sar)); }
@@ -236,9 +233,7 @@ body.touch .slot { width: 46px; height: 42px; }
 body.touch .slot .name { font-size: 8px; }
 
 /* ---- Tidy HUD: two buttons, everything else in the menu ---------------- */
-#help { display: none !important; }
 #top-buttons button { font-size: 20px; padding: 6px 12px; min-width: 44px; }
-#dialog .help-text { line-height: 1.9; font-size: 15px; }
 #objective:empty { display: none; }
 /* Phones: action bar at the bottom between the joystick and the buttons. */
 body.touch #slots { top: auto; bottom: calc(10px + var(--sab)); }
@@ -266,7 +261,7 @@ body.can-chat #btn-chat { display: inline-flex; }
 #chat-log .line { align-self: flex-start; max-width: 100%; padding: 5px 10px; border-radius: 10px; background: rgb(20 16 32 / 0.72);
   color: #fff; font-size: 14px; line-height: 1.3; word-wrap: break-word; transition: opacity 2s; }
 #chat-log .line b { color: #ffd23f; margin-right: 4px; }
-#chat-log .line.me b { color: #8fe3ff; }
+#chat-log .line.me b { color: #ffe9c4; }
 #chat-log .line.fading { opacity: 0; }
 #chat-log .line i { font-style: normal; opacity: 0.55; font-size: 11px; margin-right: 6px; }
 /* Closed: only new lines, over the game. Open: the whole history, scrollable. */
@@ -317,7 +312,6 @@ body.touch #chat { bottom: auto; top: 64px; left: 50%; transform: translateX(-50
 body.touch #bossbar { top: calc(max(6px, var(--sat)) + 38px); width: min(340px, 40vw); }
 body.touch #prompt { bottom: auto; top: calc(max(6px, var(--sat)) + 52px); padding: 7px 14px; font-size: 14px; max-width: 46vw; }
 body.touch.has-boss #prompt { top: calc(max(6px, var(--sat)) + 84px); }
-body.touch #where #objective { font-size: 11px; line-height: 1.2; }
 
 /* A weapon (or anything on show) up close: its description and numbers under the prompt. */
 #prompt.detailed { max-width: min(460px, 90vw); text-align: center; }
@@ -325,11 +319,11 @@ body.touch #where #objective { font-size: 11px; line-height: 1.2; }
 #prompt .stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; }
 #prompt .stats span { font-size: 12px; background: rgb(255 255 255 / 0.12); padding: 2px 7px; border-radius: 6px; }
 body.touch #prompt.detailed { padding: 6px 10px; }
-body.touch #prompt .desc { font-size: 11.5px; margin-top: 2px; }
+body.touch #prompt .desc { font-size: 12.5px; margin-top: 2px; }
 body.touch #prompt .stats { gap: 3px; margin-top: 4px; }
-body.touch #prompt .stats span { font-size: 10.5px; padding: 1px 6px; }
+body.touch #prompt .stats span { font-size: 12px; padding: 1px 6px; }
 body.touch #prompt.detailed { max-width: 41vw; }
-body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius: 8px; background: rgb(20 16 32 / 0.75); }
+body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius: 5px; background: rgb(40 35 46 / 0.82); }
 
 /* Rarity ranks */
 .tier { align-self: flex-start; display: inline-block; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 6px;
@@ -381,7 +375,6 @@ body.has-spear #touch .throw { display: block; }
 #menu #btn-account { font-size: 17px; font-weight: 800; padding: 8px 14px; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #menu .tiles button { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; font-size: 14px; font-weight: 700; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
-#menu .tiles i { font-style: normal; font-size: 30px; line-height: 1; }
 #menu .menu-foot { display: flex; gap: 10px; margin-top: 12px; }
 #menu .menu-foot button { flex: 1; font-size: 14px; padding: 9px 8px; background: none; border: 1px solid var(--line); }
 #menu .settings { display: grid; gap: 6px; }
@@ -415,7 +408,6 @@ body.touch .slot .name { display: none; }
 .news { list-style: none; margin: 0 0 12px; padding: 0 6px 0 0; text-align: left; max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .news > li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #ffffff1c; }
 .news > li:first-child { border-top: 0; }
-.news i { font-style: normal; font-size: 26px; width: 34px; text-align: center; flex: none; }
 .news h3 { margin: 0; font-size: 16px; }
 .news h3 b { font-size: 11px; background: #2f9e55; color: #fff; border-radius: 6px; padding: 2px 7px; vertical-align: 2px; }
 .news small { opacity: 0.65; }
@@ -516,7 +508,6 @@ body:not(.touch) .tabs { flex-wrap: wrap; } /* no swiping with a mouse */
 #trying div { display: flex; gap: 8px; }
 #trying button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 11px; background: #3b3358; color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap; }
 #trying button.primary { background: linear-gradient(#8f63ff, #6a3fe0); }
-#trying button:disabled { opacity: 0.45; cursor: default; }
 body.trying #touch, body.trying #slots, body.trying #prompt { visibility: hidden; }
 .card .actions { flex-wrap: wrap; }
 .card .actions button { flex: 1 1 auto; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
@@ -599,17 +590,16 @@ body.touch .card button.more { min-height: 34px; padding-right: 20px; }
 @media (max-width: 640px) { .map { grid-template-columns: 1fr; } }
 @media (max-height: 480px) {
   .map { gap: 7px; } .map section { padding: 7px; gap: 5px 8px; } .map .globe { width: 34px; height: 34px; } .map .who b { font-size: 14px; } .map .who small { font-size: 10.5px; }
-  #menu .tiles { gap: 7px; } #menu .tiles button { padding: 9px 4px; } #menu .tiles i { font-size: 26px; }
+  #menu .tiles { gap: 7px; } #menu .tiles button { padding: 9px 4px; }
   .controls section > div { font-size: 12px; min-height: 28px; gap: 6px; } .controls section > div > span { min-width: 34px; } .controls { gap: 4px 12px; }
 }
 .controls kbd { color: #fff; }
 .card.custom { display: block; }
 .places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .places button { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 96px; padding: 8px 6px; font-size: 14px; font-weight: 700; background: color-mix(in srgb, var(--c) 24%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
-.places i { font-style: normal; font-size: 32px; line-height: 1; }
 @media (max-width: 640px) { .places { grid-template-columns: repeat(3, 1fr); } }
 @media (max-height: 480px) {
-  .places { gap: 7px; } .places button { min-height: 64px; padding: 5px 4px; font-size: 12.5px; gap: 3px; } .places i { font-size: 23px; }
+  .places { gap: 7px; } .places button { min-height: 64px; padding: 5px 4px; font-size: 12.5px; gap: 3px; }
   /* The map and the chosen level's button fit on a phone without scrolling. */
   #panel .box:has(.map) .sub { display: none; }
   .map .dots button { min-height: 32px; }

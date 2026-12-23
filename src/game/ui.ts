@@ -106,6 +106,7 @@ export class Ui {
   private slotsKey = "";
 
   constructor() {
+    pokeTheMonster($("#logo"), $("#title"));
     const noFocus = (el: HTMLElement) => el.addEventListener("mousedown", (e) => e.preventDefault());
     const langBtn = $("#btn-lang");
     noFocus(langBtn);
@@ -274,6 +275,7 @@ export class Ui {
   /** A newer version is online: a small button by the menu, out of sight during fights (see style.css). */
   offerUpdate(refresh: () => void, title = ""): void {
     const el = $("#update");
+    el.dataset.i18n = "update.button"; // follows the language
     el.textContent = t("update.button");
     el.title = title ? t("news.new", { title }) : t("update.text");
     el.onclick = refresh;
@@ -290,8 +292,18 @@ export class Ui {
     $("#btn-menu").classList.toggle("dot", !!document.querySelector("#btn-news.dot, #btn-friends.dot"));
   }
 
-  closePanel(): void {
+  /** `reopening`: the same window comes back in a moment (after asking the network), with its arrow back to the menu. */
+  closePanel(reopening = false): void {
+    const from = this.backTo;
     this.closeCurrentPanel?.();
+    if (reopening && from) {
+      this.backTo = from;
+      setTimeout(() => !this.panelOpen && this.backTo === from && (this.backTo = null), 9000); // it never came back
+    }
+  }
+  /** What opens next comes from the game, not from the menu: no arrow back. */
+  noBack(): void {
+    this.backTo = null;
   }
   private closeCurrentPanel: (() => void) | null = null;
 
@@ -397,6 +409,8 @@ export class Ui {
     document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
       el.innerHTML = t(el.dataset.i18n as Parameters<typeof t>[0]);
     });
+    // Buttons that are only a picture: their name, for screen readers.
+    document.querySelectorAll<HTMLElement>("[data-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.label as Parameters<typeof t>[0])));
     document.querySelectorAll<HTMLButtonElement>("#lang-switch button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     $("#btn-lang b").textContent = lang === "fr" ? "Français" : "English";
     $("#version").textContent = `v${__APP_VERSION__}`;
@@ -586,6 +600,7 @@ export class Ui {
         this.dialogValues = [...el.querySelectorAll<HTMLInputElement>("input")].map((i) => i.value);
         this.dialogValue = this.dialogValues[0] ?? "";
         el.classList.add("hidden");
+        clearTimeout(listen); // closed at once: the listener must not arrive afterwards and stay
         window.removeEventListener("keydown", onKey, true);
         this.panelOpen = false;
         this.forgetBack();
@@ -616,7 +631,7 @@ export class Ui {
           if (e.code === "Enter" || (e.code === "KeyE" && !keys.careful)) close(0);
         }
       };
-      setTimeout(() => window.addEventListener("keydown", onKey, true), 150);
+      const listen = setTimeout(() => window.addEventListener("keydown", onKey, true), 150);
       el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
       if (back) el.querySelector<HTMLButtonElement>(".back")!.onclick = () => this.goBack(() => close(buttons.length - 1));
       // Open at the top (focusing a button would scroll down to it).
@@ -767,7 +782,7 @@ export class Ui {
     if (document.pointerLockElement) document.exitPointerLock();
     this.panelOpen = true;
     const el = $("#trying");
-    el.innerHTML = `<b>${esc(title)}</b><div><button class="back">${esc(t("shop.back"))}</button><button class="primary" ${affordable ? "" : "disabled"}>${esc(buy)}</button></div>`;
+    el.innerHTML = `<b>${esc(title)}</b><div><button class="back">${esc(t("shop.back"))}</button><button class="primary" ${affordable ? "" : "disabled"}>${rich(buy)}</button></div>`;
     el.classList.remove("hidden");
     document.body.classList.add("trying");
     return new Promise((done) => {
@@ -928,7 +943,6 @@ export class Ui {
 
   /** The logo screen: shows "loading" until called, then the accounts to play with. */
   chooseAccount(): Promise<string> {
-    if (!$("#logo .poke")) pokeTheMonster($("#logo"), $("#title"));
     $("#title").classList.remove("hidden");
     $("#title-loading").classList.add("hidden");
     return new Promise((done) => {

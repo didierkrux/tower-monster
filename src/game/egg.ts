@@ -7,14 +7,8 @@ import { iconUrl } from "./icons";
 const LINES = 4, ANGRY = 5, BURST = 10;
 
 export function pokeTheMonster(logo: HTMLElement, screen: HTMLElement): void {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "poke";
-  btn.setAttribute("aria-label", "Monster");
-  btn.innerHTML = `<img alt="" src="/logo-monster.webp" />`;
-  const say = document.createElement("div");
-  say.className = "say hidden";
-  logo.append(btn, say);
+  // Both are in index.html, so that the logo is whole from the first moment.
+  const btn = logo.querySelector<HTMLButtonElement>(".poke")!, say = logo.querySelector<HTMLElement>(".say")!;
   let pokes = 0, hide = 0;
   const speak = (text: string, ms = 1400) => {
     say.textContent = text;
@@ -63,5 +57,8 @@ function rain(screen: HTMLElement): void {
     sky.append(drop);
   }
   screen.append(sky);
-  setTimeout(() => (audio.play("coin"), sky.remove()), 4400);
+  setTimeout(() => {
+    if (!screen.classList.contains("hidden")) audio.play("coin");
+    sky.remove();
+  }, 4400);
 }

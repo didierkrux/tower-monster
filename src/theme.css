@@ -9,7 +9,7 @@
   --ink: #211d27; --cream: #ffe9c4; --gold: #ecbb5c; --gold-dark: #b58a50;
   --slate: #4b4452; --slate-dark: #37313e; --slate-deep: #28232e; --slate-light: #6b6272;
   --stone: #91857d; --stone-dark: #756a72; --stone-light: #b3a89c;
-  --red: #c9574f; --blue: #4a78b4; --green: #5b935a;
+  --red: #c9574f; --blue: #4a78b4; --green: #5b935a; --green-dark: #44784a; /* behind small white text */
   --panel: rgb(55 49 62 / 0.95); --line: rgb(255 255 255 / 0.16);
   --title: Signs, Bungee, system-ui, sans-serif;
   /* lit from above, in shadow underneath, with a dark outline: every block in the game is */
@@ -25,8 +25,8 @@ button, #reward button, #trying button, #skip-trip, .older summary {
   font-weight: 700; border: 0; border-radius: 4px; background: var(--stone-dark); color: #fff; box-shadow: var(--block); }
 button.primary, #reward button.primary, #trying button.primary { background: var(--gold); color: #3a2205; font-weight: 800; }
 button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.25), 0 0 0 2px var(--ink); }
-button:disabled, button.primary:disabled { opacity: 1; background: #544d59; color: #bfb5b8; box-shadow: 0 0 0 2px var(--ink); }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+button:disabled, button.primary:disabled, #trying button:disabled { opacity: 1; background: #544d59; color: #bfb5b8; box-shadow: 0 0 0 2px var(--ink); }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 kbd, .controls kbd, #reward kbd { border-radius: 3px; border: 0; background: var(--cream); color: var(--ink); box-shadow: inset 0 -3px 0 rgb(120 80 30 / 0.45), 0 0 0 2px var(--ink); padding: 2px 7px 4px; }
 .controls kbd.pic { background: none; box-shadow: none; padding: 0; } .controls kbd.pic .ic { width: 28px; height: 28px; }
 input, .card input, #timeup input, .pt-form input, #dialog .team-code input, #chat-form input {
@@ -65,7 +65,7 @@ input::placeholder { color: #6f645f; opacity: 1; }
 #tip.hidden { display: none; }
 #reward { padding: 14px 20px; box-shadow: 0 0 0 3px var(--gold), 0 0 0 6px var(--ink); }
 #reward h3 { color: var(--cream); } #reward p:first-of-type { color: var(--gold); }
-#update { background: var(--green); box-shadow: var(--block); }
+#update { background: var(--green-dark); box-shadow: var(--block); }
 .slot { border: 0; border-radius: 5px; background: linear-gradient(transparent 62%, rgb(29 26 38 / 0.72) 62%), #a99c8e; box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.3), 0 0 0 2px var(--ink), 0 0 0 4px var(--slate-light); }
 #slots { gap: 11px; bottom: 18px; }
 .slot.selected { box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.3), 0 0 0 2px var(--ink), 0 0 0 5px var(--gold); }
@@ -117,7 +117,7 @@ body.touch #guide i { width: 54px; height: 54px; }
 .card { border: 0; border-radius: 5px; background: var(--slate); box-shadow: inset 0 2px 0 rgb(255 233 184 / 0.14), 0 0 0 2px var(--ink); }
 .card .title { font-size: 16.5px; color: var(--cream); }
 .card .desc { opacity: 1; color: #f1ebe6; }
-.card .badge { border-radius: 3px; background: var(--green); color: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
+.card .badge { border-radius: 3px; background: var(--green-dark); color: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
 .card .stats span, #prompt .stats span { border-radius: 3px; background: rgb(0 0 0 / 0.28); }
 .card .thumb, .card .img { border-radius: 4px; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c, #e8d4b0) 24%, #fbf3e6), #cbbba5); box-shadow: inset 0 3px 0 rgb(60 45 40 / 0.22), 0 0 0 2px var(--ink); }
 .card .icon { border-radius: 4px; box-shadow: var(--block); }
@@ -153,26 +153,28 @@ body.touch #guide i { width: 54px; height: 54px; }
 .map .earth .globe { background: url(/icons/earth.webp) center / contain no-repeat; } .map .moon .globe { background: url(/icons/moon.webp) center / contain no-repeat; } .map .mars .globe { background: url(/icons/mars.webp) center / contain no-repeat; }
 .map .who b { font-weight: 900; color: var(--cream); } .map .who small { opacity: 1; color: #d8cec8; }
 .map .dots { gap: 8px; } .map .dots button { border: 0; border-radius: 4px; background: var(--slate-light); }
-.map .dots .won { background: var(--green); } .map .dots .next { background: var(--gold); color: #3a2205; }
+.map .dots .won { background: var(--green-dark); } .map .dots .next { background: var(--gold); color: #3a2205; }
 .map .dots .boss { border-radius: 4px; box-shadow: inset 0 4px 0 var(--red), inset 0 -4px 0 rgb(0 0 0 / 0.28), 0 0 0 2px var(--ink); }
 .map .dots .on { box-shadow: var(--block), 0 0 0 5px var(--cream); }
 .map .dots button:disabled { opacity: 1; background: rgb(0 0 0 / 0.25); color: #a0959c; box-shadow: none; }
+/* A guardian's level keeps its red top when chosen or locked. */
+.map .dots .boss.on { box-shadow: inset 0 4px 0 var(--red), inset 0 -4px 0 rgb(0 0 0 / 0.28), 0 0 0 2px var(--ink), 0 0 0 5px var(--cream); } .map .dots .boss:disabled { box-shadow: inset 0 4px 0 rgb(201 87 79 / 0.6); }
 
 /* Lists */
 #dialog table.lb td { border-bottom: 2px solid rgb(0 0 0 / 0.22); } #dialog table.lb tr.me td { background: rgb(255 201 58 / 0.22); }
 #dialog table.lb td.rank b { display: inline-grid; place-items: center; min-width: 30px; height: 28px; border-radius: 4px; font-size: 15px; }
 #dialog table.lb .m1, #dialog table.lb .m2, #dialog table.lb .m3 { color: #3a2205; box-shadow: var(--block); }
 #dialog table.lb .m1 { background: var(--gold); } #dialog table.lb .m2 { background: #cfd3de; } #dialog table.lb .m3 { background: #d98d4f; }
-.news > li { border-top: 2px solid rgb(0 0 0 / 0.22); } .news h3 { font-family: inherit; font-weight: 800; color: var(--cream); } .news h3 b { border-radius: 3px; background: var(--green); }
+.news > li { border-top: 2px solid rgb(0 0 0 / 0.22); } .news h3 { font-family: inherit; font-weight: 800; color: var(--cream); } .news h3 b { font-size: 12px; border-radius: 3px; background: var(--green-dark); }
 .news small { opacity: 1; color: #d8cec8; } .older summary { background: var(--slate-light); list-style: none; margin: 3px; }
 .controls h3 { font-family: inherit; font-weight: 900; font-size: 17px; } #chat-log .line { border-radius: 4px; background: rgb(40 35 46 / 0.82); } #chat-log .line b { color: var(--gold); }
 #chat.open #chat-log { border-radius: 5px; background: rgb(40 35 46 / 0.7); } #chat-form { gap: 10px; } #chat-form button { background: var(--gold); color: #3a2205; border-radius: 4px; }
 #timeup { background: var(--slate-deep); } #timeup .moon .ic { width: 84px; height: 84px; } #timeup .again b { font-family: var(--title); font-weight: 400; } #timeup .switch { background: var(--slate-light); }
-#rotate { background: var(--slate-deep) !important; font-family: var(--title); font-weight: 400 !important; }
+#rotate { background: var(--slate-deep) !important; }
 
 @media (max-width: 900px), (max-height: 520px) {
   #stats { gap: 7px; } #coins .coin { width: 24px; height: 24px; }
-  #top-buttons { gap: 9px; } .modal h2, #panel h2 { font-size: 19px; }
+  #top-buttons { gap: 9px; } .modal h2, #panel h2, #menu .menu-head h2 { font-size: 19px; }
   .cards { gap: 11px; } #slots { gap: 9px; }
   #toast .t { -webkit-text-stroke-width: 5px; } #where { padding: 3px 10px 5px; } #location { font-size: 15px; } body.touch #where #objective, #objective { font-size: 12.5px; }
 }
@@ -181,6 +183,10 @@ body.touch #guide i { width: 54px; height: 54px; }
   .places { gap: 10px; } .places img { width: 36px; height: 36px; } .map .globe { width: 38px; height: 38px; } .map .dots { gap: 6px; } .map { gap: 9px; }
   #timeup .moon .ic { width: 48px; height: 48px; } #rooms i .ic { width: 20px; height: 20px; }
 }
+* { scrollbar-color: var(--slate-light) transparent; }
+body:not(.touch) #prompt { bottom: 106px; } /* clear of the chosen slot's gold ring */
+/* Fingers: nothing to press under 44px. */
+body.touch :is(#menu button, #lang-switch button, #chat-form button, #timeup button, #gl-lost button, #skip-trip, .older summary, #update, .card button.more, .buttons button, .tabs button, #reward button, #top-buttons button) { min-height: 44px; }
 /* A real border, so that nothing inside a window covers it. */
 .modal .box { border: 3px solid var(--gold-dark); box-shadow: inset 0 0 0 2px var(--slate-deep), 0 0 0 4px var(--ink), 0 14px 0 2px rgb(0 0 0 / 0.3); }
 #dialog .box { background: var(--slate-dark); }
@@ -246,4 +252,4 @@ body.touch #where { max-width: 50vw; }
 .egg-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
 .egg-rain img { position: absolute; top: -90px; height: auto; animation: egg-fall linear both; }
 @keyframes egg-fall { to { transform: translateY(calc(100vh + 120px)) rotate(var(--turn)); } }
-@media (prefers-reduced-motion: reduce) { #logo, #guide i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #logo, #guide i, #logo .poke { animation: none !important; } .egg-rain { display: none; } }

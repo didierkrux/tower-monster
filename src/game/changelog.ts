@@ -5,6 +5,14 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.55.0", date: "2026-12-23", title: { fr: "Grande révision", en: "Big check-up" }, items: [
+    { fr: "En équipe : celui qui a combattu dans les premières salles reçoit bien sa récompense, et personne n'arrive seul dans la dernière salle", en: "In a team: whoever fought in the first rooms does get their reward, and nobody lands alone in the last room" },
+    { fr: "Temps de jeu : on peut finir son niveau en entier, pas seulement la salle en cours", en: "Play time: you can finish your whole level, not just the current room" },
+    { fr: "Les dégâts affichés des monstres sont ceux qu'ils font vraiment", en: "Monsters' damage is shown as what they really deal" },
+    { fr: "Amis : « vu pour la dernière fois » est plus juste", en: "Friends: \"last seen\" is more accurate" },
+    { fr: "Sur téléphone : des boutons plus grands et des textes moins petits", en: "On phones: bigger buttons and less tiny text" },
+    { fr: "Les mêmes mots partout : ton sac, ton pseudo, l'accueil de la Tour", en: "The same words everywhere: your bag, your nickname, the Tower's reception" },
+  ] },
   { version: "0.54.5", date: "2026-12-23", title: { fr: "Un logo plus léger", en: "A lighter logo" }, items: [
     { fr: "Le nom du jeu n'a plus de fond sombre derrière ses lettres", en: "The game's name no longer has a dark background behind its letters" },
   ] },

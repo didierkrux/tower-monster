@@ -42,7 +42,11 @@ export function onLangChange(f: () => void): void {
 
 /** Pick the current language from a { fr, en } pair. */
 export function tr(text: Text): string {
-  return text[lang];
+  return lang === "fr" ? typo(text.fr) : text.en;
+}
+/** French puts a space before ! ? : ; and inside « »: a non-breaking one, so that no line starts with the sign. */
+function typo(s: string): string {
+  return s.replace(/ (?=[!?:;»])/g, "\u00a0").replace(/« /g, "«\u00a0");
 }
 
 const STRINGS = {
@@ -108,7 +112,7 @@ const STRINGS = {
   "acc.mine": { fr: "Mes comptes", en: "My accounts" },
   "acc.new": { fr: "Nouveau compte", en: "New account" },
   "acc.errEmpty": { fr: "Écris ton pseudo d'abord.", en: "Type your nickname first." },
-  "acc.errTaken": { fr: "Ce pseudo existe déjà sur cet ordinateur.", en: "That nickname is already on this computer." },
+  "acc.errTaken": { fr: "Ce pseudo existe déjà sur cet appareil.", en: "That nickname is already on this device." },
   "acc.deleteBtn": { fr: "Supprimer ce compte", en: "Delete this account" },
   "acc.deleteQ": { fr: "Supprimer le compte {name} ? Sa partie sera perdue.", en: "Delete the account {name}? Its game will be lost." },
   "acc.menuTitle": { fr: "Ton compte : {name}", en: "Your account: {name}" },
@@ -124,11 +128,7 @@ const STRINGS = {
   "acc.switch": { fr: "Changer de compte", en: "Switch account" },
   "acc.linkBad": { fr: "Lien de compte inconnu", en: "Unknown account link" },
   "acc.linkBad.sub": { fr: "Choisis ou crée ton compte ici.", en: "Pick or create your account here." },
-  "acc.yes": { fr: "Changer", en: "Switch" },
   "acc.no": { fr: "Rester", en: "Stay" },
-  "title.play": { fr: "Jouer", en: "Play" },
-  "title.continue": { fr: "Continuer", en: "Continue" },
-  "title.new": { fr: "Nouvelle partie", en: "New game" },
   "title.credits": {
     fr: "Personnages : Meebits (Larva Labs) · Animations : Bailey, MeebCo · Kit : meebits-kit",
     en: "Characters: Meebits (Larva Labs) · Animations: Bailey, MeebCo · Kit: meebits-kit",
@@ -136,8 +136,8 @@ const STRINGS = {
   "ctl.move": { fr: "Bouger", en: "Move" },
   "ctl.fight": { fr: "Se battre", en: "Fight" },
   "ctl.rest": { fr: "Le reste", en: "The rest" },
-  "ctl.walk": { fr: "se déplacer", en: "run around" },
-  "ctl.walk.t": { fr: "se déplacer", en: "run around" },
+  "ctl.walk": { fr: "se déplacer", en: "move around" },
+  "ctl.walk.t": { fr: "se déplacer", en: "move around" },
   "ctl.look": { fr: "clique, puis bouge la souris pour regarder", en: "click, then move the mouse to look" },
   "ctl.look.t": { fr: "glisse pour regarder", en: "drag to look" },
   "ctl.zoom": { fr: "zoom (ou la molette)", en: "zoom (or the wheel)" },
@@ -184,16 +184,15 @@ const STRINGS = {
   "map.beaten": { fr: "{n} réussis", en: "{n} beaten" },
   "acc.saving": { fr: "Enregistrement en ligne…", en: "Saving online…" },
   "acc.saved": { fr: "✓ Tout est enregistré en ligne", en: "✓ Everything is saved online" },
-  "wal.skins": { fr: "Tes skins", en: "Your skins" },
+  "wal.skins": { fr: "Mes Meebits", en: "My Meebits" },
   "wal.mine": { fr: "Ceux que tu as achetés, et ceux de ton wallet.", en: "The ones you bought, and the ones in your wallet." },
   "wal.more": { fr: "D'autres skins", en: "More skins" },
-  "wal.more.desc": { fr: "La boutique de skins en a plein : garçons, filles, robots, éléphants…", en: "The skins shop has plenty: boys, girls, robots, elephants…" },
+  "wal.more.desc": { fr: "La boutique de skins en a plein : garçons, filles, robots, éléphants…", en: "The skin shop has plenty: boys, girls, robots, elephants…" },
   close: { fr: "Fermer (Échap)", en: "Close (Esc)" },
   "key.space": { fr: "Espace", en: "Space" },
   "slot.health": { fr: "Vie", en: "Health" },
   "slot.mana": { fr: "Mana", en: "Mana" },
 
-  "loading.meebit": { fr: "Ton Meebit arrive…", en: "Your Meebit is on its way…" },
   "loading.skin": { fr: "Le Meebit #{n} arrive…", en: "Meebit #{n} is on its way…" },
   "landed.title": { fr: "Bienvenue dans le village des monstres !", en: "Welcome to Monster Village!" },
   "landed.christmas": { fr: "Joyeux Noël ! Regarde, il neige sur le village.", en: "Merry Christmas! Look, it's snowing on the village." },
@@ -205,15 +204,15 @@ const STRINGS = {
   "mars.landed": { fr: "Bienvenue sur Mars !", en: "Welcome to Mars!" },
   "mars.landed.sub": { fr: "Ici, tes armes frappent 6 fois plus fort. Et parfois, il pleut quelques gouttes !", en: "Your weapons hit 6 times harder here. And sometimes a few drops of rain fall!" },
   "mars.outside": { fr: "Sortir sur Mars", en: "Go out onto Mars" },
-  "mars.leave": { fr: "Retourner sur la Lune en fusée", en: "Fly the rocket back to the moon" },
-  "moon.back": { fr: "Te revoilà sur la Lune !", en: "Back on the moon!" },
+  "mars.leave": { fr: "Retourner sur la Lune en fusée", en: "Fly the rocket back to the Moon" },
+  "moon.back": { fr: "Te revoilà sur la Lune !", en: "Back on the Moon!" },
   "moon.name": { fr: "La Lune", en: "The Moon" },
   "moon.go": { fr: "Aller sur la Lune", en: "Go to the Moon" },
   "moon.card": { fr: "Tu as réussi tous les niveaux de la Terre ! Traverse le vortex : une autre Tour t'attend sur la Lune.", en: "You beat every level on Earth! Fly through the vortex: another Tower awaits you on the Moon." },
   "moon.start": { fr: "Décoller", en: "Take off" },
-  "moon.landed": { fr: "Bienvenue sur la Lune !", en: "Welcome to the moon!" },
+  "moon.landed": { fr: "Bienvenue sur la Lune !", en: "Welcome to the Moon!" },
   "moon.landed.sub": { fr: "Ici, on saute très haut, et tes armes frappent 3 fois plus fort !", en: "You jump really high here, and your weapons hit 3 times harder!" },
-  "moon.outside": { fr: "Sortir sur la Lune", en: "Go out onto the moon" },
+  "moon.outside": { fr: "Sortir sur la Lune", en: "Go out onto the Moon" },
   "moon.skip": { fr: "Passer", en: "Skip" },
   "sign.earth": { fr: "LA TERRE", en: "EARTH" },
   "earth.card": { fr: "Retourne au village des monstres. Dehors, le portail bleu « LA TERRE » y mène aussi.", en: "Back to Monster Village. Outside, the blue \"EARTH\" portal takes you there too." },
@@ -372,7 +371,6 @@ const STRINGS = {
     en: "You keep all your coins.",
   },
   "dead.retry": { fr: "Recommencer", en: "Try again" },
-  "dead.ok": { fr: "Retour au village", en: "Back to the village" },
 
   "fx.noMana": { fr: "Pas assez de mana", en: "Not enough mana" },
   "fx.coins": { fr: "+{n} pièces", en: "+{n} coins" },
@@ -392,7 +390,7 @@ const STRINGS = {
   "bar.rate": { fr: "{n}/s", en: "{n}/s" },
   "shop.price": { fr: "{verb} · {n} ◎", en: "{verb} · {n} ◎" },
   "shop.equipped": { fr: "Équipée", en: "Equipped" },
-  "shop.refund": { fr: "Nouvelles limites (armes 3★, sorts 5★, vie 200) : +{n} pièces rendues !", en: "New limits (weapons 3★, spells 5★, health 200): {n} coins given back!" },
+  "shop.refund": { fr: "Nouvelles limites (armes 3★, sorts 5★, vie 200) : +{n} pièces rendues !", en: "New limits (weapons 3★, spells 5★, health 200): +{n} coins given back!" },
   "shop.key.touch": { fr: "N° {k}", en: "No. {k}" },
   "shop.key": { fr: "Touche {k}", en: "Key {k}" },
   "shop.selected": { fr: " · choisi", en: " · selected" },
@@ -418,7 +416,7 @@ const STRINGS = {
   "type.robot.desc": { fr: "Une tête en métal et une antenne rouge. Peu de joueurs en ont un.", en: "A metal head and a red antenna. Few players have one." },
   "type.skeleton.desc": { fr: "Rien que des os ! Même les monstres de la Tour sont impressionnés.", en: "Nothing but bones! Even the Tower's monsters are impressed." },
   "type.visitor.desc": { fr: "Venu d'une autre planète, avec sa peau verte et ses bras très longs.", en: "Come from another planet, with green skin and very long arms." },
-  "type.dissected.desc": { fr: "Peau transparente : on voit son cerveau et ses os. Le plus rare de tous les Meebits.", en: "See-through skin: you can see the brain and bones. The rarest Meebits of all." },
+  "type.dissected.desc": { fr: "Peau transparente : on voit son cerveau et ses os. Le plus rare de tous les Meebits.", en: "See-through skin: you can see the brain and bones. The rarest Meebit of all." },
   "tier.common": { fr: "Commun", en: "Common" },
   "tier.uncommon": { fr: "Peu commun", en: "Uncommon" },
   "tier.rare": { fr: "Rare", en: "Rare" },
@@ -437,12 +435,11 @@ const STRINGS = {
   "shop.badNumber": { fr: "Numéro invalide", en: "Invalid number" },
   "shop.badNumber.sub": { fr: "Les Meebits vont de 1 à 20000.", en: "Meebits go from 1 to 20000." },
   "stat.damage": { fr: "Dégâts {n}", en: "Damage {n}" },
-  "stat.damageUp": { fr: "Dégâts {n} ➜ {m}", en: "Damage {n} ➜ {m}" },
   "stat.dps": { fr: "{n} dégâts/s", en: "{n} damage/s" },
   "stat.throw.touch": { fr: "Se lance loin quand rien n'est tout près (ou bouton ➶) : {n} dégâts", en: "Flies far when nothing is close (or the ➶ button): {n} damage" },
   "stat.throw": { fr: "Se lance loin quand rien n'est tout près (ou touche H) : {n} dégâts", en: "Flies far when nothing is close (or H key): {n} damage" },
   "stat.mars": { fr: "×{n} sur Mars", en: "×{n} on Mars" },
-  "stat.moon": { fr: "×{n} sur la Lune", en: "×{n} on the moon" },
+  "stat.moon": { fr: "×{n} sur la Lune", en: "×{n} on the Moon" },
   "stat.push": { fr: "Repousse {n}", en: "Push {n}" },
   "stat.hp": { fr: "{n} PV", en: "{n} HP" },
   "width.narrow": { fr: "Frappe droit devant", en: "Strikes straight ahead" },
@@ -460,7 +457,6 @@ const STRINGS = {
   "levels.count": { fr: "{r} salles · {n} monstres", en: "{r} rooms · {n} monsters" },
   "levels.monster": { fr: "{name} {hp} PV ⚔ {dmg}", en: "{name} {hp} HP ⚔ {dmg}" },
   "stat.range": { fr: "Portée {n} m", en: "Reach {n} m" },
-  "stat.rate": { fr: "{n} coups/s", en: "{n} hits/s" },
   "stat.heals": { fr: "Soigne {n}", en: "Heals {n}" },
   "stat.regen": { fr: "puis {n}/s pendant {s} s", en: "then {n}/s for {s} s" },
   "stat.blast": { fr: "Explosion {n} m", en: "Blast {n} m" },
@@ -495,7 +491,7 @@ const STRINGS = {
   "sign.tower": { fr: "LA TOUR", en: "THE TOWER" },
   "sign.reception": { fr: "ACCUEIL", en: "RECEPTION" },
   "sign.next": { fr: "NIVEAU SUIVANT", en: "NEXT LEVEL" },
-  "sign.floors": { fr: "ÉTAGES", en: "FLOORS" },
+  "sign.floors": { fr: "NIVEAUX", en: "LEVELS" },
 
   "mouse.hint": { fr: "Clique dans le jeu pour tourner la caméra avec la souris (Échap pour la libérer)", en: "Click in the game to turn the camera with the mouse (Esc to free it)" },
   rotate: { fr: "Tourne ton téléphone pour jouer en paysage", en: "Turn your phone sideways to play" },
@@ -505,8 +501,8 @@ const STRINGS = {
   "team.placeholder": { fr: "Nom d'équipe", en: "Team name" },
   "team.go": { fr: "C'est parti", en: "Let's go" },
   "team.short": { fr: "Il faut au moins 3 lettres ou chiffres.", en: "At least 3 letters or digits, please." },
-  "team.told": { fr: "Tes amis tapent « {code} » dans ☰ → Amis et équipe pour te rejoindre.", en: "Your friends type “{code}” in ☰ → Friends & team to join you." },
-  "team.alone": { fr: "Personne d'autre n'est en ligne pour l'instant. Les autres doivent taper « {code} ».", en: "Nobody else is online yet. The others need to type “{code}”." },
+  "team.told": { fr: "Tes amis tapent « {code} » dans ☰ → Amis et équipe pour te rejoindre.", en: "Your friends type \"{code}\" in ☰ → Friends & team to join you." },
+  "team.alone": { fr: "Personne d'autre n'est en ligne pour l'instant. Les autres doivent taper « {code} ».", en: "Nobody else is online yet. The others need to type \"{code}\"." },
   "team.count": { fr: "{n} joueurs", en: "{n} players" },
   "team.code": { fr: "Équipe {code}", en: "Team {code}" },
   "team.you": { fr: "toi", en: "you" },
@@ -533,8 +529,8 @@ const STRINGS = {
   "update.button": { fr: "Mettre à jour", en: "Update" },
   "news.older": { fr: "Versions précédentes", en: "Earlier versions" },
   "tl.title": { fr: "Niveau de l'équipe", en: "Team level" },
-  "tl.low": { fr: "Celui de {name}, le moins avancé : il compte pour tous.", en: "{name}'s level, the least far: it counts for everyone." },
-  "tl.mine": { fr: "C'est ton prochain niveau : personne n'est moins avancé que toi.", en: "That's your next level: nobody is less far than you." },
+  "tl.low": { fr: "Celui de {name}, le moins avancé : il compte pour tous.", en: "{name}'s level, the furthest behind: it counts for everyone." },
+  "tl.mine": { fr: "C'est ton prochain niveau : personne n'est moins avancé que toi.", en: "That's your next level: nobody is behind you." },
   "tl.there": { fr: "Déjà sur place : {name}", en: "Already there: {name}" },
   "tl.you": { fr: "Toi", en: "You" },
   "tl.go": { fr: "Jouer en équipe", en: "Play with the team" },
@@ -565,8 +561,8 @@ const STRINGS = {
     en: "2. Open Tower Monster from your home screen: it fills the screen, without Safari's bars.",
   },
   "fs.iosAccount": {
-    fr: "Pour retrouver ta partie dans l'appli, copie d'abord le lien de ton compte (☰, puis ton nom), puis colle-le sur l'écran de départ de l'appli.",
-    en: "To find your game in the app, first copy your account link (☰, then your name), then paste it on the app's start screen.",
+    fr: "Pour retrouver ta partie dans l'appli, copie d'abord le lien de ton compte (☰ → ton pseudo), puis colle-le sur l'écran de départ de l'appli.",
+    en: "To find your game in the app, first copy your account link (☰ → your nickname), then paste it on the app's start screen.",
   },
   "fs.other": {
     fr: "Ce navigateur ne permet pas le plein écran. Essaie avec Chrome, Firefox ou Safari, ou ajoute le jeu à ton écran d'accueil.",
@@ -574,8 +570,8 @@ const STRINGS = {
   },
   "acc.recover": { fr: "J'ai déjà un compte", en: "I already have an account" },
   "acc.recoverHelp": {
-    fr: "Sur l'appareil où tu joues déjà, ouvre ☰, touche ton nom et copie le lien de ton compte (ou note son code). Puis colle-le ici.",
-    en: "On the device where you already play, open ☰, tap your name and copy your account link (or note its code). Then paste it here.",
+    fr: "Sur l'appareil où tu joues déjà, ouvre ☰, touche ton pseudo et copie le lien de ton compte (ou note son code). Puis colle-le ici.",
+    en: "On the device where you already play, open ☰, tap your nickname and copy your account link (or note its code). Then paste it here.",
   },
   "acc.paste": { fr: "Lien ou code du compte", en: "Account link or code" },
   "acc.pasteClip": { fr: "Coller", en: "Paste" },
@@ -595,8 +591,7 @@ const STRINGS = {
   "inv.dances": { fr: "Danses", en: "Dances" },
   "levels.continue": { fr: "Continuer", en: "Continue" },
   "lb.updating": { fr: "Mise à jour…", en: "Updating…" },
-  "inv.button": { fr: "Sac", en: "Bag" },
-  "inv.title": { fr: "Ton inventaire", en: "Your inventory" },
+  "inv.title": { fr: "Ton sac", en: "Your bag" },
   "inv.sub.touch": { fr: "Change d'arme ou de sort, bois une potion.", en: "Switch weapon or spell, drink a potion." },
   "inv.sub": { fr: "Change d'arme ou de sort, bois une potion. Touche I pour l'ouvrir.", en: "Switch weapon or spell, drink a potion. Key I opens it." },
   "inv.drink": { fr: "Boire", en: "Drink" },
@@ -654,7 +649,7 @@ const STRINGS = {
   "train.over": { fr: "Terminé : {n} points", en: "Time's up: {n} points" },
   "train.record": { fr: "Nouveau record : {n} points !", en: "New record: {n} points!" },
   "train.record.sub": { fr: "L'ancien était {old}.", en: "The old one was {old}." },
-  "acc.rename": { fr: "Changer de nom", en: "Change name" },
+  "acc.rename": { fr: "Changer de pseudo", en: "Change nickname" },
   "acc.renameLabel": { fr: "Ton nouveau pseudo (16 caractères au plus) :", en: "Your new nickname (16 characters at most):" },
   "acc.renameSave": { fr: "Enregistrer", en: "Save" },
   "acc.renamed": { fr: "Tu t'appelles maintenant {name}", en: "You are now {name}" },
@@ -731,7 +726,7 @@ const STRINGS = {
   "fr.playWith": { fr: "Jouer avec {name}", en: "Play with {name}" },
   "fr.inviteThem": { fr: "Inviter {name} dans ton équipe", en: "Invite {name} to your team" },
   "fr.now": { fr: "{name} et toi êtes amis !", en: "You and {name} are friends!" },
-  "fr.now.sub": { fr: "Approche-toi, ou ouvre ☰ → Amis, pour jouer ensemble.", en: "Walk up to them, or open ☰ → Friends, to play together." },
+  "fr.now.sub": { fr: "Approche-toi, ou ouvre ☰ → Amis et équipe, pour jouer ensemble.", en: "Walk up to them, or open ☰ → Friends & team, to play together." },
   "fr.askTitle": { fr: "{name} veut être ton ami", en: "{name} wants to be your friend" },
   "fr.askText": { fr: "Entre amis, on peut discuter et jouer ensemble d'un seul bouton. Accepte seulement quelqu'un que tu connais.", en: "Friends can chat and play together with one button. Only accept someone you know." },
   "fr.later": { fr: "Plus tard", en: "Later" },
@@ -757,7 +752,7 @@ const STRINGS = {
   "fr.notFound": { fr: "Aucun joueur avec ce code.", en: "No player with that code." },
   "fr.nearby": { fr: "Joue en ce moment près de toi", en: "Playing near you right now" },
   "fr.newRequest": { fr: "{name} veut être ton ami !", en: "{name} wants to be your friend!" },
-  "fr.newRequest.sub": { fr: "Ouvre ☰ puis Amis pour répondre.", en: "Open ☰ then Friends to answer." },
+  "fr.newRequest.sub": { fr: "Ouvre ☰ → Amis et équipe pour répondre.", en: "Open ☰ → Friends & team to answer." },
   "fr.inviteTitle": { fr: "{name} t'invite dans son équipe", en: "{name} invites you to their team" },
   "fr.inviteText": { fr: "Vous combattrez les mêmes monstres dans la Tour, et partagerez les pièces.", en: "You'll fight the same monsters in the Tower and share the coins." },
   "fr.inviteYes": { fr: "Rejoindre", en: "Join" },
@@ -791,5 +786,6 @@ export function t(key: Key, vars: Record<string, string | number> = {}): string 
   const touch = typeof document !== "undefined" && document.body?.classList.contains("touch");
   let s = ((touch && (STRINGS as Record<string, Text>)[`${key}.touch`]) || STRINGS[key])[lang];
   if (money) s = s.replace(/\{n\} (pièces|coins)/, `{n} ${money[lang]}`);
-  return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+  s = s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+  return lang === "fr" ? typo(s) : s;
 }

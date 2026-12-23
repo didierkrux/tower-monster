@@ -6,7 +6,7 @@ import { CLOTHES, GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS,
 import { TIER_COLOR } from "./meebitTypes";
 import { buildClothes, dress } from "./clothes";
 import { buildGear } from "./gear";
-import { t, tr } from "./i18n";
+import { getLang, t, tr } from "./i18n";
 import { disposeMerged, mergeStatic } from "./merge";
 import { Npc } from "./npc";
 import { Collider } from "./physics";
@@ -266,7 +266,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
         const card = actions.card(i);
         if (!card) return "";
         const act = card.actions.find((a) => a.look) ?? card.actions.find((a) => !a.disabled) ?? card.actions[0];
-        return `${card.title} : ${act.label}`;
+        return `${card.title}${getLang() === "fr" ? "\u00a0: " : ": "}${act.label}`;
       },
     });
     interactables.push(it);

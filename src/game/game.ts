@@ -13,7 +13,7 @@ import {
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { meebitType, type Tier, TIER_COLOR, TYPE_COUNT, TYPE_TIER } from "./meebitTypes";
-import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor } from "./monsters";
+import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, monsterInfo, monstersFor, topHit } from "./monsters";
 import { leap, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
@@ -79,8 +79,8 @@ const VIEWS: View[] = ["classic", "behind", "first", "top", "far"];
 /** v2: everyone starts once in the view from behind (the new default), then their choice is kept. */
 const _guide = new Vector3();
 const VIEW_KEY = "tower-monster-view-v2";
-/** The version last played here, to say what came since. */
 const RELOAD_KEY = "tower-monster-reloaded-for";
+/** The version last played here, to say what came since. */
 const NEWS_KEY = "tower-monster-news-seen";
 function loadView(): View {
   try {
@@ -379,7 +379,7 @@ export class Game {
     }
     if (this.timeUp) return this.ui.breakClock(clock(breakLeft(s, now)));
     // In the middle of a fight: a few minutes to finish it, then a moment to enjoy the victory.
-    if (this.area?.kind === "floor" && !this.roomDone && !this.player.dead) this.lastFight = performance.now();
+    if (this.area?.kind === "floor" && !this.cleared && !this.player.dead) this.lastFight = performance.now();
     if (left > -GRACE_SEC && performance.now() - this.lastFight < 8000) {
       if (this.leftBefore > 0) this.ui.toast(t("pt.finish"), t("pt.finish.sub"), 5);
       this.leftBefore = left;
@@ -615,7 +615,7 @@ export class Game {
     this.input.reset();
     const s = this.save;
     const again = (job: () => unknown) => () => {
-      this.ui.closePanel();
+      this.ui.closePanel(true);
       this.mode = "busy";
       void Promise.resolve(job()).then(() => {
         this.mode = "play";
@@ -980,7 +980,7 @@ export class Game {
     let online = this.mp.online();
     // Act, then reopen the list so it shows the change.
     const act = (job: () => Promise<unknown>) => async () => {
-      this.ui.closePanel();
+      this.ui.closePanel(true);
       this.ui.loading(t("fr.loading"));
       await job();
       this.ui.loading(null);
@@ -1061,7 +1061,7 @@ export class Game {
         title: t("fr.add"), desc: t("fr.typeTheirs"),
         input: { placeholder: t("fr.codePlaceholder"), min: 0, max: 0 },
         actions: [{ label: t("fr.send"), primary: true, onClick: (v) => void (async () => {
-          this.ui.closePanel();
+          this.ui.closePanel(true);
           this.ui.loading(t("fr.loading"));
           const who = await findByCode(v ?? "");
           const other = who && who.id !== this.myId ? who : null;
@@ -1133,6 +1133,7 @@ export class Game {
 
   private async showPending(): Promise<void> {
     const p = this.pending.shift()!;
+    this.ui.noBack();
     const friend = p.kind === "friend";
     if (Date.now() > p.until || (friend && this.isFriend(p.from))) return;
     this.mode = "busy";
@@ -1549,7 +1550,12 @@ export class Game {
 
   /** On to the next room, or to the one the team is in. */
   private enterRoom(room: number): void {
-    this.go(() => this.makeFloor(this.floor, room), () => this.announceRoom());
+    const fought = this.fought; // having fought in an earlier room counts for the level's reward
+    this.go(() => {
+      const area = this.makeFloor(this.floor, room);
+      this.fought = fought;
+      return area;
+    }, () => this.announceRoom());
   }
 
   /** A level, from its first room or from the one where the team is fighting. */
@@ -1572,6 +1578,13 @@ export class Game {
       nextRoom: () => this.enterRoom(this.room + 1),
       isRoomDone: () => this.roomDone,
     }, floor, room);
+    this.spawnRoom(area);
+    return area;
+  }
+
+  /** The monsters of the room the player is in. Also when a teammate who ran the room left before sharing them. */
+  spawnRoom(area: Area): void {
+    const floor = this.floor, room = this.room, theme = themeOf(floor);
     for (const spec of monstersFor(floor, monsterKinds(floor), room)) {
       const m = new Monster(spec.kind, floor, spec.boss, this.ui.layer, theme.accent, room);
       const a = Math.random() * Math.PI * 2;
@@ -1583,7 +1596,6 @@ export class Game {
       area.group.add(m.group);
       this.monsters.push(m);
     }
-    return area;
   }
 
   private announceFloor(): void {
@@ -1623,7 +1635,7 @@ export class Game {
       const m = monsterInfo(k, f);
       return {
         title: m.name, desc: m.desc, image: monsterThumb(k, f), actions: [],
-        stats: [t("stat.hp", { n: m.hp }), t("stat.damage", { n: m.damage }), t("mon.speed", { n: m.speed }), t(m.ranged ? "mon.ranged" : "mon.melee"), t("mon.coins", { n: m.coins })],
+        stats: [t("stat.hp", { n: m.hp }), t("stat.damage", { n: topHit(m) }), t("mon.speed", { n: m.speed }), t(m.ranged ? "mon.ranged" : "mon.melee"), t("mon.coins", { n: m.coins })],
       };
     }), () => {
       this.player.frozen = false;
@@ -1954,7 +1966,7 @@ export class Game {
         thumb: () => monsterThumb(boss ? guardianOf(kinds) : kinds[f % kinds.length], f),
         title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { r: ROOMS, n: monsterCount(f) })}`, icon: hex(theme.accent),
         stats: [
-          ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
+          ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: topHit(m) })),
           ...(dances.length ? [t("levels.dance", { name: dances.map((d) => tr(d.name)).join(", ") })] : []),
         ],
         badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,

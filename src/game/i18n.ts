@@ -518,6 +518,7 @@ const STRINGS = {
   "team.back.sub": { fr: "Te revoilà dans ton équipe !", en: "You're back in your team!" },
   "update.text": { fr: "Une nouvelle version du jeu est arrivée !", en: "A new version of the game is here!" },
   version: { fr: "Version {v}", en: "Version {v}" },
+  "menu.back": { fr: "Retour au menu", en: "Back to the menu" },
   "menu.news": { fr: "Nouveautés", en: "What's new" },
   "news.sub": { fr: "Tu joues à la version {v}.", en: "You're playing version {v}." },
   "news.fresh": { fr: "Nouveau", en: "New" },

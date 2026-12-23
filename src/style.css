@@ -75,7 +75,7 @@ body[data-planet="mars"] .coin { background-image: url("/coin-mars.png"); }
 #dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 #panel .box { width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
 #panel .head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
-#panel .head > div:first-child { flex: 1; }
+#panel .head > .names { flex: 1; }
 #panel h2 { margin: 0; }
 #panel .sub { opacity: 0.75; font-size: 14px; }
 #panel .coins { font-size: 22px; font-weight: 900; }
@@ -376,7 +376,8 @@ body.has-spear #touch .throw { display: block; }
 #menu .menu-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 #menu .menu-head h2 { flex: 1; margin: 0; font-size: 20px; }
 #menu .menu-head .close { margin-left: auto; padding: 8px 14px; }
-#menu .menu-head .back { padding: 8px 16px; }
+#menu .menu-head .back, #panel .head .back, #dialog .back-head .back { padding: 8px 16px; }
+#dialog .back-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; } #dialog .back-head h2 { margin: 0; }
 #menu #btn-account { font-size: 17px; font-weight: 800; padding: 8px 14px; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #menu .tiles button { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; font-size: 14px; font-weight: 700; background: rgb(255 255 255 / 0.08); border: 1px solid var(--line); }
@@ -448,7 +449,7 @@ body:not(.touch) .slot .name { white-space: normal; display: -webkit-box; -webki
 
 /* Fingers need room */
 body.touch #top-buttons button { min-height: 42px; min-width: 48px; }
-body.touch .modal .close, body.touch #menu .back { min-height: 44px; min-width: 48px; }
+body.touch .modal .close, body.touch .back { min-height: 44px; min-width: 48px; }
 body.touch .card .actions button, body.touch #dialog .buttons button { min-height: 42px; }
 
 body.touch .menu-links a { display: inline-block; padding: 10px 12px; }

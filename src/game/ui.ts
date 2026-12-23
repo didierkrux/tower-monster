@@ -321,17 +321,24 @@ export class Ui {
     menu.querySelectorAll<HTMLElement>("[data-go]").forEach((b) => (b.onclick = () => page(b.dataset.go!)));
     const btn = $("#btn-menu");
     btn.addEventListener("mousedown", (e) => e.preventDefault());
-    btn.onclick = () => {
-      if (!onOpen()) return;
+    this.openMenu = (at) => {
+      if (this.panelOpen || !onOpen()) return false;
       if (document.pointerLockElement) document.exitPointerLock();
+      this.backTo = null;
       this.panelOpen = true;
-      page("main");
+      page(at);
       menu.classList.remove("hidden");
+      return true;
     };
+    btn.onclick = () => this.openMenu("main");
     // Capture: close the menu before the button's own action runs.
     menu.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("button");
       if (e.target === menu || (b && !b.hasAttribute("data-stay"))) close();
+      if (b && !b.hasAttribute("data-stay") && !b.classList.contains("close")) {
+        this.backTo = b.closest<HTMLElement>(".page")!.dataset.page!;
+        this.forgetBack(1500);
+      }
     }, true);
     window.addEventListener("keydown", (e) => {
       if (e.code === "Escape" && !menu.classList.contains("hidden")) close();
@@ -339,6 +346,26 @@ export class Ui {
     this.closeMenu = close;
   }
   closeMenu: () => void = () => {};
+  private openMenu: (page: string) => boolean = () => false;
+
+  /** The menu page the open window was reached from: the window then has an arrow back to it. */
+  private backTo: string | null = null;
+  /** Back in the game: windows opened from now on don't come from the menu. */
+  private forgetBack(ms = 400): void {
+    const from = this.backTo;
+    if (from) setTimeout(() => !this.panelOpen && this.backTo === from && (this.backTo = null), ms);
+  }
+  private backButton(): string {
+    return this.backTo ? `<button class="back" title="${esc(t("menu.back"))}" aria-label="${esc(t("menu.back"))}">←</button>` : "";
+  }
+  /** Closes the window with `close`, then opens the menu where it was, once the game is ready for it. */
+  private goBack(close: () => void): void {
+    const page = this.backTo ?? "main";
+    close();
+    let tries = 0;
+    const open = () => !this.openMenu(page) && ++tries < 10 && setTimeout(open, 30);
+    setTimeout(open, 0);
+  }
 
   onFriendsButton(f: () => void): void {
     $("#btn-friends").onclick = f;
@@ -546,9 +573,10 @@ export class Ui {
     this.panelOpen = true;
     if (document.pointerLockElement) document.exitPointerLock();
     const el = $("#dialog");
+    const back = keys.choose || !$("#panel").classList.contains("hidden") ? "" : this.backButton(); // not over another window
     el.innerHTML = `<div class="box" tabindex="-1">
       ${speaker ? `<div class="speaker">${esc(speaker)}</div>` : ""}
-      <h2>${esc(title)}</h2>${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${html}
+      ${back ? `<div class="back-head">${back}<h2>${esc(title)}</h2></div>` : `<h2>${esc(title)}</h2>`}${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}${html}
       <div class="buttons">${buttons.map((b, i) => `<button data-i="${i}" class="${i === 0 ? "primary" : ""}">${esc(b)}</button>`).join("")}</div>
     </div>`;
     el.classList.remove("hidden");
@@ -559,6 +587,7 @@ export class Ui {
         el.classList.add("hidden");
         window.removeEventListener("keydown", onKey, true);
         this.panelOpen = false;
+        this.forgetBack();
         done(i);
       };
       const onKey = (e: KeyboardEvent) => {
@@ -588,6 +617,7 @@ export class Ui {
       };
       setTimeout(() => window.addEventListener("keydown", onKey, true), 150);
       el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => (b.onclick = () => close(Number(b.dataset.i))));
+      if (back) el.querySelector<HTMLButtonElement>(".back")!.onclick = () => this.goBack(() => close(buttons.length - 1));
       // Open at the top (focusing a button would scroll down to it).
       const box = el.querySelector<HTMLElement>(".box")!;
       box.focus({ preventScroll: true });
@@ -651,7 +681,7 @@ export class Ui {
       const cards = all.filter((c) => c.tab === undefined || c.tab === tab);
       const scroll = el.querySelector(".cards")?.scrollTop ?? 0;
       el.innerHTML = `<div class="box">
-        <div class="head"><div><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
+        <div class="head">${this.backButton()}<div class="names"><h2>${esc(title)}</h2><div class="sub">${esc(subtitle)}</div></div>
           <div class="coins"><span class="coin"></span>${coins()}</div>
           <button class="close" title="${esc(t("close"))}">✕</button></div>
         ${tabs.length > 1 ? `<div class="tabs">${tabs.map((x, i) => `<button data-t="${i}" class="${x === tab ? "on" : ""}">${esc(x)}</button>`).join("")}</div>` : ""}
@@ -669,6 +699,8 @@ export class Ui {
       if (drawn) el.querySelector(".cards")!.scrollTop = scroll; // stay where we were
       drawn = true;
       el.querySelector<HTMLButtonElement>(".close")!.onclick = close;
+      const back = el.querySelector<HTMLButtonElement>(".head .back");
+      if (back) back.onclick = () => this.goBack(close);
       el.querySelectorAll<HTMLButtonElement>(".tabs button").forEach((b) => (b.onclick = () => {
         this.panelTab.set(title, tabs[Number(b.dataset.t)]);
         drawn = false; // a new page starts at the top
@@ -707,6 +739,7 @@ export class Ui {
       el.classList.add("hidden");
       window.removeEventListener("keydown", onKey, true);
       this.panelOpen = false;
+      this.forgetBack();
       onClose();
     };
     this.closeCurrentPanel = close;

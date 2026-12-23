@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.54.1 · Back to the menu
+
+_2026-12-23_
+
+- An arrow ← at the top of every window opened from the menu takes you back to it
+- A new picture when the game is shared
+
 ## 0.54.0 · New home screen and new logo
 
 _2026-12-23_

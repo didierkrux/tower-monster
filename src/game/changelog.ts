@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.54.1", date: "2026-12-23", title: { fr: "Retour au menu", en: "Back to the menu" }, items: [
+    { fr: "Une flèche ← en haut de chaque fenêtre ouverte depuis le menu y ramène", en: "An arrow ← at the top of every window opened from the menu takes you back to it" },
+    { fr: "Une nouvelle image quand on partage le jeu", en: "A new picture when the game is shared" },
+  ] },
   { version: "0.54.0", date: "2026-12-23", title: { fr: "Nouvel accueil et nouveau logo", en: "New home screen and new logo" }, items: [
     { fr: "Un logo en grosses lettres carrées bien lisibles, entre une tour et un monstre", en: "A logo in big, clear, square letters, between a tower and a monster" },
     { fr: "La page d'accueil montre le vrai village du jeu", en: "The home screen shows the game's real village" },

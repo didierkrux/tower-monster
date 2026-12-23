@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.59.0 · Difficulty report
+
+_2026-12-23_
+
+- Settings → Difficulty report: the levels, rooms and monsters where players lose most
+- Everything stays on the device: nothing is sent
+
 ## 0.58.0 · Play together, in one place
 
 _2026-12-23_

@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.59.0", date: "2026-12-23", title: { fr: "Bilan de difficulté", en: "Difficulty report" }, items: [
+    { fr: "Réglages → Bilan de difficulté : les niveaux, salles et monstres où l'on perd le plus", en: "Settings → Difficulty report: the levels, rooms and monsters where players lose most" },
+    { fr: "Tout reste sur l'appareil : rien n'est envoyé", en: "Everything stays on the device: nothing is sent" },
+  ] },
   { version: "0.58.0", date: "2026-12-23", title: { fr: "Jouer ensemble, en un seul endroit", en: "Play together, in one place" }, items: [
     { fr: "Un bouton « Jouer ensemble » toujours visible en haut de l'écran (touche P)", en: "A \"Play together\" button always visible at the top of the screen (key P)" },
     { fr: "Invite qui tu veux avec un lien : l'équipe se crée toute seule", en: "Invite anyone with a link: the team makes itself" },

@@ -57,6 +57,8 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.
+- **Difficulty report** (`journal.ts`): tries, wins and defeats per level, with the room and the monster, kept in this device's
+  storage only and shown in ☰ > Settings > Difficulty report. Nothing is sent; "Copy the report" is how it reaches whoever tunes the game.
 - **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for
   everyone, and the whole team goes up together, from room to room too. Helping a friend beyond your own level pays coins but doesn't unlock yours.
 - **Friends**: walk up to someone and press E, or use a friend code. The list shows who is online and where, live.

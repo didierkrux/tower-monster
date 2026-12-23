@@ -19,6 +19,8 @@ import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
+import { clearJournal, LevelReport, noteDeath, noteTry, noteWin, report } from "./journal";
+import type { MonsterKind } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { look, setLook } from "./look";
@@ -222,6 +224,7 @@ export class Game {
     document.getElementById("btn-travel")!.onclick = () => this.openTravel();
     document.getElementById("btn-monsters")!.onclick = () => this.showMonsters();
     document.getElementById("btn-time")!.onclick = () => void this.openPlayTime();
+    document.getElementById("btn-report")!.onclick = () => this.showReport();
     document.getElementById("btn-logout")!.onclick = () => void this.logOut();
     this.ui.onFullscreenButton(() => void this.fullscreen());
     if (isInstalled()) document.body.classList.add("installed"); // home-screen app: already full screen
@@ -1588,6 +1591,7 @@ export class Game {
   private makeFloor(level: number, room = 0): Area {
     const floor = floorId(level);
     this.room = room = Math.max(room, this.mp.mateRoom(floor));
+    if (!room) noteTry(floor);
     this.roomDone = false;
     this.floor = floor;
     this.home = planetOf(floor);
@@ -1651,6 +1655,41 @@ export class Game {
   }
 
   /** The monster guide: each kind, with its numbers at the level this player is up to. */
+  /** ☰ > Settings > Difficulty report: where players got beaten on this device, to tune the game from facts. */
+  showReport(): void {
+    if (this.mode !== "play" || this.ui.isPanelOpen) return;
+    this.mode = "busy";
+    this.input.reset();
+    const line = (r: LevelReport) => {
+      const who = r.by ? monsterInfo(r.by.replace("!", "") as MonsterKind, r.floor, r.by.endsWith("!")).name : "";
+      return [
+        t("rep.line", { tries: r.tries, wins: r.wins, deaths: r.deaths }),
+        r.room === null ? "" : t("rep.room", { n: r.room + 1 }),
+        who ? t("rep.by", { name: who, n: r.byCount }) : "",
+      ].filter(Boolean);
+    };
+    const text = () => report().map((r) => `${levelShort(r.floor)}: ${line(r).join(" · ")}`).join("\n");
+    const cards = (): Card[] => {
+      const rows = report();
+      if (!rows.length) return [{ title: t("rep.empty"), desc: t("rep.empty.desc"), thumb: iconUrl("tip"), actions: [] }];
+      return [
+        { title: t("rep.share"), desc: t("rep.share.desc"), thumb: iconUrl("tip"), actions: [
+          { label: t("rep.copy"), primary: true, onClick: () => void (navigator.clipboard?.writeText(text()) ?? Promise.reject()).then(
+            () => this.ui.toast(t("rep.copied"), "", 2), () => this.ui.toast(t("fr.copyByHand"), "", 3)) },
+          { label: t("rep.reset"), onClick: () => (clearJournal(), void this.ui.redrawPanel()) },
+        ] },
+        ...rows.map((r): Card => ({
+          title: this.floorTitle(r.floor), thumb: iconUrl(r.deaths ? "skull" : "star"), stats: line(r),
+          badge: r.winRate === null ? undefined : t("rep.rate", { n: Math.round(r.winRate * 100) }), actions: [],
+        })),
+      ];
+    };
+    this.ui.panel(t("rep.title"), t("rep.sub"), cards, () => {
+      this.mode = "play";
+      this.input.reset();
+    }, () => this.save.coins);
+  }
+
   showMonsters(): void {
     if (this.mode !== "play") return;
     this.mode = "busy";
@@ -2109,6 +2148,7 @@ export class Game {
     this.cleared = true;
     const floor = this.floor;
     if (floor === this.lostOn) this.losses = 0;
+    noteWin(floor);
     const was = this.unlockedFloors(), isNew = this.unlockAfter(floor);
     const bonus = isNew ? firstWinCoins(floor, monsterKinds(floor)) : Math.round(10 * difficulty(floor));
     this.save.coins += bonus;
@@ -2517,6 +2557,7 @@ export class Game {
     const floor = this.floor;
     this.losses = this.lostOn === floor ? this.losses + 1 : 1;
     this.lostOn = floor;
+    noteDeath(floor, this.room, this.foe ? this.foe.kind + (this.foe.boss ? "!" : "") : undefined);
     const foe = this.foe && { name: this.foe.name, advice: this.foe.boss ? guardianMoves(floor).map((m) => t(`boss.${m}`)).join(" ") : tr(this.foe.stats.desc) };
     this.foe = null;
     const buy = this.picked(this.shopInfo("armory", false).cards()).find((c) => c.pick && c.cost! <= this.save.coins);

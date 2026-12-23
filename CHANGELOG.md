@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.62.1 · New share picture
+
+_2026-12-23_
+
+- The picture shown when the game is shared: at dusk, with more contrast
+
 ## 0.62.0 · Poke the home screen
 
 _2026-12-23_

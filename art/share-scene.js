@@ -38,7 +38,7 @@ export default async function stageShare(game) {
   monster("goblin", 1.35, 1, -0.45, 1.05);
   monster("slime", 2.45, 1.9, -0.3, 0.8);
 
-  // Nothing of the village: a lawn and the sky, so that the characters and the name stand out.
+  // Nothing of the village: a paved square at dusk and the sky, so that the characters and the name stand out.
   const keep = new Set();
   scene.traverse((o) => o.userData.share && o.traverse((x) => keep.add(x)));
   scene.traverse((o) => { if ((o.isMesh || o.isPoints) && !keep.has(o)) o.visible = false; });
@@ -48,8 +48,12 @@ export default async function stageShare(game) {
     m.receiveShadow = !basic;
     scene.add(m);
   };
-  block(60, 1, 14, 0, -0.5, 2, 0x4f9a48);
-  for (let i = 0; i < 46; i++) block(0.5 + (i % 3) * 0.3, 0.02, 0.3 + (i % 4) * 0.1, ((i * 7.31) % 15) - 7.5, 0.01, ((i * 3.17) % 8) - 3.5, i % 2 ? 0x5cab52 : 0x458c40);
+  block(60, 1, 14, 0, -0.5, 2, 0x6a6c8c);
+  for (let i = 0; i < 46; i++) block(0.5 + (i % 3) * 0.3, 0.02, 0.3 + (i % 4) * 0.1, ((i * 7.31) % 15) - 7.5, 0.01, ((i * 3.17) % 8) - 3.5, i % 2 ? 0x7a7c9d : 0x5b5d7b);
+  // Stars, and a moon rising beside the Tower.
+  for (let i = 0; i < 60; i++) { const k = 0.03 + (i % 3) * 0.015; block(k, k, 0.02, ((i * 5.77) % 11) - 5.5, 2.2 + ((i * 2.39) % 3), -9, 0xfff4d6, true); }
+  block(0.62, 0.62, 0.05, -4.05, 2.3, -9, 0xfff1c9, true);
+  for (const [x, y, k] of [[-4.2, 2.4, 0.16], [-3.92, 2.16, 0.12], [-4.0, 2.46, 0.08]]) block(k, k, 0.05, x, y, -8.9, 0xe6d3a3, true);
   // The Tower: square, of pale stone, rising out of the picture.
   const X = 3.2, STONE = 0xd8cdbd, EDGE = 0xb5a897, DARK = 0x8f8378;
   block(3, 12, 3, X, 5, -4, STONE);
@@ -66,8 +70,10 @@ export default async function stageShare(game) {
   c.width = 4;
   c.height = 512;
   const g = c.getContext("2d"), sky = g.createLinearGradient(0, 0, 0, 512);
-  sky.addColorStop(0, "#2f7fd0");
-  sky.addColorStop(0.75, "#a9dcff");
+  sky.addColorStop(0, "#1d1a4a");
+  sky.addColorStop(0.45, "#4a3a8e");
+  sky.addColorStop(0.72, "#c7669a");
+  sky.addColorStop(0.86, "#ffb070");
   g.fillStyle = sky;
   g.fillRect(0, 0, 4, 512);
   scene.background = new T.CanvasTexture(c);

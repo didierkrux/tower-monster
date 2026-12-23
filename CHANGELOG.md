@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.58.0 · Play together, in one place
+
+_2026-12-23_
+
+- A "Play together" button always visible at the top of the screen (key P)
+- Invite anyone with a link: the team makes itself
+- Two simple tabs: Play (who is online) and My friends (codes and requests)
+
 ## 0.57.2 · Comfier menus on phones
 
 _2026-12-23_

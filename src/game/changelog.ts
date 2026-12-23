@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.58.0", date: "2026-12-23", title: { fr: "Jouer ensemble, en un seul endroit", en: "Play together, in one place" }, items: [
+    { fr: "Un bouton « Jouer ensemble » toujours visible en haut de l'écran (touche P)", en: "A \"Play together\" button always visible at the top of the screen (key P)" },
+    { fr: "Invite qui tu veux avec un lien : l'équipe se crée toute seule", en: "Invite anyone with a link: the team makes itself" },
+    { fr: "Deux onglets simples : Jouer (qui est en ligne) et Mes amis (codes et demandes)", en: "Two simple tabs: Play (who is online) and My friends (codes and requests)" },
+  ] },
   { version: "0.57.2", date: "2026-12-23", title: { fr: "Menus plus confortables sur téléphone", en: "Comfier menus on phones" }, items: [
     { fr: "Dans les boutiques, le bouton pour acheter se voit sans faire défiler", en: "In shops, the buy button shows without scrolling" },
     { fr: "Les listes qui défilent s'estompent en bas : on voit qu'il y a une suite", en: "Lists that scroll fade out at the bottom: you can tell there is more" },

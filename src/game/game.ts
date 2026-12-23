@@ -200,6 +200,7 @@ export class Game {
     // The chat button shows when someone can read it: a teammate, or a friend online.
     // (or to read the history kept on this device).
     setInterval(() => document.body.classList.toggle("can-chat", !!this.player && (this.mp.canChat || this.ui.hasChatHistory)), 1000);
+    setInterval(() => this.ui.setTeamCount(this.mp.net.members.length), 1000);
     // Sound may only start after the player touches, clicks or presses a key.
     const unlock = () => audio.unlock();
     for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlock, { once: true, capture: true });
@@ -906,30 +907,41 @@ export class Game {
   }
   private adding = false;
 
-  /** The team: a name everyone types to be together, or who is in it. */
-  private teamCard(): Card {
+  /** Send or copy a link that brings whoever opens it into this team (made now if there is none). */
+  private inviteByLink(): void {
+    const made = !this.mp.net.team;
+    const url = this.mp.link(made ? this.mp.createTeam() : this.mp.net.team);
+    if (made) this.ui.redrawPanel();
+    const copy = () => void (navigator.clipboard?.writeText(url) ?? Promise.reject()).then(
+      () => this.ui.toast(t("team.copied"), "", 2), () => this.ui.toast(url, t("fr.copyByHand"), 6));
+    if (typeof navigator.share === "function" && document.body.classList.contains("touch")) {
+      void navigator.share({ title: "Tower Monster", text: t("team.shareText", { url }) }).catch((e) => (e as Error)?.name === "AbortError" || copy());
+    } else copy();
+  }
+
+  /** The team: who is in it, or how to make one (a link to send, or a name everyone types). */
+  private teamCardsFor(tab: string): Card[] {
     const n = this.mp.net;
-    if (!n.team) return {
-      title: t("team.card"), icon: "#7d5cff", thumb: iconUrl("team"), desc: t("team.card.desc"),
-      input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
-      actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
-        const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
-        if (!code) return this.ui.toast(t("team.short"), "", 3);
-        this.ui.closePanel();
-        this.mp.setTeam(code);
-        this.ui.toast(t("team.joined", { code }), t("team.told", { code }), 5);
-      } }],
-    };
+    const touch = typeof navigator.share === "function" && document.body.classList.contains("touch");
+    const invite = { label: t(touch ? "team.share" : "team.invite.go"), primary: true, onClick: () => this.inviteByLink() };
+    if (!n.team) return [
+      { tab, title: t("team.invite"), icon: "#7d5cff", thumb: iconUrl("team"), desc: t("team.invite.desc"), actions: [invite] },
+      { tab, title: t("team.name"), icon: "#7d5cff", thumb: iconUrl("key"), desc: t("team.card.desc"),
+        input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
+        actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
+          const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
+          if (!code) return this.ui.toast(t("team.short"), "", 3);
+          this.ui.closePanel();
+          this.mp.setTeam(code);
+          this.ui.toast(t("team.joined", { code }), t("team.told", { code }), 5);
+        } }] },
+    ];
     const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name));
-    return {
-      title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: iconUrl("team"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
+    return [{
+      tab, title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: iconUrl("team"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
       badge: names.length > 1 ? t("team.count", { n: names.length }) : undefined,
-      actions: [
-        { label: t("team.copy"), onClick: () => void (navigator.clipboard?.writeText(this.mp.link()) ?? Promise.reject()).then(
-          () => this.ui.toast(t("team.copied"), "", 2), () => this.ui.toast(this.mp.link(), t("fr.copyByHand"), 6)) },
-        { label: t("team.leave"), onClick: () => this.mp.setTeam("") },
-      ],
-    };
+      actions: [{ ...invite, primary: names.length < 2 }, { label: t("team.leave"), onClick: () => this.mp.setTeam("") }],
+    }];
   }
 
   /** Playing with others already, and this friend is alone: they come here rather than the other way round. */
@@ -1015,7 +1027,9 @@ export class Game {
       if (typeof navigator.share === "function") {
         mine.actions.push({ label: t("fr.shareCode"), onClick: () => void navigator.share({ title: "Tower Monster", text: shareText }).catch(() => {}) });
       }
-      list.push(this.teamCard());
+      const play = t("fr.tab.play"), mine2 = t("fr.tab.friends");
+      const team = this.teamCardsFor(play);
+      if (this.mp.net.team) list.push(...team); // who you're with, first
       for (const p of view.incoming) {
         list.push({ title: p.name, thumb: face(p.id), badge: t("fr.wants"), icon: "#ffb347", actions: [
           { label: t("fr.accept"), primary: true, onClick: act(() => this.changeFriend(p.id, "request", p.name)) },
@@ -1041,26 +1055,29 @@ export class Game {
         }
         actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
-        list.push({ title: p.name, state: r ? "online" : "offline", thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
+        list.push({ tab: r ? play : mine2, title: p.name, state: r ? "online" : "offline", thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
       };
       const friends = [...view.friends].sort((a, b) => a.name.localeCompare(b.name));
       friends.filter((p) => online.has(p.id)).forEach(friendCard);
+      if (!friends.some((p) => online.has(p.id)) && !this.mp.net.team) list.push({ tab: play, title: t("fr.nobody"), thumb: iconUrl("person"), icon: "#5d5a70", desc: t("fr.nobody.desc"), actions: [] });
+      if (!this.mp.net.team) list.push(...team);
       // Anyone playing now can be added with one button; those in the same place first.
       const known = new Set([...view.friends, ...view.outgoing, ...view.incoming].map((p) => p.id)), here = this.mp.areaKey();
       [...online].filter(([id]) => !known.has(id) && id !== this.myId).sort(([, a], [, b]) => Number(b.area === here) - Number(a.area === here)).slice(0, 8)
-        .forEach(([id, r]) => list.push({ title: r.name, thumb: face(id), desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
+        .forEach(([id, r]) => list.push({ tab: play, title: r.name, thumb: face(id), desc: t("fr.nearby"), icon: "#5ab0ff", actions: [
           { label: t("fr.addThem"), primary: true, onClick: () => void this.changeFriend(id, "request", r.name).then(() => this.ui.redrawPanel()) },
         ] }));
       friends.filter((p) => !online.has(p.id)).forEach(friendCard);
       for (const p of view.outgoing) {
-        list.push({ title: p.name, thumb: face(p.id), badge: t("fr.pending"), icon: "#8a8aa8", actions: [
+        list.push({ tab: mine2, title: p.name, thumb: face(p.id), badge: t("fr.pending"), icon: "#8a8aa8", actions: [
           { label: t("fr.cancel"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) },
         ] });
       }
+      mine.tab = mine2;
       list.push(mine);
       // Add a friend: by code, or someone playing nearby.
       list.push({
-        title: t("fr.add"), desc: t("fr.typeTheirs"),
+        tab: mine2, title: t("fr.add"), desc: t("fr.typeTheirs"),
         input: { placeholder: t("fr.codePlaceholder"), min: 0, max: 0 },
         actions: [{ label: t("fr.send"), primary: true, onClick: (v) => void (async () => {
           this.ui.closePanel(true);
@@ -3102,6 +3119,7 @@ export class Game {
         if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyN")) this.throwBomb("nuke");
         if (input.wasPressed("KeyI")) this.openInventory();
+        if (input.wasPressed("KeyP")) void this.openFriends();
         if (input.wasPressed("Enter")) this.openChat();
         if (input.wasPressed("KeyR")) this.usePotion("hp");
         if (input.wasPressed("KeyT")) this.usePotion("mana");

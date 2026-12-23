@@ -303,3 +303,10 @@ body.rewarding #touch .dance { visibility: hidden; }
   #panel .box { padding: 10px 14px; }
   body.touch #panel .tabs button { min-height: 38px; padding: 6px 14px; }
 }
+
+/* "Play together", always in reach: how many are with you on its corner. */
+#btn-together { position: relative; }
+#btn-together b { position: absolute; right: -5px; bottom: -5px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 3px; background: var(--green-dark); color: #fff; font-weight: 700; font-size: 13px; line-height: 20px; box-shadow: 0 0 0 2px var(--ink); }
+#btn-together b:empty { display: none; }
+#btn-together.dot::after { content: ""; position: absolute; top: -4px; right: -4px; border-radius: 2px; background: var(--red); box-shadow: 0 0 0 2px var(--ink); width: 11px; height: 11px; }
+body.film #btn-together { display: none !important; }

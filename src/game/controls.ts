@@ -12,14 +12,14 @@ const KEYS: [Key, Row[]][] = [
     ["ctl.attack", ["J", "{left}"]], ["ctl.spell", ["K", "{right}"]], ["ctl.pick", ["1–9"]], ["ctl.throw", ["H"]], ["ctl.hp", ["R"]], ["ctl.mana", ["T"]], ["ctl.bomb", ["B", "N"]],
   ]],
   ["ctl.rest", [
-    ["ctl.use", ["E"]], ["ctl.bag", ["I"]], ["ctl.menu", ["M"]], ["ctl.chat", ["{enter}"]], ["ctl.dance", ["G"]], ["ctl.danceN", ["{shift}", "1–9"]],
+    ["ctl.use", ["E"]], ["ctl.bag", ["I"]], ["ctl.together", ["P"]], ["ctl.menu", ["M"]], ["ctl.chat", ["{enter}"]], ["ctl.dance", ["G"]], ["ctl.danceN", ["{shift}", "1–9"]],
   ]],
 ];
 
 const TOUCH: [Key, Row[]][] = [
   ["ctl.move", [["ctl.walk.t", ["{leftT}"]], ["ctl.look.t", ["{rightT}"]], ["ctl.zoom.t", ["{two}"]], ["ctl.jump", ["⤒"]], ["ctl.crouch", ["⤓"]]]],
   ["ctl.fight", [["ctl.attack", ["⚔"]], ["ctl.spell", ["✦"]], ["ctl.throw", ["➶"]], ["ctl.slots.t", ["{slots}"]]]],
-  ["ctl.rest", [["ctl.use", ["E"]], ["ctl.bag", ["@bag"]], ["ctl.menu", ["@menu"]], ["ctl.chat", ["@chat"]], ["ctl.dance", ["@dance"]]]],
+  ["ctl.rest", [["ctl.use", ["E"]], ["ctl.bag", ["@bag"]], ["ctl.together", ["@friends"]], ["ctl.menu", ["@menu"]], ["ctl.chat", ["@chat"]], ["ctl.dance", ["@dance"]]]],
 ];
 
 export function controlsHtml(touch: boolean): string {

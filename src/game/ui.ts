@@ -382,6 +382,9 @@ export class Ui {
 
   onFriendsButton(f: () => void): void {
     $("#btn-friends").onclick = f;
+    const b = $("#btn-together");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.onclick = f;
   }
 
   onWalletButton(f: () => void): void {
@@ -389,8 +392,14 @@ export class Ui {
   }
 
   /** A red dot on the menu (and its Friends button) while friend requests wait. */
+  /** How many play with you, on the "Play together" button (nothing when alone). */
+  setTeamCount(n: number): void {
+    $("#btn-together b").textContent = n > 1 ? String(n) : "";
+  }
+
   setFriendBadge(n: number): void {
     $("#btn-friends").classList.toggle("dot", n > 0);
+    $("#btn-together").classList.toggle("dot", n > 0);
     this.menuDot();
   }
 

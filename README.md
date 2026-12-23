@@ -55,7 +55,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 - **Everyone sees everyone** in the village, on the moon, on Mars, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
-- **Teams**: type the same **team name** in ☰ > Friends & team, open a team link, or press the button on a friend's card. Any
+- **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.
 - **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for
   everyone, and the whole team goes up together, from room to room too. Helping a friend beyond your own level pays coins but doesn't unlock yours.

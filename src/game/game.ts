@@ -1,4 +1,5 @@
-import { levelShort, levelTitle, PLANET_ICON } from "./levels";
+import { icon, iconUrl } from "./icons";
+import { levelShort, levelTitle } from "./levels";
 import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Timer, Vector3 } from "three";
 import { checkToken, loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
@@ -21,7 +22,7 @@ import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limi
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { look, setLook } from "./look";
-import { emojiThumb, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
+import { itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
@@ -366,7 +367,7 @@ export class Game {
     }
     const s = playSession();
     const left = limit + s.extra - s.sec - this.playedSec;
-    badge.textContent = `⏳ ${clock(left)}`;
+    badge.innerHTML = `${icon("hourglass")}${clock(left)}`;
     badge.classList.toggle("low", left < 300);
 
     if (left > 0) {
@@ -638,12 +639,12 @@ export class Game {
             else this.ui.toast(t("wal.notYours", { n: v || "?" }), "", 2.5);
           } }] });
       }
-      list.push({ title: t("wal.more"), desc: t("wal.more.desc"), thumb: emojiThumb("🛒", "#4a9aff"), icon: "#4a9aff", actions: [{ label: t("go.go"), onClick: () => {
+      list.push({ title: t("wal.more"), desc: t("wal.more.desc"), thumb: iconUrl("shop"), icon: "#4a9aff", actions: [{ label: t("go.go"), onClick: () => {
         this.ui.closePanel();
         this.enterShop("skins");
       } }] });
       if (!w) {
-        list.push({ title: t("wal.wallet"), desc: t("wal.intro"), thumb: emojiThumb("👛", "#f0b040"), icon: "#f0b040", actions: [{ label: t("wal.connect"), onClick: again(() => this.connectWallet()) }] });
+        list.push({ title: t("wal.wallet"), desc: t("wal.intro"), thumb: iconUrl("wallet"), icon: "#f0b040", actions: [{ label: t("wal.connect"), onClick: again(() => this.connectWallet()) }] });
         return list;
       }
       if (!theirs.length) list.push({ title: t("wal.empty"), desc: t("wal.empty.desc"), actions: [] });
@@ -785,7 +786,7 @@ export class Game {
     this.mode = "busy";
     this.input.reset();
     const day = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(getLang(), { day: "numeric", month: "long" });
-    const entry = (r: (typeof RELEASES)[number]) => `<li class="${isLater(r.version, seen) ? "fresh" : ""}"><i>${r.emoji}</i><div>
+    const entry = (r: (typeof RELEASES)[number]) => `<li class="${isLater(r.version, seen) ? "fresh" : ""}"><div>
       <h3>${tr(r.title)}${isLater(r.version, seen) ? ` <b>${t("news.fresh")}</b>` : ""}</h3><small>${r.version} · ${day(r.date)}</small>
       <ul>${r.items.map((x) => `<li>${tr(x)}</li>`).join("")}</ul></div></li>`;
     // What's new for this player, or the last few; the rest is folded.
@@ -907,7 +908,7 @@ export class Game {
   private teamCard(): Card {
     const n = this.mp.net;
     if (!n.team) return {
-      title: t("team.card"), icon: "#7d5cff", thumb: emojiThumb("👥", "#7d5cff"), desc: t("team.card.desc"),
+      title: t("team.card"), icon: "#7d5cff", thumb: iconUrl("team"), desc: t("team.card.desc"),
       input: { placeholder: t("team.placeholder"), min: 0, max: 0 },
       actions: [{ label: t("team.go"), primary: true, onClick: (v) => {
         const code = cleanTeam((v ?? "").match(/[?&]team=([^&\s]+)/)?.[1].replace(/%20|\+/g, " ") ?? v);
@@ -919,7 +920,7 @@ export class Game {
     };
     const names = n.members.map((m) => (m.id === n.id ? `${m.name} (${t("team.you")})` : m.name));
     return {
-      title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: emojiThumb("👥", "#7d5cff"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
+      title: t("team.code", { code: n.team }), icon: "#7d5cff", thumb: iconUrl("team"), desc: names.length > 1 ? names.join(", ") : t("team.alone", { code: n.team }),
       badge: names.length > 1 ? t("team.count", { n: names.length }) : undefined,
       actions: [
         { label: t("team.copy"), onClick: () => void (navigator.clipboard?.writeText(this.mp.link()) ?? Promise.reject()).then(
@@ -974,7 +975,7 @@ export class Game {
     let level = new Map(savedScores().map((x) => [x.id, x.floor])), scoreAt = new Map(savedScores().map((x) => [x.id, x.at ?? 0]));
     const face = (id: string): Card["thumb"] => {
       const skin = online.get(id)?.skin || knownSkin(id);
-      return skin ? () => meebitThumb(skin) : () => emojiThumb("👤", "#8a8aa8");
+      return skin ? () => meebitThumb(skin) : () => iconUrl("person");
     };
     let online = this.mp.online();
     // Act, then reopen the list so it shows the change.
@@ -1002,7 +1003,7 @@ export class Game {
       const list: Card[] = [];
       // My code (after the friends), big, with one tap to copy (or share, on phones).
       const shareText = t("fr.shareText", { code: myCode, url: location.origin });
-      const mine: Card = { title: t("fr.myCodeTitle"), thumb: emojiThumb("🔑", "#ffd23f"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
+      const mine: Card = { title: t("fr.myCodeTitle"), thumb: iconUrl("key"), badge: myCode, bigBadge: true, icon: "#ffd23f", desc: t("fr.myCodeDesc"), actions: [
         { label: t("fr.copyCode"), primary: true, onClick: () => {
           const byHand = () => this.ui.toast(myCode, t("fr.copyByHand"), 4);
           if (!navigator.clipboard) return byHand();
@@ -1038,7 +1039,7 @@ export class Game {
         }
         actions.push({ label: t("fr.remove"), onClick: act(() => this.changeFriend(p.id, "remove", p.name)) });
         const f = level.get(p.id);
-        list.push({ title: `${r ? "🟢" : "⚪"} ${p.name}`, thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
+        list.push({ title: p.name, state: r ? "online" : "offline", thumb: face(p.id), desc: where(p.id), stats: f ? [this.floorTitle(f)] : [], icon: r ? "#3dff7a" : "#5d5a70", badge: r?.mate ? t("fr.mate") : undefined, actions });
       };
       const friends = [...view.friends].sort((a, b) => a.name.localeCompare(b.name));
       friends.filter((p) => online.has(p.id)).forEach(friendCard);
@@ -1165,7 +1166,7 @@ export class Game {
     this.danceIndex = i;
     this.player.dance(id as Dance);
     const d = DANCE_LIST.find((x) => x.id === id);
-    if (d) this.effects.text(this.player.position.clone().setY(2.4), `💃 ${tr(d.name)}`, "gold");
+    if (d) this.effects.text(this.player.position.clone().setY(2.4), tr(d.name), "gold");
   }
 
   /** How to pick the spell in this slot: number keys reach the first nine, L goes through them all. */
@@ -1922,9 +1923,9 @@ export class Game {
     const open = visitedPlanets(n, { moon: this.save.moon || this.home === "moon", mars: this.save.mars || this.home === "mars" });
     const here = floorsOn(this.home)[0];
     const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && here < from).map(([to]) => ({
-      title: to === "moon" ? `🌙 ${t("moon.go")}` : `🚀 ${t("mars.go")}`, desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
+      title: t(to === "moon" ? "moon.go" : "mars.go"), desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
       badge: planetOf(this.save.floor) === to ? t("levels.next") : undefined,
-      wide: !open.includes(to), thumb: emojiThumb(PLANET_ICON[to], to === "moon" ? "#ff5fb0" : "#d2592e"),
+      wide: !open.includes(to), thumb: iconUrl(to),
       actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
         fly = to;
         this.ui.closePanel();
@@ -1932,7 +1933,7 @@ export class Game {
     }));
     if (this.home !== "earth") {
       away.push({
-        title: `🌍 ${t("prompt.earth")}`, desc: t("earth.card"), icon: "#4aa8ff", thumb: emojiThumb("🌍", "#4aa8ff"),
+        title: t("prompt.earth"), desc: t("earth.card"), icon: "#4aa8ff", thumb: iconUrl("earth"),
         actions: [{ label: t("earth.go"), onClick: () => {
           fly = "earth";
           this.ui.closePanel();
@@ -1954,7 +1955,7 @@ export class Game {
         title: this.floorTitle(f), desc: `${tr(theme.name)} · ${t("levels.count", { r: ROOMS, n: monsterCount(f) })}`, icon: hex(theme.accent),
         stats: [
           ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: m.damage })),
-          ...(dances.length ? [t("levels.dance", { name: dances.map((d) => `${d.emoji} ${tr(d.name)}`).join(", ") })] : []),
+          ...(dances.length ? [t("levels.dance", { name: dances.map((d) => tr(d.name)).join(", ") })] : []),
         ],
         badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
         actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone, onClick: () => {
@@ -1971,7 +1972,7 @@ export class Game {
           const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
           // Mars never ends: its dots go up to the ten being played.
           const count = last === Infinity ? Math.max(1, Math.ceil((beaten + 1) / 10)) * 10 : (last - first) / LEVEL_STEP + 1;
-          const state = seen ? (last === Infinity ? t("map.beaten", { n: beaten }) : t("map.done", { n: beaten, max: count })) : n >= first ? t("map.ready") : p === "earth" ? "" : `🔒 ${t(`map.locked.${p}`)}`;
+          const state = seen ? (last === Infinity ? t("map.beaten", { n: beaten }) : t("map.done", { n: beaten, max: count })) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
           return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div><div class="dots">${Array.from({ length: count }, (_, i) => {
             const f = first + i * LEVEL_STEP, can = seen && f <= n;
             return `<button data-f="${f}" class="${f < n ? "won" : f === n ? "next" : ""}${f === chosen ? " on" : ""}${hasGuardian(f) ? " boss" : ""}" ${can ? "" : "disabled"} title="${this.floorTitle(f)}">${i + 1}</button>`;
@@ -2002,21 +2003,21 @@ export class Game {
     this.input.reset();
     this.player.frozen = true;
     let then: (() => void) | null = null;
-    const card = (title: string, emoji: string, color: string, act: () => void) => ({ title, emoji, color, act });
+    const card = (title: string, pic: string, act: () => void) => ({ title, pic, act });
     const h = this.home, inside = this.area!.kind, base = h === "moon" ? t("go.moonBase") : h === "mars" ? t("go.marsBase") : t("village.name");
     const n = this.unlockedFloors(), reached = (["earth", "moon", "mars"] as const).filter((p) => p !== h && n >= floorsOn(p)[0]);
-    const shops: [ShopKind, string, string][] = [["armory", "⚔️", "#ff8a4a"], ["magic", "✨", "#9a5cff"], ["heal", "❤️", "#ff5a7a"], ["gear", "🛡️", "#4ac07a"], ["clothes", "👕", "#ff9ad0"], ["skins", "🙂", "#4a9aff"]];
+    const shops: [ShopKind, string][] = [["armory", iconUrl("sword")], ["magic", iconUrl("fireball")], ["heal", iconUrl("heart")], ["gear", itemThumb("vest")], ["clothes", itemThumb("cap")], ["skins", iconUrl("person")]];
     const out = inside === "village" || inside === "moon" || inside === "mars";
     const places = [
-      card(t("go.level"), "🗼", "#ffb03a", () => this.chooseFloor()),
-      ...(inside === "lobby" ? [] : [card(t("go.hall"), "🛎️", "#c08a5a", () => this.go(() => this.makeLobby()))]),
-      ...(out ? [] : [card(base, PLANET_ICON[h], "#4aa8ff", () => this.goOut())]),
-      ...shops.filter(([k]) => inside !== "shop" || k !== this.shopKind).map(([k, e, c]) => card(this.shopInfo(k, false).title, e, c, () => this.enterShop(k))),
-      ...(h === "earth" ? ([["archery", "🏹"], ["sword", "🤺"], ["spear", "🎯"]] as const).map(([k, e]) => card(t(`train.${k}`), e, "#d2a04a", () => this.go(() => this.makeTraining(k)))) : []),
-      ...reached.map((p) => card(t(`planet.${p}`), PLANET_ICON[p], p === "mars" ? "#d2592e" : p === "moon" ? "#ff5fb0" : "#4aa8ff", () => void this.fly(p))),
+      card(t("go.level"), iconUrl("tower"), () => this.chooseFloor()),
+      ...(inside === "lobby" ? [] : [card(t("go.hall"), iconUrl("hall"), () => this.go(() => this.makeLobby()))]),
+      ...(out ? [] : [card(base, iconUrl(h), () => this.goOut())]),
+      ...shops.filter(([k]) => inside !== "shop" || k !== this.shopKind).map(([k, pic]) => card(this.shopInfo(k, false).title, pic, () => this.enterShop(k))),
+      ...(h === "earth" ? ([["archery", "bow"], ["sword", "wood-sword"], ["spear", "spear"]] as const).map(([k, item]) => card(t(`train.${k}`), itemThumb(item), () => this.go(() => this.makeTraining(k)))) : []),
+      ...reached.map((p) => card(t(`planet.${p}`), iconUrl(p), () => void this.fly(p))),
     ];
     this.ui.panel(t("menu.travel"), t("go.sub"), () => [{ title: "", actions: [], custom: {
-      html: `<div class="places">${places.map((x, i) => `<button data-p="${i}" style="--c:${x.color}"><i>${x.emoji}</i>${x.title}</button>`).join("")}</div>`,
+      html: `<div class="places">${places.map((x, i) => `<button data-p="${i}"><img alt="" src="${x.pic}" />${x.title}</button>`).join("")}</div>`,
       bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) => (b.onclick = () => {
         then = places[Number(b.dataset.p)].act;
         this.ui.closePanel();
@@ -2038,7 +2039,7 @@ export class Game {
     const low = teamLevel(own, mates), at = (f: number) => mates.filter((m) => m.at === f).map((m) => m.name).join(", ");
     const color = (f: number) => hex(themeOf(f).accent);
     const cards: Card[] = [{
-      title: `👥 ${t("tl.title")}`, badge: this.floorTitle(low.floor), icon: color(low.floor),
+      title: t("tl.title"), badge: this.floorTitle(low.floor), icon: color(low.floor),
       desc: at(low.floor) ? t("tl.there", { name: at(low.floor) }) : low.name ? t("tl.low", { name: low.name }) : t("tl.mine"),
       stats: [{ name: t("tl.you"), best: own }, ...mates.filter((m) => m.best)].map((m) => `${m.name} ${levelShort(m.best)}`),
       actions: [{ label: t("tl.go"), primary: true, onClick: () => go(low.floor) }],
@@ -2046,7 +2047,7 @@ export class Game {
     for (const f of new Set(mates.map((m) => m.at))) {
       if (!f || f === low.floor) continue;
       cards.push({
-        title: `⚔ ${t("tl.join", { name: at(f) })}`, icon: color(f), badge: this.floorTitle(f),
+        title: t("tl.join", { name: at(f) }), icon: color(f), badge: this.floorTitle(f),
         desc: f > own ? t("tl.tooHigh") : t("tl.now"), actions: [{ label: t("tl.joinGo"), onClick: () => {
           go(f);
         } }],
@@ -2084,7 +2085,7 @@ export class Game {
     const next = this.nextFloor(), toMars = floor === MARS_FLOOR - LEVEL_STEP && (isNew || next === MARS_FLOOR);
     this.ui.reward({
       title: planetOf(floor + LEVEL_STEP) !== planetOf(floor) ? t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }) : hasGuardian(floor) ? t("toast.guardianDone") : t("toast.cleared", { l: levelOn(floor) }),
-      lines: [t("fx.coins", { n: bonus }), ...(won.length ? [t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => `${d.emoji} ${tr(d.name)}`).join(" + ") })] : []),
+      lines: [t("fx.coins", { n: bonus }), ...(won.length ? [t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => tr(d.name)).join(" + ") })] : []),
         ...(floor > was ? [t("toast.helped", { floor: this.floorTitle(was) })] : [])],
       next: toMars ? undefined : next === MOON_FLOOR && floor < MOON_FLOOR ? t("win.moon") : next === MARS_FLOOR && floor < MARS_FLOOR ? t("win.mars") : next === floor + LEVEL_STEP ? t("win.next") : t("win.go", { floor: this.floorTitle(next) }),
       shops: toMars ? undefined : t("dead.shops"),
@@ -2131,9 +2132,9 @@ export class Game {
   }
 
   /** A teammate or a friend wrote in the chat. */
-  chatReceived(name: string, text: string, friend = false): void {
+  chatReceived(name: string, text: string): void {
     if (!text) return;
-    this.ui.chatLine(friend ? `${name} 🤝` : name, text);
+    this.ui.chatLine(name, text);
     audio.play("chat");
   }
 
@@ -2480,7 +2481,7 @@ export class Game {
     this.foe = null;
     const buy = this.picked(this.shopInfo("armory", false).cards()).find((c) => c.pick && c.cost! <= this.save.coins);
     const choice = await this.ui.dialog(t("dead.title"), [foe ? t("dead.by", { name: foe.name }) : t("dead.p1"), t("dead.p2")], [t("dead.retry"), t("dead.shops")], undefined,
-      (foe ? `<p class="advice">💡 ${foe.advice}</p>` : "") + (buy ? `<p class="advice">🛒 ${t("dead.buy", { name: buy.title })}</p>` : ""), { careful: true, choose: true });
+      (foe ? `<p class="advice">${icon("tip")}<span>${foe.advice}</span></p>` : "") + (buy ? `<p class="advice">${icon("shop")}<span>${t("dead.buy", { name: buy.title })}</span></p>` : ""), { careful: true, choose: true });
     this.endDying();
     this.player.revive();
     this.player.hp = this.maxHp;
@@ -2911,7 +2912,6 @@ export class Game {
     this.input.reset();
     // The list from last time at once, then the latest when the relays have answered.
     const me = this.myId;
-    const medal = ["🥇", "🥈", "🥉"];
     const esc = (x: string) => x.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const table = (all: Score[], fresh: boolean) => {
       const list = withoutDoubles(all, me);
@@ -2922,7 +2922,7 @@ export class Game {
       // The first twenty, and yourself with your rank when you're further down.
       const rank = list.findIndex((x) => x.id === me), top = list.slice(0, 20);
       if (rank >= 20) top.push(list[rank]);
-      return `<div id="lb-list">${fresh ? "" : `<p class="lb-wait">${esc(t(top.length ? "lb.updating" : "lb.loading"))}</p>`}${top.length ? `<table class="lb">${top.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank">${medal[i] ?? (sc.id === me ? rank : i) + 1}</td>
+      return `<div id="lb-list">${fresh ? "" : `<p class="lb-wait">${esc(t(top.length ? "lb.updating" : "lb.loading"))}</p>`}${top.length ? `<table class="lb">${top.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank"><b class="${i < 3 ? `m${i + 1}` : ""}">${(sc.id === me ? rank : i) + 1}</b></td>
         <td class="who">${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("")}</table>` : fresh ? `<p>${esc(t("lb.empty"))}</p>` : ""}</div>`;
     };
     void Promise.all([getScores(200), this.publishScore()]).then(([list]) => {
@@ -2987,10 +2987,10 @@ export class Game {
       DANCE_LIST.forEach((d) => {
         const at = s.dances.indexOf(d.id);
         if (at < 0) {
-          cards.push({ tab: t("inv.dances"), title: `🔒 ${tr(d.name)}`, thumb: emojiThumb(d.emoji, "#5a5478"), desc: t("dance.lockedDesc", { floor: this.floorTitle(danceLevel(d.id)) }), icon: "#3a3450", actions: [] });
+          cards.push({ tab: t("inv.dances"), title: tr(d.name), state: "locked", thumb: iconUrl("dance"), desc: t("dance.lockedDesc", { floor: this.floorTitle(danceLevel(d.id)) }), icon: "#3a3450", actions: [] });
           return;
         }
-        cards.push({ tab: t("inv.dances"), title: tr(d.name), thumb: emojiThumb(d.emoji, "#ff6fd8"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
+        cards.push({ tab: t("inv.dances"), title: tr(d.name), thumb: iconUrl("dance"), icon: "#ff6fd8", badge: at < 9 ? t("dance.key", { n: at + 1 }) : undefined,
           actions: [{ label: t("dance.play"), primary: true, onClick: () => {
             this.ui.closePanel();
             setTimeout(() => this.danceNumber(at), 50);

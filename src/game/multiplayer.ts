@@ -73,7 +73,7 @@ export class Multiplayer {
       // From a teammate, or from a friend (wherever they are). Nobody else can write to you.
       const from = String(m.from), mate = n.isMate(from);
       if (!mate && !this.game.isFriend(n.accountOf(from))) return;
-      this.game.chatReceived(this.nameOf(m), text(m.text, 140), !mate);
+      this.game.chatReceived(this.nameOf(m), text(m.text, 140));
     });
     n.on("shot", (m) => {
       if (m.area !== this.areaKey()) return;
@@ -196,7 +196,7 @@ export class Multiplayer {
       this.far.set(pk, { name, area: text(m.area, 40), tag: text(m.tag, 40), others: m.others === true, seen: performance.now(), since: this.far.get(pk)?.since ?? performance.now() });
       if (m.ask === true && !document.hidden) this.here(pk, false);
     } else if (m.t === "away") this.far.delete(pk);
-    else if (m.t === "chat") this.game.chatReceived(name, text(m.text, 140), true);
+    else if (m.t === "chat") this.game.chatReceived(name, text(m.text, 140));
     else if (m.t === "invite") this.game.invited("invite", name, cleanTeam(m.code), pk);
     else if (m.t === "ask") this.game.invited("ask", name, "", pk);
   }

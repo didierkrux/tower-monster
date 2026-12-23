@@ -2,27 +2,35 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
-## 0.52.3 · 🕒 When your friends last played
+## 0.53.0 · An interface in the style of the game
+
+_2026-12-23_
+
+- Menus of wood, stone and gold, like the Tower, and real block drawings instead of emoji
+- Coins, village signs and the phone's buttons share the same style
+- A golden arrow shows the way
+
+## 0.52.3 · When your friends last played
 
 _2026-12-23_
 
 - The friends list shows when each one was last online
 
-## 0.52.2 · 🔕 Quieter updates
+## 0.52.2 · Quieter updates
 
 _2026-12-23_
 
 - No more banner while you play: a small "Update" button by the menu, never during a fight
 - News is in ☰ > What's new, with a dot when there is something to read
 
-## 0.52.1 · 🗼 Look up at the Tower
+## 0.52.1 · Look up at the Tower
 
 _2026-12-23_
 
 - Outside, turn the view upwards to see the Tower rise into the clouds, on all three planets
 - The view comes back down by itself when you walk off
 
-## 0.52.0 · 🚪 Three rooms per level
+## 0.52.0 · Three rooms per level
 
 _2026-12-23_
 
@@ -32,7 +40,7 @@ _2026-12-23_
 - In a team, everybody moves on to the next room together
 - The Sorcerer runs out of breath: it no longer flees for ever
 
-## 0.51.0 · 🗺️ A planet map, and "Go to…"
+## 0.51.0 · A planet map, and "Go to…"
 
 _2026-12-22_
 
@@ -42,7 +50,7 @@ _2026-12-22_
 - My Meebits shows your skins first, then the wallet
 - Your account and the leaderboard open at once
 
-## 0.50.0 · 🛒 Shops that give advice
+## 0.50.0 · Shops that give advice
 
 _2026-12-22_
 
@@ -51,7 +59,7 @@ _2026-12-22_
 - Weapon power and speed on two bars, the rest behind "Details"
 - Weapons and spells are upgraded in stars ★★☆: levels are for the Tower
 
-## 0.49.0 · 🧭 You always know where to go
+## 0.49.0 · You always know where to go
 
 _2026-12-22_
 
@@ -61,7 +69,7 @@ _2026-12-22_
 - After a defeat: which monster got you, how to beat it, and a button to go to the shops
 - On phones, the game talks about the buttons to tap, not keyboard keys
 
-## 0.48.0 · 👹 Guardians with their own attacks
+## 0.48.0 · Guardians with their own attacks
 
 _2026-12-22_
 
@@ -69,7 +77,7 @@ _2026-12-22_
 - The difficulty climbs more gently from level to level
 - Lost three times in a row on a level? The Tower gives you a helping hand
 
-## 0.47.0 · 🔟 10 levels per planet
+## 0.47.0 · 10 levels per planet
 
 _2026-12-22_
 
@@ -79,14 +87,14 @@ _2026-12-22_
 - Each new level gives more coins, and 2 dances instead of one
 - The level list has one tab per planet
 
-## 0.46.1 · 🗺️ All your levels in one list
+## 0.46.1 · All your levels in one list
 
 _2026-12-22_
 
 - From Earth, the Moon or Mars, you can replay the levels of every planet you've been to
 - A "Go back to Earth" button in that list, as well as the blue portal outside
 
-## 0.46.0 · 💃 A dance to win on every level
+## 0.46.0 · A dance to win on every level
 
 _2026-12-22_
 
@@ -94,7 +102,7 @@ _2026-12-22_
 - Every level on Earth has its own, and the level list tells you which one you can win
 - Already beaten some levels? Their dances are waiting in your bag
 
-## 0.45.0 · 🎨 A different theme on every level
+## 0.45.0 · A different theme on every level
 
 _2026-12-22_
 
@@ -102,19 +110,19 @@ _2026-12-22_
 - No more world numbers: levels now read "Earth · Level 12", "Moon · Level 3" or "Mars · Level 1"
 - Your progress stays the same
 
-## 0.44.2 · 📍 Pick up where you are
+## 0.44.2 · Pick up where you are
 
 _2026-12-22_
 
 - The game starts again on the planet you have reached: Earth, the moon, or Mars, where you land in your rocket
 
-## 0.44.1 · 🏆 A leaderboard without doubles
+## 0.44.1 · A leaderboard without doubles
 
 _2026-12-22_
 
 - An account that never played no longer shows when it has the same name as a player further on
 
-## 0.44.0 · 🚀 By rocket to Mars
+## 0.44.0 · By rocket to Mars
 
 _2026-12-22_
 
@@ -122,13 +130,13 @@ _2026-12-22_
 - The Mars World: everything is red, with exploring NASA robots, a greenhouse and sometimes a few drops of rain
 - Martian weapons, armour, clothes, shops and monsters. You hit 6 times harder there
 
-## 0.43.1 · 🌕 Moons for money
+## 0.43.1 · Moons for money
 
 _2026-12-22_
 
 - On the moon, coins become little moons. It's the same money: whatever you earn counts everywhere
 
-## 0.43.0 · 🧑‍🚀 Geared up for the moon
+## 0.43.0 · Geared up for the moon
 
 _2026-12-22_
 
@@ -136,7 +144,7 @@ _2026-12-22_
 - Up there your weapons, spells and bombs hit 3 times harder
 - The French flag flies on the moon
 
-## 0.42.0 · 🍭 Five new worlds
+## 0.42.0 · Five new worlds
 
 _2026-12-22_
 
@@ -144,7 +152,7 @@ _2026-12-22_
 - Try clothes and skins on before you buy them
 - Portals swirl, like in the video
 
-## 0.41.0 · 🗂️ Easier to find your way
+## 0.41.0 · Easier to find your way
 
 _2026-12-22_
 
@@ -153,7 +161,7 @@ _2026-12-22_
 - An arrow points to the portal once the level is cleared
 - The leaderboard and friends open at once, with your friends' Meebits
 
-## 0.40.0 · 📱 More comfortable
+## 0.40.0 · More comfortable
 
 _2026-12-22_
 
@@ -163,27 +171,27 @@ _2026-12-22_
 - Monster names only show for the 3 closest
 - A new animation when you die: the Meebit is thrown back and its soul flies off
 
-## 0.39.0 · 📰 What's new
+## 0.39.0 · What's new
 
 _2026-12-22_
 
 - Everything that changed since the start, in ☰ > What's new
 - After an update, the game tells you what's new
 
-## 0.38.0 · 🖼️ A picture for every item
+## 0.38.0 · A picture for every item
 
 _2026-12-22_
 
 - In the bag, the shops and the action bar
 
-## 0.37.0 · 👕 Clothes shop
+## 0.37.0 · Clothes shop
 
 _2026-12-22_
 
 - Cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans and high-tops
 - They fit every Meebit, and armour still protects underneath
 
-## 0.36.0 · 👥 Team levels
+## 0.36.0 · Team levels
 
 _2026-12-22_
 
@@ -191,14 +199,14 @@ _2026-12-22_
 - Everyone's level shows next to their name
 - Helmet, shield and boots no longer flicker
 
-## 0.35.0 · 🌙 The Moon World
+## 0.35.0 · The Moon World
 
 _2026-12-22_
 
 - After world 10: a vortex, the Moon, giant jumps and a new Tower
 - A moon base with all the shops
 
-## 0.33.0 · 🤝 Easier friends and teams
+## 0.33.0 · Easier friends and teams
 
 _2026-12-22_
 
@@ -206,21 +214,21 @@ _2026-12-22_
 - Walk up to someone and press E to add them as a friend
 - Everyone sees everyone in the village, even on a difficult connection
 
-## 0.31.0 · ☰ A clearer menu
+## 0.31.0 · A clearer menu
 
 _2026-12-22_
 
 - Six big buttons, and settings on their own page
 - Join a friend with a single button
 
-## 0.30.0 · 🤸 The roll
+## 0.30.0 · The roll
 
 _2026-12-22_
 
 - Crouch twice quickly to roll and dodge shots
 - Your team and friends are remembered
 
-## 0.29.0 · 🎄 Christmas in the village
+## 0.29.0 · Christmas in the village
 
 _2026-12-22_
 
@@ -229,7 +237,7 @@ _2026-12-22_
 - Four new mixed spells
 - Full health after every level, and training earns coins
 
-## 0.27.0 · 🏘️ Monster Village
+## 0.27.0 · Monster Village
 
 _2026-12-22_
 
@@ -237,53 +245,53 @@ _2026-12-22_
 - The spear hall, and spears you can throw
 - More stylish girl and boy Meebits
 
-## 0.26.0 · ⏳ Play time
+## 0.26.0 · Play time
 
 _2026-12-22_
 
 - An age per account, breaks and a parent code
 - A log out button
 
-## 0.24.0 · 💎 Rarity ranks
+## 0.24.0 · Rarity ranks
 
 _2026-12-22_
 
 - From Common to Divine, for skins and weapons
 - No more leaving a level by mistake: press E
 
-## 0.23.0 · 🐘 Every type of Meebit
+## 0.23.0 · Every type of Meebit
 
 _2026-12-22_
 
 - Pigs, elephants, robots, skeletons, visitors and dissected
 
-## 0.22.0 · 👾 The monster guide
+## 0.22.0 · The monster guide
 
 _2026-12-22_
 
 - Monster health, and every weapon's details
 
-## 0.21.0 · 🛠️ The big review
+## 0.21.0 · The big review
 
 _2026-12-21_
 
 - 21 fixes: safety, freezes, balance and phones
 
-## 0.20.0 · 👀 Real first-person view
+## 0.20.0 · Real first-person view
 
 _2026-12-21_
 
 - You see your hand and weapon
 - Doors and walls no longer flicker
 
-## 0.18.0 · 👛 Your own Meebits
+## 0.18.0 · Your own Meebits
 
 _2026-12-21_
 
 - Connect your wallet to wear them, delegated ones too
 - Purchases no longer get lost between devices
 
-## 0.16.0 · 💃 Dances
+## 0.16.0 · Dances
 
 _2026-12-21_
 
@@ -291,47 +299,47 @@ _2026-12-21_
 - Dance any time with G or Shift+1 to 9
 - The chat keeps its messages
 
-## 0.15.0 · 🏠 New address
+## 0.15.0 · New address
 
 _2026-12-21_
 
 - The game lives at tower.meebits.studio, with your accounts
 - Change your name and chat with friends
 
-## 0.14.0 · 🎵 Sound, music and training
+## 0.14.0 · Sound, music and training
 
 _2026-12-21_
 
 - Meebits Turn On music and sound effects everywhere
 - Archery and sword training rooms
 
-## 0.13.0 · 🦘 Friends and double jump
+## 0.13.0 · Friends and double jump
 
 _2026-12-21_
 
 - Friend requests, double jump and team code
 
-## 0.12.0 · 🪄 More spells
+## 0.12.0 · More spells
 
 _2026-12-21_
 
 - Six new spells, and a tidier screen
 - Weapons up to level 3, spells up to level 5
 
-## 0.10.0 · 🏆 The leaderboard
+## 0.10.0 · The leaderboard
 
 _2026-12-21_
 
 - The strongest players and their level
 - A big armory with golden stands
 
-## 0.9.0 · 🔨 Iron, steel and crystal
+## 0.9.0 · Iron, steel and crystal
 
 _2026-12-21_
 
 - Axes, bows, spears and Titan's hammers
 
-## 0.8.0 · 🌍 Online play
+## 0.8.0 · Online play
 
 _2026-12-21_
 
@@ -339,14 +347,14 @@ _2026-12-21_
 - A bag to switch weapons
 - The same account on all your devices
 
-## 0.6.0 · ⚔️ Teams
+## 0.6.0 · Teams
 
 _2026-12-21_
 
 - Join a team with a link and fight together
 - Pick your level from the hall
 
-## 0.1.0 · 🏰 The game is born
+## 0.1.0 · The game is born
 
 _2026-12-21_
 

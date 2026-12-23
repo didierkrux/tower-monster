@@ -1,0 +1,185 @@
+/* The look of the interface, taken from the game's world: boards of dark wood, carved stone, gold edges and
+   square corners, like the Tower's sign and banners. Pictures are the block ones of public/icons.
+   style.css places things; this file, loaded after it, paints them. */
+@font-face { font-family: Bungee; src: url(/fonts/bungee.woff2) format("woff2"); font-display: swap; }
+/* The small signs written in texts (swords, stars, arrows...), drawn in blocks like the pictures: art/glyphs.txt */
+@font-face { font-family: Signs; src: url(/fonts/signs.woff2) format("woff2"); font-display: swap;
+  unicode-range: U+2605-2606, U+2713, U+2715, U+279C, U+2192, U+2190, U+25B6, U+2630, U+2694, U+2726, U+27B6, U+2912-2913, U+2B06, U+25B4, U+25BE, U+21C4, U+203A, U+27A4; }
+:root {
+  --ink: #1d1a26; --cream: #ffe9b8; --gold: #ffc93a; --gold-dark: #b9791c;
+  --wood: #4a2f1e; --wood-dark: #35210f; --wood-deep: #28180c; --wood-light: #6b4629;
+  --stone: #777286; --stone-dark: #4d4859; --stone-light: #a7a2b4;
+  --red: #d8434a; --blue: #2f6ad8; --green: #3a9e4e;
+  --panel: rgb(40 24 12 / 0.94); --line: rgb(255 233 184 / 0.18);
+  --title: Signs, Bungee, system-ui, sans-serif;
+  /* lit from above, in shadow underneath, with a dark outline: every block in the game is */
+  --block: inset 0 2px 0 rgb(255 255 255 / 0.28), inset 0 -4px 0 rgb(0 0 0 / 0.28), 0 0 0 2px var(--ink);
+  --carved: inset 0 3px 0 rgb(0 0 0 / 0.35), 0 0 0 2px var(--ink);
+  --boards: repeating-linear-gradient(180deg, transparent 0 45px, rgb(0 0 0 / 0.28) 45px 47px, rgb(255 233 184 / 0.05) 47px 48px);
+}
+html, body { font-family: Signs, system-ui, "Segoe UI", sans-serif; }
+.ic { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -0.42em; flex: none; pointer-events: none; }
+h1, h2, h3 { font-family: var(--title); font-weight: 400; letter-spacing: 0.3px; }
+
+/* ---- Buttons: blocks of stone; gold for the one to press ---- */
+button, #reward button, #trying button, #skip-trip, .older summary {
+  font-weight: 700; border: 0; border-radius: 4px; background: var(--stone-dark); color: #fff; box-shadow: var(--block); }
+button.primary, #reward button.primary, #trying button.primary { background: var(--gold); color: #3a2205; font-weight: 800; }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.25), 0 0 0 2px var(--ink); }
+button:disabled, button.primary:disabled { opacity: 1; background: #57493f; color: #c0ad98; box-shadow: 0 0 0 2px var(--ink); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+kbd, .controls kbd, #reward kbd { border-radius: 3px; border: 0; background: var(--cream); color: var(--ink); box-shadow: inset 0 -3px 0 rgb(120 80 30 / 0.45), 0 0 0 2px var(--ink); padding: 2px 7px 4px; }
+.controls kbd.pic { background: none; box-shadow: none; padding: 0; } .controls kbd.pic .ic { width: 28px; height: 28px; }
+input, .card input, #timeup input, .pt-form input, #dialog .team-code input, #chat-form input {
+  border-radius: 4px; border: 0; background: #fff4d8; color: var(--ink); box-shadow: inset 0 3px 0 rgb(120 80 30 / 0.35), 0 0 0 2px var(--ink); }
+input::placeholder { color: #6f5c40; opacity: 1; }
+
+/* ---- Bars: carved in, filled with a block of colour ---- */
+.bar { border: 0; border-radius: 4px; background: rgb(29 26 38 / 0.8); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold-dark); }
+.bar > div { box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.32), inset 0 -4px 0 rgb(0 0 0 / 0.22); }
+.bar.hp > div, #bossbar .bar > div { background: var(--red); }
+.bar.mana > div { background: var(--blue); }
+#team .bar { border-radius: 2px; box-shadow: 0 0 0 1px var(--ink); } #team .bar > div { background: var(--green); }
+#stats { gap: 10px; }
+.hpbar, .hpbar > div { border-radius: 2px; } .hpbar { box-shadow: 0 0 0 1.5px var(--ink); } .hpbar > div { background: var(--red); }
+
+/* ---- Over the game ---- */
+#coins, #location, #boss-name, #toast .t, #panel .coins, .floater { font-family: var(--title); font-weight: 400; }
+#coins { color: var(--cream); display: flex; align-items: center; } #coins .coin { width: 30px; height: 30px; }
+.coin { filter: none; width: 1.35em; height: 1.35em; vertical-align: -0.32em; margin: 0 0.1em 0 0; }
+#coins .coin, #panel .coins .coin { margin-right: 7px; }
+#location, #toast .t { color: var(--cream); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); letter-spacing: 0.5px; }
+#toast .s, #objective { font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+#boss-name { color: #ffb3a8; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.floater { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: none; }
+#playtime { display: flex; align-items: center; gap: 4px; }
+#team .code { display: flex; align-items: center; gap: 4px; font-size: 12px; opacity: 1; }
+#prompt, #loading, #mouse-hint, #trying, #tip, #reward, #skip-trip, #update {
+  border: 0; border-radius: 5px; color: #fff; background: var(--boards), var(--wood); box-shadow: 0 0 0 2px var(--gold-dark), 0 0 0 5px var(--ink); }
+#prompt.soft { color: var(--cream); }
+#tip { background: var(--cream); color: #3a2205; box-shadow: 0 0 0 3px var(--ink); display: flex; align-items: center; gap: 8px; text-align: left; }
+#tip.hidden { display: none; }
+#reward { padding: 14px 20px; box-shadow: 0 0 0 3px var(--gold), 0 0 0 6px var(--ink); }
+#reward h3 { color: var(--cream); } #reward p:first-of-type { color: var(--gold); }
+#update { background: var(--green); box-shadow: var(--block); }
+.slot { border: 0; border-radius: 5px; background: linear-gradient(transparent 62%, rgb(29 26 38 / 0.72) 62%), #8a745a; box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.3), 0 0 0 2px var(--ink), 0 0 0 4px var(--wood-light); }
+#slots { gap: 11px; bottom: 18px; }
+.slot.selected { box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.3), 0 0 0 2px var(--ink), 0 0 0 5px var(--gold); }
+.slot.empty { border: 0; }
+.slot .key { z-index: 1; top: 3px; left: 3px; min-width: 16px; text-align: center; border-radius: 3px; background: var(--cream); color: var(--ink); padding: 0 3px; }
+.slot .count { border-radius: 3px; background: var(--ink); }
+body.touch .slot { background: #8a745a; }
+#top-buttons { gap: 10px; }
+#top-buttons button { width: 50px; height: 48px; padding: 0; display: inline-grid; place-items: center; border: 0; background: var(--wood-light); }
+#btn-chat { display: none !important; } body.can-chat #btn-chat { display: inline-grid !important; }
+#top-buttons .ic { width: 34px; height: 34px; }
+#btn-menu.dot::after, #btn-friends.dot::after, #btn-news.dot::after { border-radius: 2px; background: var(--red); box-shadow: 0 0 0 2px var(--ink); width: 11px; height: 11px; }
+#rooms i { border: 0; border-radius: 2px; background: rgb(29 26 38 / 0.65); box-shadow: 0 0 0 2px var(--cream); }
+#rooms i + i::before { background: var(--cream); right: calc(100% + 4px); width: 10px; }
+#rooms .done { background: var(--green); } #rooms .now { background: var(--gold); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); }
+#rooms i:has(.ic) { background: none; box-shadow: none; } #rooms i .ic { width: 24px; height: 24px; margin: -6px; max-width: none; }
+#rooms i.now:has(.ic) { filter: drop-shadow(0 0 5px var(--gold)); }
+
+/* ---- Where to go: a golden arrow made of blocks ---- */
+#guide i, body.touch #guide i { width: 72px; height: 72px; border: 0; border-radius: 0; box-shadow: none; background: url(/icons/arrow.webp) center / contain no-repeat; filter: drop-shadow(0 5px 0 rgb(0 0 0 / 0.28)); }
+body.touch #guide i { width: 54px; height: 54px; }
+
+/* ---- Touch buttons ---- */
+#touch .tb { border: 0; border-radius: 8px; background: rgb(77 72 89 / 0.78); color: #fff; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.3), inset 0 -5px 0 rgb(0 0 0 / 0.25), 0 0 0 2px rgb(29 26 38 / 0.85); }
+#touch .tb.on { background: var(--gold); color: #3a2205; }
+#touch .attack { background: rgb(216 67 74 / 0.82); } #touch .spell { background: rgb(47 106 216 / 0.82); } #touch .jump { background: rgb(58 158 78 / 0.82); }
+#touch .use { background: var(--gold); color: #3a2205; font-family: var(--title); }
+#touch .dance .ic { width: 38px; height: 38px; vertical-align: middle; }
+@keyframes pulse { to { filter: brightness(1.2); } }
+#touch .base { border-radius: 14px; border-color: rgb(255 233 184 / 0.55); background: rgb(29 26 38 / 0.3); }
+#touch .zone.stick::after { border-radius: 14px; border-color: rgb(255 233 184 / 0.45); }
+#touch .knob { border-radius: 8px; background: var(--cream); box-shadow: var(--block); }
+
+/* ---- Windows: a board of dark wood with a gold edge ---- */
+.modal { background: rgb(20 12 6 / 0.6); }
+.modal .box { background: var(--boards), var(--wood-dark); border: 0; border-radius: 6px;
+  box-shadow: inset 0 0 0 3px var(--gold-dark), inset 0 0 0 5px var(--wood-deep), 0 0 0 4px var(--ink), 0 14px 0 2px rgb(0 0 0 / 0.3); }
+.modal h2, #panel h2, #menu .menu-head h2 { color: var(--cream); font-size: 24px; line-height: 1.15; }
+#dialog .speaker { color: var(--gold); font-family: var(--title); font-weight: 400; font-size: 13px; }
+#dialog .buttons { background: linear-gradient(transparent, var(--wood-dark) 14px); gap: 12px; }
+#dialog .buttons button { padding: 11px 20px; }
+#dialog .link, #dialog .code { border-radius: 4px; }
+#dialog .advice { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 4px; background: var(--cream); color: #3a2205; font-weight: 600; box-shadow: 0 0 0 2px var(--ink); }
+.modal .close { background: var(--red); }
+#panel .sub { opacity: 1; color: #d9c5a4; }
+#panel .coins { display: flex; align-items: center; color: var(--cream); }
+.tabs { padding: 3px; gap: 9px; } .tabs button { background: var(--wood-light); } .tabs button.on { background: var(--gold); color: #3a2205; font-weight: 800; }
+.cards { gap: 16px; padding: 5px; scrollbar-color: var(--wood-light) transparent; }
+.card { border: 0; border-radius: 5px; background: var(--wood); box-shadow: inset 0 2px 0 rgb(255 233 184 / 0.14), 0 0 0 2px var(--ink); }
+.card .title { font-size: 16.5px; color: var(--cream); }
+.card .desc { opacity: 1; color: #ecdcc2; }
+.card .badge { border-radius: 3px; background: var(--green); color: #fff; box-shadow: 0 0 0 1.5px var(--ink); }
+.card .stats span, #prompt .stats span { border-radius: 3px; background: rgb(0 0 0 / 0.28); }
+.card .thumb, .card .img { border-radius: 4px; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c, #ffe9b8) 22%, #fbe9c4), #c7a878); box-shadow: inset 0 3px 0 rgb(70 40 10 / 0.3), 0 0 0 2px var(--ink); }
+.card .icon { border-radius: 4px; box-shadow: var(--block); }
+.card .big-badge { color: var(--gold); }
+.card.wide { background: #5b3a22; box-shadow: inset 0 2px 0 rgb(255 233 184 / 0.18), 0 0 0 2px var(--ink), 0 0 0 4px var(--gold); }
+.card.wide .title { font-family: var(--title); font-weight: 400; }
+.card.picked { box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold); }
+.card.custom { background: none; box-shadow: none; }
+.card .actions { gap: 9px; } .card button.more { background: none; box-shadow: none; color: var(--cream); opacity: 1; }
+.pick, .tier { border-radius: 3px; box-shadow: 0 0 0 1.5px var(--ink); } .pick { background: var(--gold); }
+.stat-bar i, .stat-bar b, .stat-bar u { border-radius: 2px; } .stat-bar i { height: 10px; background: rgb(0 0 0 / 0.4); }
+.stat-bar b { background: var(--red); } .stat-bar + .stat-bar b { background: #4a8cf0; } .stat-bar u { background: var(--gold); opacity: 0.8; }
+.dot.online, .dot.offline { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #5fd65f; box-shadow: 0 0 0 2px var(--ink); flex: none; } .dot.offline { background: #86796c; }
+
+/* The menu */
+#menu .menu-head { gap: 14px; }
+#menu #btn-account { display: flex; align-items: center; gap: 8px; background: var(--wood-light); } #menu #btn-account span { overflow: hidden; text-overflow: ellipsis; }
+#menu .tiles { gap: 14px; } #menu .tiles button { border: 0; background: var(--wood); padding: 12px 6px 13px; color: var(--cream); }
+#menu .tiles .ic { width: 52px; height: 52px; }
+#menu .menu-foot { margin-top: 16px; } #menu .menu-foot button { border: 0; background: var(--wood-light); }
+#menu .settings { gap: 10px; } #menu .settings button { border: 0; background: var(--wood); }
+#menu .settings .off b { color: #b9a78f; } #menu .menu-links a { color: #e0c9a2; }
+.places { gap: 14px; padding: 3px; } .places button { border: 0; background: var(--wood); color: var(--cream); } .places img { width: 52px; height: 52px; object-fit: contain; }
+
+/* The planet map */
+.map { gap: 14px; padding: 3px; } .map section { border: 0; border-radius: 5px; background: var(--wood); box-shadow: inset 0 2px 0 rgb(255 233 184 / 0.14), 0 0 0 2px var(--ink); }
+.map .globe { width: 52px; height: 52px; border-radius: 0; box-shadow: none; }
+.map .earth .globe { background: url(/icons/earth.webp) center / contain no-repeat; } .map .moon .globe { background: url(/icons/moon.webp) center / contain no-repeat; } .map .mars .globe { background: url(/icons/mars.webp) center / contain no-repeat; }
+.map .who b { font-family: var(--title); font-weight: 400; color: var(--cream); } .map .who small { opacity: 1; color: #d9c5a4; }
+.map .dots { gap: 8px; } .map .dots button { border: 0; border-radius: 4px; background: var(--wood-light); }
+.map .dots .won { background: var(--green); } .map .dots .next { background: var(--gold); color: #3a2205; }
+.map .dots .boss { border-radius: 4px; box-shadow: inset 0 4px 0 var(--red), inset 0 -4px 0 rgb(0 0 0 / 0.28), 0 0 0 2px var(--ink); }
+.map .dots .on { box-shadow: var(--block), 0 0 0 5px var(--cream); }
+.map .dots button:disabled { opacity: 1; background: rgb(0 0 0 / 0.25); color: #a08b72; box-shadow: none; }
+
+/* Lists */
+#dialog table.lb td { border-bottom: 2px solid rgb(0 0 0 / 0.22); } #dialog table.lb tr.me td { background: rgb(255 201 58 / 0.22); }
+#dialog table.lb td.rank b { display: inline-grid; place-items: center; min-width: 30px; height: 28px; border-radius: 4px; font-size: 15px; }
+#dialog table.lb .m1, #dialog table.lb .m2, #dialog table.lb .m3 { color: #3a2205; box-shadow: var(--block); }
+#dialog table.lb .m1 { background: var(--gold); } #dialog table.lb .m2 { background: #cfd3de; } #dialog table.lb .m3 { background: #d98d4f; }
+.news > li { border-top: 2px solid rgb(0 0 0 / 0.22); } .news h3 { font-family: inherit; font-weight: 800; color: var(--cream); } .news h3 b { border-radius: 3px; background: var(--green); }
+.news small { opacity: 1; color: #d9c5a4; } .older summary { background: var(--wood-light); list-style: none; margin: 3px; }
+.controls h3 { font-weight: 400; } #chat-log .line { border-radius: 4px; background: rgb(40 24 12 / 0.82); } #chat-log .line b { color: var(--gold); }
+#chat.open #chat-log { border-radius: 5px; background: rgb(40 24 12 / 0.7); } #chat-form { gap: 10px; } #chat-form button { background: var(--gold); color: #3a2205; border-radius: 4px; }
+#timeup { background: var(--boards), var(--wood-deep); } #timeup .moon .ic { width: 84px; height: 84px; } #timeup .again b { font-family: var(--title); font-weight: 400; } #timeup .switch { background: var(--wood-light); }
+#rotate { background: var(--wood-deep) !important; font-family: var(--title); font-weight: 400 !important; }
+
+@media (max-width: 900px), (max-height: 520px) {
+  #stats { gap: 7px; } #coins .coin { width: 24px; height: 24px; }
+  #top-buttons { gap: 9px; } .modal h2, #panel h2 { font-size: 19px; }
+  .cards { gap: 11px; } #slots { gap: 9px; }
+  #location, #toast .t { -webkit-text-stroke-width: 4px; }
+}
+@media (max-height: 480px) {
+  #menu .tiles { gap: 11px; } #menu .tiles button { padding: 7px 4px 9px; } #menu .tiles .ic { width: 42px; height: 42px; }
+  .places { gap: 10px; } .places img { width: 36px; height: 36px; } .map .globe { width: 38px; height: 38px; } .map .dots { gap: 6px; } .map { gap: 9px; }
+  #timeup .moon .ic { width: 48px; height: 48px; } #rooms i .ic { width: 20px; height: 20px; }
+}
+.card.wide .badge { font-family: Signs, system-ui, sans-serif; font-weight: 700; }
+/* A real border, so that nothing inside a window covers it. */
+.modal .box { border: 3px solid var(--gold-dark); box-shadow: inset 0 0 0 2px var(--wood-deep), 0 0 0 4px var(--ink), 0 14px 0 2px rgb(0 0 0 / 0.3); }
+#dialog .box { background: var(--wood-dark); }
+#reward kbd { margin-left: 7px; }
+body:not(.touch).has-boss #toast { top: 150px; }
+body.touch #where { max-width: 50vw; }
+@media (max-height: 480px) {
+  #panel .box:has(.map) { padding: 9px 14px; } .map section { padding: 5px 7px; gap: 4px 8px; } .map .dots button { min-height: 28px; } .map .dots { gap: 6px; }
+  #panel .box:has(.map) .card.wide { padding: 6px 10px; } .cards:has(.map) { gap: 9px; }
+}

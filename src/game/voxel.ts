@@ -93,7 +93,7 @@ export function sign(text: string, width: number, bg = "#3b2a1c", fg = "#ffe9b3"
   g.textAlign = "center";
   g.textBaseline = "middle";
   let size = 72;
-  do g.font = `bold ${size}px system-ui, sans-serif`; while (g.measureText(text).width > 460 && (size -= 4) > 20);
+  do g.font = `${size}px Bungee, system-ui, sans-serif`; while (g.measureText(text).width > 460 && (size -= 4) > 20);
   g.fillText(text, 256, 68);
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;

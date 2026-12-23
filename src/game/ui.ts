@@ -15,6 +15,7 @@ export function accountCode(token: string): string {
 import { getLang, Lang, setLang, t } from "./i18n";
 import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, parentCodeOf, parentCodes } from "./save";
 import { EXTRA_MIN, parseAge } from "./playtime";
+import { icon } from "./icons";
 import { levelShort, levelTitle } from "./levels";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -59,6 +60,8 @@ export interface Card {
   /** how rare it is, on a coloured tag */
   tier?: { label: string; color: string };
   badge?: string;
+  /** a sign before the title */
+  state?: "online" | "offline" | "locked";
   /** show the badge large and selectable (e.g. a code to copy) */
   bigBadge?: boolean;
   /** image URL, or a promise of one (filled in when ready) */
@@ -87,6 +90,9 @@ export interface Slot {
   count?: number;
   empty?: boolean;
 }
+
+/** Text for the page; ◎ becomes a coin. */
+const rich = (s: string): string => esc(s).replace(/◎/g, `<span class="coin"></span>`);
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -153,7 +159,7 @@ export class Ui {
     el.classList.toggle("hidden", !code);
     document.body.classList.toggle("in-team", list.length >= 2);
     const alone = list.length < 2;
-    el.innerHTML = `<div class="code">👥 ${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
+    el.innerHTML = `<div class="code">${icon("team")}${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
       <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div><i>${m.level ? levelShort(m.level) : ""}</i></div>`).join("");
   }
 
@@ -295,7 +301,7 @@ export class Ui {
   }
 
   setPlayerName(name: string): void {
-    $("#btn-account").textContent = `👤 ${name}`;
+    $("#btn-account").innerHTML = `${icon("person")}<span>${esc(name)}</span>`;
   }
 
   setViewLabel(name: string): void {
@@ -401,7 +407,7 @@ export class Ui {
     if (el.dataset.k === key) return;
     el.dataset.k = key;
     document.body.classList.toggle("in-level", !!r);
-    el.innerHTML = r ? Array.from({ length: r.of }, (_, i) => `<i class="${i < r.at || (i === r.at && r.done) ? "done" : i === r.at ? "now" : ""}">${r.guardian && i === r.of - 1 ? "👹" : ""}</i>`).join("") : "";
+    el.innerHTML = r ? Array.from({ length: r.of }, (_, i) => `<i class="${i < r.at || (i === r.at && r.done) ? "done" : i === r.at ? "now" : ""}">${r.guardian && i === r.of - 1 ? icon("guardian") : ""}</i>`).join("") : "";
   }
 
   setBoss(name: string | null, hp = 0, maxHp = 1): void {
@@ -440,7 +446,7 @@ export class Ui {
     el.classList.toggle("soft", !key);
     const more = text && detail ? `${detail.pick ? `<div class="pick">${esc(detail.pick)}</div>` : ""}${tierTag(detail.tier)}${barsHtml(detail.bars)}${detail.desc ? `<div class="desc">${esc(detail.desc)}</div>` : ""}${detail.stats?.length ? `<div class="stats">${detail.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : "";
     el.classList.toggle("detailed", !!more);
-    if (text) el.innerHTML = (key ? `<kbd>E</kbd> ${esc(text)}` : `➜ ${esc(text)}`) + more;
+    if (text) el.innerHTML = (key ? `<kbd>E</kbd> ${rich(text)}` : `➜ ${rich(text)}`) + more;
   }
 
   /** The hint about the mouse, shown while it isn't captured. */
@@ -483,7 +489,7 @@ export class Ui {
   /** One short piece of advice at the right moment, above the bottom slots. */
   tip(text: string, seconds = 6): void {
     const el = $("#tip");
-    el.textContent = `💡 ${text}`;
+    el.innerHTML = `${icon("tip")}<span>${rich(text)}</span>`;
     el.classList.remove("hidden");
     clearTimeout(this.tipTimer);
     this.tipTimer = window.setTimeout(() => el.classList.add("hidden"), seconds * 1000);
@@ -501,7 +507,7 @@ export class Ui {
     if (!r) return;
     const e = document.body.classList.contains("touch") ? "" : " <kbd>E</kbd>";
     el.innerHTML = `<h3>${esc(r.title)}</h3>${r.lines.map((l) => `<p>${esc(l)}</p>`).join("")}<div class="buttons">
-      ${r.shops ? `<button data-b="shops">${esc(r.shops)}</button>` : ""}${r.next ? `<button class="primary" data-b="next">${esc(r.next)} ▶${e}</button>` : ""}</div>`;
+      ${r.shops ? `<button data-b="shops">${esc(r.shops)}</button>` : ""}${r.next ? `<button class="primary" data-b="next">${esc(r.next)}${e}</button>` : ""}</div>`;
     el.querySelector<HTMLButtonElement>("[data-b=next]")?.addEventListener("click", r.onNext);
     el.querySelector<HTMLButtonElement>("[data-b=shops]")?.addEventListener("click", r.onShops);
   }
@@ -594,7 +600,7 @@ export class Ui {
     if (document.pointerLockElement) document.exitPointerLock();
     (document.activeElement as HTMLElement | null)?.blur?.();
     const el = $("#timeup");
-    el.innerHTML = `<div class="box"><div class="moon">🌙</div><h2>${esc(t("pt.up"))}</h2><p>${esc(t("pt.upText"))}</p>
+    el.innerHTML = `<div class="box"><div class="moon">${icon("hourglass")}</div><h2>${esc(t("pt.up"))}</h2><p>${esc(t("pt.upText"))}</p>
       <p class="again">${esc(t("pt.again"))}<b id="break-clock">${left}</b></p>
       ${hasCode ? `<form><input type="password" inputmode="numeric" maxlength="4" placeholder="${esc(t("pt.codePh"))}" autocomplete="off">
         <button type="submit">${esc(t("pt.parentMore", { n: EXTRA_MIN }))}</button></form><div class="error"></div>` : ""}
@@ -652,13 +658,13 @@ export class Ui {
         <div class="cards">${cards.map((c, i) => c.custom ? `<div class="card custom" data-i="${i}">${c.custom.html}</div>` : `<div class="card${c.wide ? " wide" : ""}${c.pick ? " picked" : ""}" data-i="${i}">
           ${c.pick ? `<div class="pick">${esc(c.pick)}</div>` : ""}
           ${c.image ? `<div class="img"><img alt="" /></div>` : c.thumb ? `<div class="thumb" style="--c:${c.icon ?? "#8a8aa8"}"><img alt="" ${typeof c.thumb === "string" ? `src="${c.thumb}"` : ""} /></div>` : c.icon ? `<div class="icon" style="--c:${c.icon}"></div>` : ""}
-          <div class="body"><div class="title">${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
+          <div class="body"><div class="title">${c.state ? (c.state === "locked" ? icon("lock") : `<i class="dot ${c.state}"></i>`) : ""}${esc(c.title)}${c.badge && !c.bigBadge ? `<span class="badge">${esc(c.badge)}</span>` : ""}</div>${c.badge && c.bigBadge ? `<div class="big-badge">${esc(c.badge)}</div>` : ""}
           ${tierTag(c.tier)}${c.desc ? `<div class="desc">${esc(c.desc)}</div>` : ""}
           ${barsHtml(c.bars)}
           ${c.stats?.length ? `<div class="stats">${c.stats.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
           ${c.more?.length ? `<button class="more" aria-expanded="${this.detailed.has(c.title)}">${esc(t("shop.details"))} ${this.detailed.has(c.title) ? "▴" : "▾"}</button>${this.detailed.has(c.title) ? `<div class="stats">${c.more.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}` : ""}
           ${c.input ? (c.input.max ? `<input type="number" min="${c.input.min}" max="${c.input.max}" placeholder="${esc(c.input.placeholder)}" />` : `<input type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="${esc(c.input.placeholder)}" />`) : ""}
-          <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${esc(a.label)}</button>`).join("")}</div>
+          <div class="actions">${c.actions.map((a, j) => `<button data-j="${j}" class="${a.primary ? "primary" : ""}" ${a.disabled ? "disabled" : ""}>${rich(a.label)}</button>`).join("")}</div>
           </div></div>`).join("")}</div></div>`;
       if (drawn) el.querySelector(".cards")!.scrollTop = scroll; // stay where we were
       drawn = true;
@@ -767,7 +773,7 @@ export class Ui {
       <div class="acc-title">${esc(t(accounts.length ? "acc.choose" : "acc.create"))}</div>
       ${accounts.length ? `<div class="acc-list">${accounts.map((a) => {
         const f = peekFloor(a.id);
-        return `<div class="acc-row"><button class="acc primary" data-id="${a.id}"><span class="who">👤 ${esc(a.name)}</span>
+        return `<div class="acc-row"><button class="acc primary" data-id="${a.id}"><span class="who">${icon("person")}${esc(a.name)}</span>
           <small>${esc(levelTitle(f))}</small></button>
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
@@ -778,10 +784,10 @@ export class Ui {
       ${this.recovering
         ? `<form class="acc-link"><div class="acc-help">${esc(t("acc.recoverHelp"))}</div>
             <input placeholder="${esc(t("acc.paste"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
-            <div class="row"><button type="button" class="paste">📋 ${esc(t("acc.pasteClip"))}</button>
+            <div class="row"><button type="button" class="paste">${esc(t("acc.pasteClip"))}</button>
             <button type="submit" class="primary">${esc(t("acc.pasteBtn"))}</button>
             <button type="button" class="cancel">✕</button></div></form>`
-        : `<button type="button" class="acc-recover">🔑 ${esc(t("acc.recover"))}</button>`}
+        : `<button type="button" class="acc-recover">${icon("key")}${esc(t("acc.recover"))}</button>`}
       <div class="acc-error">${esc(this.accountError)}</div>
     </div>`;
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));

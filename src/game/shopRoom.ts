@@ -266,7 +266,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
         const card = actions.card(i);
         if (!card) return "";
         const act = card.actions.find((a) => a.look) ?? card.actions.find((a) => !a.disabled) ?? card.actions[0];
-        return `${act.disabled ? "🔒 " : ""}${card.title} : ${act.label}`;
+        return `${card.title} : ${act.label}`;
       },
     });
     interactables.push(it);

@@ -2,216 +2,221 @@
 // update, and in CHANGELOG.md (`npm test -- -u` writes it). Add an entry with each new version that players notice.
 import type { Text } from "./i18n";
 
-export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
+export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
-  { version: "0.52.3", date: "2026-12-23", emoji: "🕒", title: { fr: "Quand tes amis ont joué", en: "When your friends last played" }, items: [
+  { version: "0.53.0", date: "2026-12-23", title: { fr: "Une interface dans le style du jeu", en: "An interface in the style of the game" }, items: [
+    { fr: "Des menus en bois, en pierre et en or, comme la Tour, et de vrais dessins en blocs à la place des emojis", en: "Menus of wood, stone and gold, like the Tower, and real block drawings instead of emoji" },
+    { fr: "Les pièces, les panneaux du village et les boutons du téléphone ont le même style", en: "Coins, village signs and the phone's buttons share the same style" },
+    { fr: "Une flèche dorée montre le chemin", en: "A golden arrow shows the way" },
+  ] },
+  { version: "0.52.3", date: "2026-12-23", title: { fr: "Quand tes amis ont joué", en: "When your friends last played" }, items: [
     { fr: "La liste d'amis montre quand chacun a été en ligne pour la dernière fois", en: "The friends list shows when each one was last online" },
   ] },
-  { version: "0.52.2", date: "2026-12-23", emoji: "🔕", title: { fr: "Des mises à jour plus discrètes", en: "Quieter updates" }, items: [
+  { version: "0.52.2", date: "2026-12-23", title: { fr: "Des mises à jour plus discrètes", en: "Quieter updates" }, items: [
     { fr: "Plus de bandeau pendant que tu joues : un petit bouton « Mettre à jour » près du menu, jamais pendant un combat", en: "No more banner while you play: a small \"Update\" button by the menu, never during a fight" },
     { fr: "Les nouveautés sont dans ☰ > Nouveautés, avec un point quand il y a quelque chose à lire", en: "News is in ☰ > What's new, with a dot when there is something to read" },
   ] },
-  { version: "0.52.1", date: "2026-12-23", emoji: "🗼", title: { fr: "Lève les yeux vers la Tour", en: "Look up at the Tower" }, items: [
+  { version: "0.52.1", date: "2026-12-23", title: { fr: "Lève les yeux vers la Tour", en: "Look up at the Tower" }, items: [
     { fr: "Dehors, tourne la vue vers le haut pour voir la Tour monter jusque dans les nuages, sur les trois planètes", en: "Outside, turn the view upwards to see the Tower rise into the clouds, on all three planets" },
     { fr: "La vue redescend toute seule quand tu repars", en: "The view comes back down by itself when you walk off" },
   ] },
-  { version: "0.52.0", date: "2026-12-23", emoji: "🚪", title: { fr: "Trois salles par niveau", en: "Three rooms per level" }, items: [
+  { version: "0.52.0", date: "2026-12-23", title: { fr: "Trois salles par niveau", en: "Three rooms per level" }, items: [
     { fr: "Chaque niveau a maintenant trois salles, de plus en plus difficiles : bats tous les monstres et la porte s'ouvre", en: "Every level now has three rooms, each harder than the last: beat every monster and the door opens" },
     { fr: "Trois points sous le nom du niveau montrent où tu en es", en: "Three dots under the level's name show how far you are" },
     { fr: "Aux niveaux 5 et 10, le Gardien t'attend dans la dernière salle", en: "On levels 5 and 10, the Guardian is waiting in the last room" },
     { fr: "En équipe, tout le monde passe à la salle suivante ensemble", en: "In a team, everybody moves on to the next room together" },
     { fr: "Le Sorcier s'essouffle : il ne s'enfuit plus sans fin", en: "The Sorcerer runs out of breath: it no longer flees for ever" },
   ] },
-  { version: "0.51.0", date: "2026-12-22", emoji: "🗺️", title: { fr: "Une carte des planètes, et « Aller à… »", en: "A planet map, and \"Go to…\"" }, items: [
+  { version: "0.51.0", date: "2026-12-22", title: { fr: "Une carte des planètes, et « Aller à… »", en: "A planet map, and \"Go to…\"" }, items: [
     { fr: "☰ > Aller à… t'emmène d'un geste au village, dans une boutique, à la Tour ou sur une autre planète", en: "☰ > Go to… takes you in one tap to the village, a shop, the Tower or another planet" },
     { fr: "Le choix du niveau est une carte : la Terre, la Lune et Mars, avec ta progression", en: "Picking a level is now a map: Earth, the Moon and Mars, with your progress" },
     { fr: "Les commandes sont dans un tableau clair, avec les touches ou les boutons du téléphone", en: "The controls are in a clear table, with the keys or the phone's buttons" },
     { fr: "Mes Meebits montre d'abord tes skins, puis le wallet", en: "My Meebits shows your skins first, then the wallet" },
     { fr: "Le compte et le classement s'ouvrent tout de suite", en: "Your account and the leaderboard open at once" },
   ] },
-  { version: "0.50.0", date: "2026-12-22", emoji: "🛒", title: { fr: "Des boutiques qui te conseillent", en: "Shops that give advice" }, items: [
+  { version: "0.50.0", date: "2026-12-22", title: { fr: "Des boutiques qui te conseillent", en: "Shops that give advice" }, items: [
     { fr: "« Le mieux pour toi » montre le meilleur achat avec tes pièces, ou ton prochain but s'il en manque", en: "\"Best for you\" shows the best buy with your coins, or your next goal if you're short" },
     { fr: "Ce que tu peux acheter est en premier, et on voit combien de pièces il manque pour le reste", en: "What you can afford comes first, and you see how many coins are missing for the rest" },
     { fr: "Force et vitesse des armes sur deux barres, le reste derrière « Détails »", en: "Weapon power and speed on two bars, the rest behind \"Details\"" },
     { fr: "Les armes et les sorts s'améliorent en étoiles ★★☆ : les niveaux, c'est pour la Tour", en: "Weapons and spells are upgraded in stars ★★☆: levels are for the Tower" },
   ] },
-  { version: "0.49.0", date: "2026-12-22", emoji: "🧭", title: { fr: "Tu sais toujours où aller", en: "You always know where to go" }, items: [
+  { version: "0.49.0", date: "2026-12-22", title: { fr: "Tu sais toujours où aller", en: "You always know where to go" }, items: [
     { fr: "Une flèche verte guide les nouveaux joueurs vers la Tour, puis vers l'armurerie après la première victoire", en: "A green arrow leads new players to the Tower, then to the armory after the first win" },
     { fr: "Des petits conseils au bon moment, au lieu d'un long texte au début", en: "Short tips at the right moment, instead of a long text at the start" },
     { fr: "Niveau réussi : une carte montre tes pièces et tes danses, avec un bouton « Niveau suivant »", en: "Level cleared: one card shows your coins and dances, with a \"Next level\" button" },
     { fr: "Après une défaite : quel monstre t'a eu, comment le battre, et un bouton pour aller aux boutiques", en: "After a defeat: which monster got you, how to beat it, and a button to go to the shops" },
     { fr: "Sur téléphone, le jeu parle des boutons à toucher, plus des touches du clavier", en: "On phones, the game talks about the buttons to tap, not keyboard keys" },
   ] },
-  { version: "0.48.0", date: "2026-12-22", emoji: "👹", title: { fr: "Des gardiens avec leurs propres attaques", en: "Guardians with their own attacks" }, items: [
+  { version: "0.48.0", date: "2026-12-22", title: { fr: "Des gardiens avec leurs propres attaques", en: "Guardians with their own attacks" }, items: [
     { fr: "Le saut qui fait trembler le sol, la charge et la rafale : une forme rouge par terre te prévient, à toi d'esquiver", en: "The ground slam, the charge and the barrage: a red shape on the ground warns you, so dodge!" },
     { fr: "La difficulté monte plus doucement d'un niveau à l'autre", en: "The difficulty climbs more gently from level to level" },
     { fr: "Trois défaites de suite au même niveau ? La Tour te donne un coup de pouce", en: "Lost three times in a row on a level? The Tower gives you a helping hand" },
   ] },
-  { version: "0.47.0", date: "2026-12-22", emoji: "🔟", title: { fr: "10 niveaux par planète", en: "10 levels per planet" }, items: [
+  { version: "0.47.0", date: "2026-12-22", title: { fr: "10 niveaux par planète", en: "10 levels per planet" }, items: [
     { fr: "La Terre et la Lune ont maintenant 10 niveaux chacune au lieu de 50 : la Lune et Mars arrivent bien plus vite", en: "Earth and the Moon now have 10 levels each instead of 50, so you reach the Moon and Mars much sooner" },
     { fr: "Ta progression est convertie : 5 anciens niveaux font 1 nouveau niveau, et tu gardes pièces, objets et danses", en: "Your progress is converted: 5 old levels make 1 new level, and you keep your coins, items and dances" },
     { fr: "Un gardien aux niveaux 5 et 10", en: "A guardian on levels 5 and 10" },
     { fr: "Chaque nouveau niveau rapporte plus de pièces et 2 danses au lieu d'une", en: "Each new level gives more coins, and 2 dances instead of one" },
     { fr: "La liste des niveaux a un onglet par planète", en: "The level list has one tab per planet" },
   ] },
-  { version: "0.46.1", date: "2026-12-22", emoji: "🗺️", title: { fr: "Tous tes niveaux dans une seule liste", en: "All your levels in one list" }, items: [
+  { version: "0.46.1", date: "2026-12-22", title: { fr: "Tous tes niveaux dans une seule liste", en: "All your levels in one list" }, items: [
     { fr: "Depuis la Terre, la Lune ou Mars, tu peux rejouer les niveaux de toutes les planètes où tu es déjà allé", en: "From Earth, the Moon or Mars, you can replay the levels of every planet you've been to" },
     { fr: "Un bouton « Rentrer sur Terre » dans cette liste, en plus du portail bleu dehors", en: "A \"Go back to Earth\" button in that list, as well as the blue portal outside" },
   ] },
-  { version: "0.46.0", date: "2026-12-22", emoji: "💃", title: { fr: "Une danse à gagner à chaque niveau", en: "A dance to win on every level" }, items: [
+  { version: "0.46.0", date: "2026-12-22", title: { fr: "Une danse à gagner à chaque niveau", en: "A dance to win on every level" }, items: [
     { fr: "41 nouvelles danses, 53 en tout : floss, dab, robot, moonwalk, breakdance, danse des canards…", en: "41 new dances, 53 in all: floss, dab, robot, moonwalk, breakdance, chicken dance…" },
     { fr: "Chaque niveau de la Terre a la sienne, et le choix du niveau te dit laquelle tu peux gagner", en: "Every level on Earth has its own, and the level list tells you which one you can win" },
     { fr: "Tu as déjà réussi des niveaux ? Leurs danses t'attendent dans ton sac", en: "Already beaten some levels? Their dances are waiting in your bag" },
   ] },
-  { version: "0.45.0", date: "2026-12-22", emoji: "🎨", title: { fr: "Un décor différent à chaque niveau", en: "A different theme on every level" }, items: [
+  { version: "0.45.0", date: "2026-12-22", title: { fr: "Un décor différent à chaque niveau", en: "A different theme on every level" }, items: [
     { fr: "Chaque niveau a son nom et son décor : 50 sur la Terre, 50 sur la Lune et 50 sur Mars", en: "Every level has its own name and look: 50 on Earth, 50 on the Moon and 50 on Mars" },
     { fr: "Fini les numéros de monde : on lit maintenant « Terre · Niveau 12 », « Lune · Niveau 3 » ou « Mars · Niveau 1 »", en: "No more world numbers: levels now read \"Earth · Level 12\", \"Moon · Level 3\" or \"Mars · Level 1\"" },
     { fr: "Ta progression ne change pas", en: "Your progress stays the same" },
   ] },
-  { version: "0.44.2", date: "2026-12-22", emoji: "📍", title: { fr: "Reprends là où tu en es", en: "Pick up where you are" }, items: [
+  { version: "0.44.2", date: "2026-12-22", title: { fr: "Reprends là où tu en es", en: "Pick up where you are" }, items: [
     { fr: "Le jeu redémarre sur la planète que tu as atteinte : la Terre, la Lune, ou Mars où tu te poses en fusée", en: "The game starts again on the planet you have reached: Earth, the moon, or Mars, where you land in your rocket" },
   ] },
-  { version: "0.44.1", date: "2026-12-22", emoji: "🏆", title: { fr: "Un classement sans doublons", en: "A leaderboard without doubles" }, items: [
+  { version: "0.44.1", date: "2026-12-22", title: { fr: "Un classement sans doublons", en: "A leaderboard without doubles" }, items: [
     { fr: "Un compte jamais joué ne s'affiche plus s'il porte le même nom qu'un joueur plus avancé", en: "An account that never played no longer shows when it has the same name as a player further on" },
   ] },
-  { version: "0.44.0", date: "2026-12-22", emoji: "🚀", title: { fr: "En fusée vers Mars", en: "By rocket to Mars" }, items: [
+  { version: "0.44.0", date: "2026-12-22", title: { fr: "En fusée vers Mars", en: "By rocket to Mars" }, items: [
     { fr: "Bats le dernier gardien de la Lune (monde 20, niveau 5) : ton Meebit monte tout seul dans une fusée et décolle pour Mars", en: "Beat the moon's last guardian (world 20, level 5): your Meebit walks into a rocket by itself and takes off for Mars" },
     { fr: "Le monde martien : tout est rouge, avec des robots NASA qui explorent, une serre et parfois quelques gouttes de pluie", en: "The Mars World: everything is red, with exploring NASA robots, a greenhouse and sometimes a few drops of rain" },
     { fr: "Des armes, armures, habits, boutiques et monstres martiens. Là-bas, tu frappes 6 fois plus fort", en: "Martian weapons, armour, clothes, shops and monsters. You hit 6 times harder there" },
   ] },
-  { version: "0.43.1", date: "2026-12-22", emoji: "🌕", title: { fr: "Des lunes comme monnaie", en: "Moons for money" }, items: [
+  { version: "0.43.1", date: "2026-12-22", title: { fr: "Des lunes comme monnaie", en: "Moons for money" }, items: [
     { fr: "Sur la Lune, les pièces deviennent des petites lunes. C'est le même argent : tout ce que tu gagnes compte partout", en: "On the moon, coins become little moons. It's the same money: whatever you earn counts everywhere" },
   ] },
-  { version: "0.43.0", date: "2026-12-22", emoji: "🧑‍🚀", title: { fr: "Équipé pour la Lune", en: "Geared up for the moon" }, items: [
+  { version: "0.43.0", date: "2026-12-22", title: { fr: "Équipé pour la Lune", en: "Geared up for the moon" }, items: [
     { fr: "Sur la Lune, tout prend un look spatial : sabres laser, combinaison d'astronaute, vêtements argentés, potions en capsule", en: "On the moon everything takes a space look: laser blades, astronaut suit, silver clothes, potions in capsules" },
     { fr: "Là-haut, tes armes, tes sorts et tes bombes frappent 3 fois plus fort", en: "Up there your weapons, spells and bombs hit 3 times harder" },
     { fr: "Le drapeau français flotte sur la Lune", en: "The French flag flies on the moon" },
   ] },
-  { version: "0.42.0", date: "2026-12-22", emoji: "🍭", title: { fr: "Cinq nouveaux mondes", en: "Five new worlds" }, items: [
+  { version: "0.42.0", date: "2026-12-22", title: { fr: "Cinq nouveaux mondes", en: "Five new worlds" }, items: [
     { fr: "Les mondes 6 à 10 ont chacun leur décor : jungle géante, désert doré, abysses, pays des bonbons et cité des robots", en: "Worlds 6 to 10 each have their own look: giant jungle, golden desert, deep sea, candy land and robot city" },
     { fr: "Essaie les vêtements et les skins sur toi avant de les acheter", en: "Try clothes and skins on before you buy them" },
     { fr: "Les portails tourbillonnent, comme dans la vidéo", en: "Portals swirl, like in the video" },
   ] },
-  { version: "0.41.0", date: "2026-12-22", emoji: "🗂️", title: { fr: "On s'y retrouve mieux", en: "Easier to find your way" }, items: [
+  { version: "0.41.0", date: "2026-12-22", title: { fr: "On s'y retrouve mieux", en: "Easier to find your way" }, items: [
     { fr: "Le sac est rangé en onglets : armes, sorts, objets, tenue et danses", en: "The bag has tabs: weapons, spells, items, outfit and dances" },
     { fr: "Les niveaux sont rangés par monde, avec un grand bouton Continuer", en: "Levels are sorted by world, with a big Continue button" },
     { fr: "Une flèche montre le portail quand le niveau est terminé", en: "An arrow points to the portal once the level is cleared" },
     { fr: "Le classement et les amis s'ouvrent tout de suite, avec le Meebit de tes amis", en: "The leaderboard and friends open at once, with your friends' Meebits" },
   ] },
-  { version: "0.40.0", date: "2026-12-22", emoji: "📱", title: { fr: "Plus confortable", en: "More comfortable" }, items: [
+  { version: "0.40.0", date: "2026-12-22", title: { fr: "Plus confortable", en: "More comfortable" }, items: [
     { fr: "Sur téléphone : des boutons plus grands, et des cartes où l'on achète sans faire défiler", en: "On phones: bigger buttons, and cards you can buy from without scrolling" },
     { fr: "Une aide pour jouer avec les doigts, dans ☰ > Commandes", en: "Help for playing with your fingers, in ☰ > Controls" },
     { fr: "Échap ferme toutes les fenêtres, et sauter ne valide plus rien par erreur", en: "Esc closes every window, and jumping no longer answers a message by mistake" },
     { fr: "Le nom des monstres ne s'affiche que pour les 3 plus proches", en: "Monster names only show for the 3 closest" },
     { fr: "Une nouvelle animation quand on meurt : le Meebit est projeté et son âme s'envole", en: "A new animation when you die: the Meebit is thrown back and its soul flies off" },
   ] },
-  { version: "0.39.0", date: "2026-12-22", emoji: "📰", title: { fr: "Journal des nouveautés", en: "What's new" }, items: [
+  { version: "0.39.0", date: "2026-12-22", title: { fr: "Journal des nouveautés", en: "What's new" }, items: [
     { fr: "Tout ce qui a changé depuis le début, dans ☰ > Nouveautés", en: "Everything that changed since the start, in ☰ > What's new" },
     { fr: "Après une mise à jour, le jeu te dit ce qui est nouveau", en: "After an update, the game tells you what's new" },
   ] },
-  { version: "0.38.0", date: "2026-12-22", emoji: "🖼️", title: { fr: "Une image pour chaque objet", en: "A picture for every item" }, items: [
+  { version: "0.38.0", date: "2026-12-22", title: { fr: "Une image pour chaque objet", en: "A picture for every item" }, items: [
     { fr: "Dans le sac, les boutiques et la barre d'action", en: "In the bag, the shops and the action bar" },
   ] },
-  { version: "0.37.0", date: "2026-12-22", emoji: "👕", title: { fr: "Boutique de vêtements", en: "Clothes shop" }, items: [
+  { version: "0.37.0", date: "2026-12-22", title: { fr: "Boutique de vêtements", en: "Clothes shop" }, items: [
     { fr: "Casquette, bonnet, t-shirt, chemise d'été, pull, short, jean à trous et baskets montantes", en: "Cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans and high-tops" },
     { fr: "Ils vont à tous les Meebits, et l'armure protège toujours dessous", en: "They fit every Meebit, and armour still protects underneath" },
   ] },
-  { version: "0.36.0", date: "2026-12-22", emoji: "👥", title: { fr: "Les niveaux en équipe", en: "Team levels" }, items: [
+  { version: "0.36.0", date: "2026-12-22", title: { fr: "Les niveaux en équipe", en: "Team levels" }, items: [
     { fr: "L'équipe joue le niveau du joueur le moins avancé, et tout le monde monte ensemble", en: "The team plays the least advanced player's level, and everyone goes up together" },
     { fr: "Le niveau de chacun s'affiche à côté de son nom", en: "Everyone's level shows next to their name" },
     { fr: "Le casque, le bouclier et les bottes ne clignotent plus", en: "Helmet, shield and boots no longer flicker" },
   ] },
-  { version: "0.35.0", date: "2026-12-22", emoji: "🌙", title: { fr: "Le monde lunaire", en: "The Moon World" }, items: [
+  { version: "0.35.0", date: "2026-12-22", title: { fr: "Le monde lunaire", en: "The Moon World" }, items: [
     { fr: "Après le monde 10 : un vortex, la Lune, des sauts géants et une nouvelle Tour", en: "After world 10: a vortex, the Moon, giant jumps and a new Tower" },
     { fr: "Une base lunaire avec toutes les boutiques", en: "A moon base with all the shops" },
   ] },
-  { version: "0.33.0", date: "2026-12-22", emoji: "🤝", title: { fr: "Amis et équipes plus simples", en: "Easier friends and teams" }, items: [
+  { version: "0.33.0", date: "2026-12-22", title: { fr: "Amis et équipes plus simples", en: "Easier friends and teams" }, items: [
     { fr: "Un nom d'équipe à taper, et on joue à 4 ou plus", en: "Type a team name, and play with 4 or more" },
     { fr: "Ajoute quelqu'un en ami en allant le voir (E)", en: "Walk up to someone and press E to add them as a friend" },
     { fr: "Tout le monde se voit au village, même avec une connexion difficile", en: "Everyone sees everyone in the village, even on a difficult connection" },
   ] },
-  { version: "0.31.0", date: "2026-12-22", emoji: "☰", title: { fr: "Un menu plus clair", en: "A clearer menu" }, items: [
+  { version: "0.31.0", date: "2026-12-22", title: { fr: "Un menu plus clair", en: "A clearer menu" }, items: [
     { fr: "Six grands boutons, et les réglages sur leur propre page", en: "Six big buttons, and settings on their own page" },
     { fr: "Rejoins un ami avec un seul bouton", en: "Join a friend with a single button" },
   ] },
-  { version: "0.30.0", date: "2026-12-22", emoji: "🤸", title: { fr: "La roulade", en: "The roll" }, items: [
+  { version: "0.30.0", date: "2026-12-22", title: { fr: "La roulade", en: "The roll" }, items: [
     { fr: "Accroupis-toi deux fois vite pour rouler et esquiver les tirs", en: "Crouch twice quickly to roll and dodge shots" },
     { fr: "Ton équipe et tes amis restent en mémoire", en: "Your team and friends are remembered" },
   ] },
-  { version: "0.29.0", date: "2026-12-22", emoji: "🎄", title: { fr: "Noël au village", en: "Christmas in the village" }, items: [
+  { version: "0.29.0", date: "2026-12-22", title: { fr: "Noël au village", en: "Christmas in the village" }, items: [
     { fr: "Neige, Pères Noël, traîneau et grand sapin jusqu'au 6 janvier", en: "Snow, Santas, a sleigh and a big tree until January 6" },
     { fr: "Épée du Néant, équipement en cristal et bombe nucléaire", en: "Sword of the Void, crystal gear and nuclear bomb" },
     { fr: "Quatre nouveaux sorts mélangés", en: "Four new mixed spells" },
     { fr: "Toute ta vie revient après chaque niveau, et l'entraînement rapporte des pièces", en: "Full health after every level, and training earns coins" },
   ] },
-  { version: "0.27.0", date: "2026-12-22", emoji: "🏘️", title: { fr: "Le village des monstres", en: "Monster Village" }, items: [
+  { version: "0.27.0", date: "2026-12-22", title: { fr: "Le village des monstres", en: "Monster Village" }, items: [
     { fr: "Une carte plus grande, avec 17 maisons de plus", en: "A bigger map, with 17 more houses" },
     { fr: "La salle des lances, et des lances qui se lancent", en: "The spear hall, and spears you can throw" },
     { fr: "Des Meebits filles et garçons plus stylés", en: "More stylish girl and boy Meebits" },
   ] },
-  { version: "0.26.0", date: "2026-12-22", emoji: "⏳", title: { fr: "Temps de jeu", en: "Play time" }, items: [
+  { version: "0.26.0", date: "2026-12-22", title: { fr: "Temps de jeu", en: "Play time" }, items: [
     { fr: "Un âge par compte, des pauses et un code parent", en: "An age per account, breaks and a parent code" },
     { fr: "Un bouton pour se déconnecter", en: "A log out button" },
   ] },
-  { version: "0.24.0", date: "2026-12-22", emoji: "💎", title: { fr: "Les raretés", en: "Rarity ranks" }, items: [
+  { version: "0.24.0", date: "2026-12-22", title: { fr: "Les raretés", en: "Rarity ranks" }, items: [
     { fr: "De Commun à Divin, pour les skins et les armes", en: "From Common to Divine, for skins and weapons" },
     { fr: "On ne sort plus d'un niveau par erreur : il faut appuyer sur E", en: "No more leaving a level by mistake: press E" },
   ] },
-  { version: "0.23.0", date: "2026-12-22", emoji: "🐘", title: { fr: "Tous les types de Meebits", en: "Every type of Meebit" }, items: [
+  { version: "0.23.0", date: "2026-12-22", title: { fr: "Tous les types de Meebits", en: "Every type of Meebit" }, items: [
     { fr: "Cochons, éléphants, robots, squelettes, visiteurs et disséqués", en: "Pigs, elephants, robots, skeletons, visitors and dissected" },
   ] },
-  { version: "0.22.0", date: "2026-12-22", emoji: "👾", title: { fr: "Le guide des monstres", en: "The monster guide" }, items: [
+  { version: "0.22.0", date: "2026-12-22", title: { fr: "Le guide des monstres", en: "The monster guide" }, items: [
     { fr: "Les PV des monstres, et les détails de chaque arme", en: "Monster health, and every weapon's details" },
   ] },
-  { version: "0.21.0", date: "2026-12-21", emoji: "🛠️", title: { fr: "Grande révision", en: "The big review" }, items: [
+  { version: "0.21.0", date: "2026-12-21", title: { fr: "Grande révision", en: "The big review" }, items: [
     { fr: "21 corrections : sécurité, blocages, équilibre et téléphone", en: "21 fixes: safety, freezes, balance and phones" },
   ] },
-  { version: "0.20.0", date: "2026-12-21", emoji: "👀", title: { fr: "Vraie vue première personne", en: "Real first-person view" }, items: [
+  { version: "0.20.0", date: "2026-12-21", title: { fr: "Vraie vue première personne", en: "Real first-person view" }, items: [
     { fr: "On voit sa main et son arme", en: "You see your hand and weapon" },
     { fr: "Les portes et les murs ne clignotent plus", en: "Doors and walls no longer flicker" },
   ] },
-  { version: "0.18.0", date: "2026-12-21", emoji: "👛", title: { fr: "Tes propres Meebits", en: "Your own Meebits" }, items: [
+  { version: "0.18.0", date: "2026-12-21", title: { fr: "Tes propres Meebits", en: "Your own Meebits" }, items: [
     { fr: "Connecte ton wallet pour les porter, même délégués", en: "Connect your wallet to wear them, delegated ones too" },
     { fr: "Les achats ne se perdent plus d'un appareil à l'autre", en: "Purchases no longer get lost between devices" },
   ] },
-  { version: "0.16.0", date: "2026-12-21", emoji: "💃", title: { fr: "Les danses", en: "Dances" }, items: [
+  { version: "0.16.0", date: "2026-12-21", title: { fr: "Les danses", en: "Dances" }, items: [
     { fr: "12 danses, une nouvelle à chaque niveau réussi", en: "12 dances, a new one for each level cleared" },
     { fr: "Danse quand tu veux avec G ou Maj+1 à 9", en: "Dance any time with G or Shift+1 to 9" },
     { fr: "Le chat garde ses messages", en: "The chat keeps its messages" },
   ] },
-  { version: "0.15.0", date: "2026-12-21", emoji: "🏠", title: { fr: "Nouvelle adresse", en: "New address" }, items: [
+  { version: "0.15.0", date: "2026-12-21", title: { fr: "Nouvelle adresse", en: "New address" }, items: [
     { fr: "Le jeu habite sur tower.meebits.studio, avec tes comptes", en: "The game lives at tower.meebits.studio, with your accounts" },
     { fr: "Change de nom et discute avec tes amis", en: "Change your name and chat with friends" },
   ] },
-  { version: "0.14.0", date: "2026-12-21", emoji: "🎵", title: { fr: "Sons, musique et entraînement", en: "Sound, music and training" }, items: [
+  { version: "0.14.0", date: "2026-12-21", title: { fr: "Sons, musique et entraînement", en: "Sound, music and training" }, items: [
     { fr: "La musique Meebits Turn On et des bruitages partout", en: "Meebits Turn On music and sound effects everywhere" },
     { fr: "Salles de tir à l'arc et d'épée", en: "Archery and sword training rooms" },
   ] },
-  { version: "0.13.0", date: "2026-12-21", emoji: "🦘", title: { fr: "Amis et double saut", en: "Friends and double jump" }, items: [
+  { version: "0.13.0", date: "2026-12-21", title: { fr: "Amis et double saut", en: "Friends and double jump" }, items: [
     { fr: "Demandes d'ami, double saut et code d'équipe", en: "Friend requests, double jump and team code" },
   ] },
-  { version: "0.12.0", date: "2026-12-21", emoji: "🪄", title: { fr: "Plus de sorts", en: "More spells" }, items: [
+  { version: "0.12.0", date: "2026-12-21", title: { fr: "Plus de sorts", en: "More spells" }, items: [
     { fr: "Six nouveaux sorts, et un écran plus dégagé", en: "Six new spells, and a tidier screen" },
     { fr: "Armes jusqu'au niveau 3, sorts jusqu'au niveau 5", en: "Weapons up to level 3, spells up to level 5" },
   ] },
-  { version: "0.10.0", date: "2026-12-21", emoji: "🏆", title: { fr: "Le classement", en: "The leaderboard" }, items: [
+  { version: "0.10.0", date: "2026-12-21", title: { fr: "Le classement", en: "The leaderboard" }, items: [
     { fr: "Les joueurs les plus forts et leur niveau", en: "The strongest players and their level" },
     { fr: "Une grande armurerie avec des présentoirs en or", en: "A big armory with golden stands" },
   ] },
-  { version: "0.9.0", date: "2026-12-21", emoji: "🔨", title: { fr: "Fer, acier et cristal", en: "Iron, steel and crystal" }, items: [
+  { version: "0.9.0", date: "2026-12-21", title: { fr: "Fer, acier et cristal", en: "Iron, steel and crystal" }, items: [
     { fr: "Haches, arcs, lances et marteaux du Titan", en: "Axes, bows, spears and Titan's hammers" },
   ] },
-  { version: "0.8.0", date: "2026-12-21", emoji: "🌍", title: { fr: "Jouer en ligne", en: "Online play" }, items: [
+  { version: "0.8.0", date: "2026-12-21", title: { fr: "Jouer en ligne", en: "Online play" }, items: [
     { fr: "Le multijoueur marche partout, sans réglage", en: "Multiplayer works everywhere, with nothing to set up" },
     { fr: "Un sac pour changer d'arme", en: "A bag to switch weapons" },
     { fr: "Le même compte sur tous tes appareils", en: "The same account on all your devices" },
   ] },
-  { version: "0.6.0", date: "2026-12-21", emoji: "⚔️", title: { fr: "Les équipes", en: "Teams" }, items: [
+  { version: "0.6.0", date: "2026-12-21", title: { fr: "Les équipes", en: "Teams" }, items: [
     { fr: "Rejoins une équipe avec un lien et combats à plusieurs", en: "Join a team with a link and fight together" },
     { fr: "Choisis ton niveau depuis l'accueil", en: "Pick your level from the hall" },
   ] },
-  { version: "0.1.0", date: "2026-12-21", emoji: "🏰", title: { fr: "La naissance du jeu", en: "The game is born" }, items: [
+  { version: "0.1.0", date: "2026-12-21", title: { fr: "La naissance du jeu", en: "The game is born" }, items: [
     { fr: "Un village, une Tour, des monstres et des Meebits, en français et en anglais", en: "A village, a Tower, monsters and Meebits, in French and English" },
     { fr: "Des boutiques où l'on entre, un arc et de l'équipement", en: "Shops you walk into, a bow and gear" },
     { fr: "Sur ordinateur, téléphone et tablette", en: "On computers, phones and tablets" },
@@ -233,5 +238,5 @@ export function newsSince(seen: string): Release[] {
 /** CHANGELOG.md */
 export function changelogMarkdown(): string {
   return `# What's new in Tower Monster\n\nWritten from \`src/game/changelog.ts\`; players see the same list in the game (☰ > What's new).\n\n${
-    RELEASES.map((r) => `## ${r.version} · ${r.emoji} ${r.title.en}\n\n_${r.date}_\n\n${r.items.map((i) => `- ${i.en}`).join("\n")}\n`).join("\n")}`;
+    RELEASES.map((r) => `## ${r.version} · ${r.title.en}\n\n_${r.date}_\n\n${r.items.map((i) => `- ${i.en}`).join("\n")}\n`).join("\n")}`;
 }

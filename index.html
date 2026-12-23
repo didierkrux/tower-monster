@@ -26,8 +26,9 @@
     <meta name="twitter:title" content="Tower Monster" />
     <meta name="twitter:description" content="Gear up, climb the Tower and beat its monsters with your friends! A free browser game starring Meebits." />
     <meta name="twitter:image" content="__SITE_URL__/og.jpg" />
-    <link rel="icon" href="/coin.svg" type="image/svg+xml" />
+    <link rel="icon" href="/coin.png" type="image/png" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/theme.css" />
   </head>
   <body>
     <canvas id="game"></canvas>
@@ -47,7 +48,7 @@
       <div id="slots"></div>
       <div id="chat"><div id="chat-log"></div><form id="chat-form" class="hidden" autocomplete="off"><input id="chat-input" maxlength="140" enterkeyhint="send"><button>➤</button></form></div>
       <!-- Only two buttons on screen; everything else is in the menu. -->
-      <div id="top-buttons"><button id="btn-chat" title="Enter">💬</button><button id="btn-bag" title="I">🎒</button><button id="btn-menu" title="M">☰</button></div>
+      <div id="top-buttons"><button id="btn-chat" title="Enter"><img class="ic" alt="" src="/icons/chat.webp" /></button><button id="btn-bag" title="I"><img class="ic" alt="" src="/icons/bag.webp" /></button><button id="btn-menu" title="M"><img class="ic" alt="" src="/icons/menu.webp" /></button></div>
       <button id="update" class="hidden"></button>
       <div id="prompt" class="hidden"></div>
       <div id="tip" class="hidden"></div>
@@ -59,14 +60,14 @@
       <div class="page" data-page="main">
         <div class="menu-head"><button id="btn-account"></button><button class="close">✕</button></div>
         <div class="tiles">
-          <button id="btn-travel"><i>🧭</i><span data-i18n="menu.travel"></span></button>
-          <button id="btn-friends"><i>🤝</i><span data-i18n="menu.friends"></span></button>
-          <button id="btn-lb"><i>🏆</i><span data-i18n="menu.lb"></span></button>
-          <button id="btn-monsters"><i>👾</i><span data-i18n="menu.monsters"></span></button>
-          <button id="btn-wallet"><i>👛</i><span data-i18n="menu.meebits"></span></button>
-          <button id="btn-help"><i>❔</i><span data-i18n="menu.controls"></span></button>
-          <button id="btn-news"><i>📰</i><span data-i18n="menu.news"></span></button>
-          <button id="btn-settings" data-stay data-go="settings"><i>⚙️</i><span data-i18n="menu.settings"></span></button>
+          <button id="btn-travel"><img class="ic" alt="" src="/icons/travel.webp" /><span data-i18n="menu.travel"></span></button>
+          <button id="btn-friends"><img class="ic" alt="" src="/icons/friends.webp" /><span data-i18n="menu.friends"></span></button>
+          <button id="btn-lb"><img class="ic" alt="" src="/icons/trophy.webp" /><span data-i18n="menu.lb"></span></button>
+          <button id="btn-monsters"><img class="ic" alt="" src="/icons/monster.webp" /><span data-i18n="menu.monsters"></span></button>
+          <button id="btn-wallet"><img class="ic" alt="" src="/icons/wallet.webp" /><span data-i18n="menu.meebits"></span></button>
+          <button id="btn-help"><img class="ic" alt="" src="/icons/controls.webp" /><span data-i18n="menu.controls"></span></button>
+          <button id="btn-news"><img class="ic" alt="" src="/icons/news.webp" /><span data-i18n="menu.news"></span></button>
+          <button id="btn-settings" data-stay data-go="settings"><img class="ic" alt="" src="/icons/settings.webp" /><span data-i18n="menu.settings"></span></button>
         </div>
         <div class="menu-foot">
           <button id="btn-logout" data-i18n="menu.logout"></button>
@@ -89,7 +90,7 @@
         </div>
       </div>
     </div></div>
-    <div id="guide" class="hidden"><i>⬇</i></div>
+    <div id="guide" class="hidden"><i></i></div>
     <div id="dying"></div>
     <div id="trying" class="hidden"></div>
     <div id="toast" class="hidden"></div>

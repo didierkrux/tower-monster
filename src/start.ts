@@ -20,6 +20,8 @@ export function start(): void {
     }
     return;
   }
+  // The village signs are painted with this font: it has to be there first.
+  void document.fonts?.load("72px Bungee");
   const game = new Game(document.querySelector<HTMLCanvasElement>("#game")!);
   void game.boot();
   // Handy in the browser console while building the game.

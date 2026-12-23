@@ -139,6 +139,11 @@ nothing to set up. There is **no server to run**:
 
 ### Good to know
 
+The interface has one style, taken from the game's world: dark wood, carved stone and gold (`src/theme.css`), with the
+Bungee font for titles. Its pictures are drawn as grids of letters in `art/icons.txt` and turned into blocks by
+`npm run icons` (needs Playwright); the small signs inside texts come from `art/glyphs.txt` (`npm run glyphs`, needs
+Python with fonttools). No emoji: add an icon instead.
+
 `npm run dev` uses a separate world and leaderboard: local tests never mix with real players. On iPhone,
 the app added to the home screen has its own storage: "I already have an account" on the start screen
 lets you paste the account link (or type its code). The game needs iOS 15 or later.

@@ -328,6 +328,8 @@ export const LEVEL_STEP = 5;
 const LEVELS_PER_PLANET = 10;
 export const MOON_FLOOR = LEVELS_PER_PLANET * LEVEL_STEP + 1;
 export const MARS_FLOOR = 2 * LEVELS_PER_PLANET * LEVEL_STEP + 1;
+/** The last level there is, for now, and the number kept by whoever has beaten it. */
+export const LAST_FLOOR = 3 * LEVELS_PER_PLANET * LEVEL_STEP - LEVEL_STEP + 1, END_FLOOR = LAST_FLOOR + LEVEL_STEP;
 const MOON_WORLD = 11, MARS_WORLD = 21;
 /** A guardian waits every so many levels. */
 export const GUARDIAN_EVERY = 5;
@@ -359,9 +361,9 @@ export function visitedPlanets(unlocked: number, been: { moon?: boolean; mars?: 
     return p === "earth" || unlocked > first || (unlocked === first && !!been[p]);
   });
 }
-/** The levels of a planet's Tower, from its first to its last (Mars never ends). */
+/** The levels of a planet's Tower, from its first to its last. */
 export function floorsOn(planet: Planet): [number, number] {
-  return planet === "mars" ? [MARS_FLOOR, Infinity] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - LEVEL_STEP] : [1, MOON_FLOOR - LEVEL_STEP];
+  return planet === "mars" ? [MARS_FLOOR, LAST_FLOOR] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - LEVEL_STEP] : [1, MOON_FLOOR - LEVEL_STEP];
 }
 
 /** A level's number on its planet, from 1. */
@@ -384,7 +386,7 @@ export function worldOf(floor: number): number {
 }
 /** The number a level is stored under, from any number that means it. */
 export function floorId(floor: number): number {
-  return (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1;
+  return Math.min(END_FLOOR, (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1);
 }
 /** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, then Mars). */
 export function paletteOf(world: number): number {

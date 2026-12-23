@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.56.0 · Mars has an ending
+
+_2026-12-23_
+
+- Mars has 10 levels, like Earth and the Moon. Beat the last guardian: the next planet is coming soon!
+- On phones: the action buttons are tidier and better spaced
+
 ## 0.55.1 · Cleaner bottom bar
 
 _2026-12-23_

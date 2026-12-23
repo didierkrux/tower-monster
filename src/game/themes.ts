@@ -1,5 +1,5 @@
 // The look of every level. Earth and the Moon have ten levels each, and each level has its own theme: a name, colours, what
-// stands in the room, what lies along the walls and what floats in the air. (Mars never ends for now: it has 50
+// stands in the room, what lies along the walls and what floats in the air. (Mars uses its first ten for now: it has 50
 // themes, which then come round again.)
 import type { Text } from "./i18n";
 import type { Air, Prop } from "./scenery";

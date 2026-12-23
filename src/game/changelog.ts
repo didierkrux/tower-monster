@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.56.0", date: "2026-12-23", title: { fr: "Mars a une fin", en: "Mars has an ending" }, items: [
+    { fr: "Mars a 10 niveaux, comme la Terre et la Lune. Bats le dernier gardien : la prochaine planète arrive bientôt !", en: "Mars has 10 levels, like Earth and the Moon. Beat the last guardian: the next planet is coming soon!" },
+    { fr: "Sur téléphone : les boutons d'action sont mieux rangés et mieux espacés", en: "On phones: the action buttons are tidier and better spaced" },
+  ] },
   { version: "0.55.1", date: "2026-12-23", title: { fr: "Barre du bas plus nette", en: "Cleaner bottom bar" }, items: [
     { fr: "Sur téléphone : le cadre doré du sort n'est plus coupé par la case d'à côté", en: "On phones: the spell's gold frame is no longer cut off by the next slot" },
   ] },

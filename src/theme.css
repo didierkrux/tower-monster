@@ -258,3 +258,14 @@ body.touch #where { max-width: 50vw; }
 body.touch #slots { gap: 9px; }
 .slot.selected { z-index: 1; }
 @media (max-width: 700px) { body.touch .slot { width: 46px; } body.touch .slot img { width: 32px; height: 32px; } }
+
+/* The action buttons on a phone, on one grid: two columns over the bottom right corner, 12px apart. */
+#touch { --r: max(24px, var(--sar)); --b: calc(24px + var(--sab)); }
+#touch .attack { right: var(--r); bottom: var(--b); width: 88px; height: 88px; }
+#touch .spell { right: calc(var(--r) + 100px); bottom: var(--b); width: 68px; height: 68px; }
+#touch .jump { right: calc(var(--r) + 10px); bottom: calc(var(--b) + 100px); width: 68px; height: 68px; }
+#touch .crouch { right: calc(var(--r) + 106px); bottom: calc(var(--b) + 80px); width: 56px; height: 56px; }
+#touch .throw { right: calc(var(--r) + 16px); bottom: calc(var(--b) + 180px); width: 56px; height: 56px; }
+#touch .use { right: calc(var(--r) + 100px); bottom: calc(var(--b) + 148px); width: 68px; height: 68px; }
+#touch .dance { right: calc(var(--r) + 174px); bottom: calc(var(--b) + 80px); width: 56px; height: 56px; }
+@media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(6)) { gap: 5px; left: calc(50% - 20px); } }

@@ -96,10 +96,10 @@ test("ten levels on Earth, ten on the Moon, then Mars", async () => {
   const { floorId, floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, levelOn, themeOf, worldOf } = await import("../src/game/catalog");
   expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR), worldOf(MARS_FLOOR - 1), worldOf(MARS_FLOOR)]).toEqual([10, 11, 20, 21]);
   expect([1, 50, 51, 100, 101, 500].map(planetOf)).toEqual(["earth", "earth", "moon", "moon", "mars", "mars"]);
-  expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars")]).toEqual([[1, 46], [51, 96], [101, Infinity]]);
+  expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars")]).toEqual([[1, 46], [51, 96], [101, 146]]);
   // Every number of the old count (five times as many levels) lands on its new level: Moon 9 (59) is now Moon 2.
   expect([1, 5, 6, 46, 50, 51, 59, 100, 101, 105, 180].map(levelOn)).toEqual([1, 1, 2, 10, 10, 1, 2, 10, 1, 1, 16]);
-  expect([0, 1, 5, 6, 50, 59, 101].map(floorId)).toEqual([1, 1, 1, 6, 46, 56, 101]);
+  expect([0, 1, 5, 6, 50, 59, 101, 146, 151, 400].map(floorId)).toEqual([1, 1, 1, 6, 46, 56, 101, 146, 151, 151]);
   expect(new Set([1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 101].map((f) => paletteOf(worldOf(f)))).size).toBe(12);
   // Every level has a theme of its own, really furnished in its own way, never like the level before.
   const themes = Array.from({ length: 70 }, (_, i) => themeOf(i * 5 + 1));

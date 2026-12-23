@@ -24,7 +24,7 @@ ever seen, one floor of monsters at a time.
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
-- **Levels** are picked on a map of the three planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars, which never ends. Each
+- **Levels** are picked on a map of the three planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars 1 to 10. Beating Mars 10 ends the Tower for now ("the next planet is coming soon"). Each
   has its own theme (50 on Mars): a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
 - **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.

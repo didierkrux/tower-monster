@@ -8,7 +8,7 @@ import { controlsHtml } from "./controls";
 import { floorIn } from "./proto";
 import {
   skinPrice, DANCE_LIST, dancesFor, danceLevel, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, ITEMS, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_KEYS, SPELL_MAX_LEVEL, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef,
-  spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
+  spellDamage, stars, upgradeCost, WeaponDef, WEAPONS, weaponDamage, weaponTier, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, visitedPlanets, Planet, POWER, skinLabel, THROW_POWER, changeClothes, CLOTHES, ClothesDef
 } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
@@ -1529,6 +1529,7 @@ export class Game {
 
   private climbOn(): void {
     if (this.mode !== "play" || this.area?.kind !== "floor" || !this.cleared) return;
+    if (this.floor >= LAST_FLOOR) return void this.go(() => this.makeLobby(), () => this.ui.toast(t("soon.title"), t("soon.sub"), 6)); // nothing higher yet
     const next = this.nextFloor();
     if (next > this.floor && planetOf(next) !== planetOf(this.floor)) return void this.fly(planetOf(next)); // a planet's last level is beaten
     this.go(() => this.makeFloor(next), () => this.announceFloor());
@@ -1573,7 +1574,7 @@ export class Game {
       climb: () => this.climbOn(),
       leave: () => this.goOut(),
       hall: () => this.go(() => this.makeLobby()),
-      nextFloorLabel: () => (this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
+      nextFloorLabel: () => (this.floor >= LAST_FLOOR ? t("win.hall") : this.nextFloor() === MOON_FLOOR ? t("moon.go") : this.nextFloor() === MARS_FLOOR ? t("mars.go") : this.nextFloorLabel(this.nextFloor())),
       isCleared: () => this.cleared,
       nextRoom: () => this.enterRoom(this.room + 1),
       isRoomDone: () => this.roomDone,
@@ -1900,7 +1901,7 @@ export class Game {
 
   /** Where this floor's portal leads: the same level for everyone in the team here. */
   private nextFloor(): number {
-    return nextLevel(this.floor, this.unlockedFloors(), this.mp.teamLevels(true));
+    return Math.min(LAST_FLOOR, nextLevel(this.floor, this.unlockedFloors(), this.mp.teamLevels(true)));
   }
 
   /** Is there a choice at the hall's portal? A beginner, alone or with others, goes straight to the first level. */
@@ -1969,22 +1970,21 @@ export class Game {
           ...this.monstersOn(f).map((m) => t("levels.monster", { name: m.name, hp: m.hp, dmg: topHit(m) })),
           ...(dances.length ? [t("levels.dance", { name: dances.map((d) => tr(d.name)).join(", ") })] : []),
         ],
-        badge: f === this.save.floor ? t("levels.next") : boss ? t("levels.boss") : undefined,
-        actions: [{ label: t(f === this.save.floor ? "levels.continue" : "levels.go"), primary: alone, onClick: () => {
+        badge: f === this.save.floor && n < END_FLOOR ? t("levels.next") : boss ? t("levels.boss") : undefined,
+        actions: [{ label: t(f === this.save.floor && n < END_FLOOR ? "levels.continue" : "levels.go"), primary: alone, onClick: () => {
           pick = f;
           this.ui.closePanel();
         } }],
       };
     };
     // The map: the three planets with their levels; touching one shows it underneath.
-    let chosen = open.includes(planetOf(this.save.floor)) ? this.save.floor : Math.min(n, floorsOn(open[0])[1]);
+    let chosen = open.includes(planetOf(this.save.floor)) ? Math.min(this.save.floor, LAST_FLOOR) : Math.min(n, floorsOn(open[0])[1]);
     const map = (): Card => ({
       title: "", actions: [], custom: {
         html: `<div class="map">${(["earth", "moon", "mars"] as const).map((p) => {
           const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
-          // Mars never ends: its dots go up to the ten being played.
-          const count = last === Infinity ? Math.max(1, Math.ceil((beaten + 1) / 10)) * 10 : (last - first) / LEVEL_STEP + 1;
-          const state = seen ? (last === Infinity ? t("map.beaten", { n: beaten }) : t("map.done", { n: beaten, max: count })) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
+          const count = (last - first) / LEVEL_STEP + 1;
+          const state = seen ? t("map.done", { n: beaten, max: count }) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
           return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div><div class="dots">${Array.from({ length: count }, (_, i) => {
             const f = first + i * LEVEL_STEP, can = seen && f <= n;
             return `<button data-f="${f}" class="${f < n ? "won" : f === n ? "next" : ""}${f === chosen ? " on" : ""}${hasGuardian(f) ? " boss" : ""}" ${can ? "" : "disabled"} title="${this.floorTitle(f)}">${i + 1}</button>`;
@@ -2048,7 +2048,9 @@ export class Game {
   private teamCards(go: (floor: number) => void): Card[] {
     const mates = this.mp.teamLevels(), own = this.unlockedFloors();
     if (!mates.length) return [];
-    const low = teamLevel(own, mates), at = (f: number) => mates.filter((m) => m.at === f).map((m) => m.name).join(", ");
+    const low = teamLevel(own, mates);
+    low.floor = Math.min(low.floor, LAST_FLOOR);
+    const at = (f: number) => mates.filter((m) => m.at === f).map((m) => m.name).join(", ");
     const color = (f: number) => hex(themeOf(f).accent);
     const cards: Card[] = [{
       title: t("tl.title"), badge: this.floorTitle(low.floor), icon: color(low.floor),
@@ -2072,7 +2074,8 @@ export class Game {
   private unlockAfter(floor: number): boolean {
     const was = this.unlockedFloors(), now = nextUnlocked(was, floor);
     if (now === was) return false;
-    this.save.floor = this.save.bestFloor = now;
+    this.save.bestFloor = now;
+    this.save.floor = Math.min(now, LAST_FLOOR);
     void this.publishScore();
     return true;
   }
@@ -2096,10 +2099,10 @@ export class Game {
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     const next = this.nextFloor(), toMars = floor === MARS_FLOOR - LEVEL_STEP && (isNew || next === MARS_FLOOR);
     this.ui.reward({
-      title: planetOf(floor + LEVEL_STEP) !== planetOf(floor) ? t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }) : hasGuardian(floor) ? t("toast.guardianDone") : t("toast.cleared", { l: levelOn(floor) }),
+      title: floor === floorsOn(planetOf(floor))[1] ? t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }) : hasGuardian(floor) ? t("toast.guardianDone") : t("toast.cleared", { l: levelOn(floor) }),
       lines: [t("fx.coins", { n: bonus }), ...(won.length ? [t(won.length > 1 ? "dance.unlockedMany" : "dance.unlocked", { name: won.map((d) => tr(d.name)).join(" + ") })] : []),
-        ...(floor > was ? [t("toast.helped", { floor: this.floorTitle(was) })] : [])],
-      next: toMars ? undefined : next === MOON_FLOOR && floor < MOON_FLOOR ? t("win.moon") : next === MARS_FLOOR && floor < MARS_FLOOR ? t("win.mars") : next === floor + LEVEL_STEP ? t("win.next") : t("win.go", { floor: this.floorTitle(next) }),
+        ...(floor > was ? [t("toast.helped", { floor: this.floorTitle(was) })] : []), ...(floor >= LAST_FLOOR ? [t("soon.title")] : [])],
+      next: toMars ? undefined : floor >= LAST_FLOOR ? t("win.hall") : next === MOON_FLOOR && floor < MOON_FLOOR ? t("win.moon") : next === MARS_FLOOR && floor < MARS_FLOOR ? t("win.mars") : next === floor + LEVEL_STEP ? t("win.next") : t("win.go", { floor: this.floorTitle(next) }),
       shops: toMars ? undefined : t("dead.shops"),
       onNext: () => this.climbOn(), onShops: () => this.toShops(),
     });
@@ -3238,7 +3241,7 @@ export class Game {
         ? t("train.running", { n: this.challenge.score, s: Math.ceil(this.challenge.left) })
         : t("train.best", { n: best }));
     } else if (area.kind === "lobby") {
-      this.ui.setLocation(area.name, this.unlockedFloors() === 1 ? t("goal.portal") : t("lobby.goal", { floor: this.floorTitle(s.floor) }));
+      this.ui.setLocation(area.name, this.unlockedFloors() === 1 ? t("goal.portal") : this.unlockedFloors() >= END_FLOOR ? t("soon.title") : t("lobby.goal", { floor: this.floorTitle(s.floor) }));
     } else {
       const goal = this.goal()?.goal;
       this.ui.setLocation(area.name, goal === "tower" || goal === "armory" ? t(`goal.${goal}`) : "");

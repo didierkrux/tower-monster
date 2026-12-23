@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.57.2 · Comfier menus on phones
+
+_2026-12-23_
+
+- In shops, the buy button shows without scrolling
+- Lists that scroll fade out at the bottom: you can tell there is more
+- More compact headings, to leave room for the content
+
 ## 0.57.1 · Better view on the way out
 
 _2026-12-23_

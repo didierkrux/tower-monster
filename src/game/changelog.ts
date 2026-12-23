@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.57.2", date: "2026-12-23", title: { fr: "Menus plus confortables sur téléphone", en: "Comfier menus on phones" }, items: [
+    { fr: "Dans les boutiques, le bouton pour acheter se voit sans faire défiler", en: "In shops, the buy button shows without scrolling" },
+    { fr: "Les listes qui défilent s'estompent en bas : on voit qu'il y a une suite", en: "Lists that scroll fade out at the bottom: you can tell there is more" },
+    { fr: "Des titres plus compacts, pour laisser la place au contenu", en: "More compact headings, to leave room for the content" },
+  ] },
   { version: "0.57.1", date: "2026-12-23", title: { fr: "Meilleure vue en sortant", en: "Better view on the way out" }, items: [
     { fr: "En sortant d'un magasin ou de la Tour, la caméra reste près de ton épaule au lieu de se retrouver dans le mur, puis recule quand tu avances", en: "Coming out of a shop or the Tower, the camera stays by your shoulder instead of ending up inside the wall, then backs away as you walk" },
   ] },

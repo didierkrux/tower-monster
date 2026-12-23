@@ -983,6 +983,11 @@ export class Ui {
     }));
   }
 
+  /** The game itself shows behind the logo (or the still picture again). */
+  liveHome(on: boolean): void {
+    $("#title").classList.toggle("live", on);
+  }
+
   hideTitle(): void {
     $("#title").classList.add("hidden");
   }

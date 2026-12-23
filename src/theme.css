@@ -200,7 +200,13 @@ body.touch #where { max-width: 50vw; }
 
 /* ---- The start screen: the village (art/title-scene.js), the logo, and a slab to pick who plays ---- */
 #title { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px;
-  padding: max(3.5vh, var(--sat)) max(16px, var(--sar)) max(3.5vh, var(--sab)) max(16px, var(--sal)); background: #bfe2ff url(/title-bg.jpg) center 60% / cover no-repeat; }
+  padding: max(3.5vh, var(--sat)) max(16px, var(--sar)) max(3.5vh, var(--sab)) max(16px, var(--sal)); }
+/* The still picture, until the live village behind it is ready (it fades away), and on slow devices. */
+#title::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #bfe2ff url(/title-bg.jpg) center 60% / cover no-repeat; transition: opacity 0.9s; }
+#title.live::before { opacity: 0; }
+#title::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.9s;
+  background: linear-gradient(rgb(140 198 242 / 0.55), transparent 34%, transparent 62%, rgb(40 35 46 / 0.3)); }
+#title.live::after { opacity: 1; }
 #logo { margin: 0; line-height: 0; animation: float 4s ease-in-out infinite alternate; } #logo > img { width: min(680px, 80vw, 88vh); height: auto; filter: drop-shadow(0 9px 0 rgb(29 26 38 / 0.25)); }
 @keyframes float { to { transform: translateY(8px); } }
 #title-bottom { display: flex; flex-direction: column; align-items: center; min-height: 0; }
@@ -225,7 +231,7 @@ body.touch #where { max-width: 50vw; }
 #lang-switch { position: absolute; top: max(14px, var(--sat)); right: max(16px, var(--sar)); display: flex; gap: 8px; }
 #lang-switch button { padding: 7px 12px; font-size: 14px; min-height: 38px; background: var(--slate-light); } #lang-switch button.on { background: var(--gold); color: #3a2205; }
 #version { position: absolute; bottom: max(8px, var(--sab)); right: max(12px, var(--sar)); font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
-@media (max-width: 900px), (max-height: 520px) { #title { background-image: url(/title-bg-small.jpg); } }
+@media (max-width: 900px), (max-height: 520px) { #title::before { background-image: url(/title-bg-small.jpg); } }
 /* Narrow screens: the logo starts below the language buttons. */
 @media (max-width: 1000px) and (min-height: 521px) { #title { padding-top: calc(max(14px, var(--sat)) + 54px); } }
 /* A phone on its side: the logo beside the board. */

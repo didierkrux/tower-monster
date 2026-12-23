@@ -17,8 +17,9 @@ import { guardianOf, Monster, ROOMS, firstWinCoins, monsterCount, MonsterInfo, m
 import { keepIn, leap, reach, resolve } from "./physics";
 import { Dance, Player } from "./player";
 import QRCode from "qrcode";
-import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
+import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, peekSkin, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
+import { HomeScene } from "./homeScene";
 import { faceImg, fillFaces, meebitFace, setFaceMaker } from "./faces";
 import { clearJournal, LevelReport, noteDeath, noteTry, noteWin, report } from "./journal";
 import type { MonsterKind } from "./catalog";
@@ -172,6 +173,11 @@ export class Game {
     this.stage.camera.position.set(0, 20, 40);
     this.stage.camera.lookAt(0, 10, 0);
     this.setArea(buildVillage({ openShop: () => {}, enterTower: () => {} })); // scenery behind the title
+    // The home screen is this village, alive (the still picture for people who prefer less motion).
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const last = lastAccountId();
+      this.homeScene = new HomeScene(this.stage, (last && peekSkin(last)) || DEFAULT_TOKEN, () => this.ui.liveHome(true), () => (this.ui.liveHome(false), (this.homeScene = null)));
+    }
     this.stage.renderer.setAnimationLoop((t) => this.tick(t));
     this.ui.applyLanguage();
     this.ui.onViewButton(() => (this.cycleView(), this.settingLabels()));
@@ -233,6 +239,8 @@ export class Game {
     onLangChange(() => this.languageChanged());
   }
 
+  /** the cast of the home screen, until the game starts */
+  private homeScene: HomeScene | null = null;
   private signsStale = false;
 
   /** Redraw text: the HTML at once, and signs by rebuilding the village or hall around the player. */
@@ -308,6 +316,8 @@ export class Game {
     if (this.save.skin !== firstSkin) void preload.then((m) => m.dispose(), () => {});
     const meebit = await this.firstMeebit(this.save.skin === firstSkin ? preload : this.loadMeebit(this.save.skin));
     this.ui.hideTitle();
+    this.homeScene?.dispose();
+    this.homeScene = null;
 
     const weapon = WEAPONS.find((w) => w.id === this.save.weapon) ?? WEAPONS[0];
     this.player = new Player(meebit, weapon, {
@@ -3290,6 +3300,7 @@ export class Game {
         : goal && Math.hypot(p.position.x - goal.x, p.position.z - goal.z) > 2.5 ? _guide.set(goal.x, 3, goal.z) : null, this.stage.camera);
     }
 
+    if (!p) this.homeScene?.update(dt);
     area.update(dt, p ? p.position : new Vector3(0, 0, 30), this.stage.camera.position);
     this.effects.update(dt);
     this.updateChallenge(dt);

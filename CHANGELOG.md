@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.61.0 · A living home screen
+
+_2026-12-23_
+
+- Behind the logo is the real village: your Meebit dances with two friends in front of the Tower, facing the monsters
+- The scenery follows the season (snow and decorations at Christmas)
+- Avatars have a little air around the head
+
 ## 0.60.1 · Well-centred avatars
 
 _2026-12-23_

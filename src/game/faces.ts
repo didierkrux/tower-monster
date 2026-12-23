@@ -2,10 +2,10 @@
 // so that the home screen and the lists show it at once, and put in the page as <img data-face> by faceImg().
 import { iconUrl } from "./icons";
 
-const KEY = "tower-monster-face3:", INDEX = "tower-monster-faces3", KEEP = 24;
+const KEY = "tower-monster-face4:", INDEX = "tower-monster-faces4", KEEP = 24;
 // The first faces were off-centre: forget them.
 try {
-  for (const v of ["", "2"]) {
+  for (const v of ["", "2", "3"]) {
     for (const old of JSON.parse(localStorage.getItem(`tower-monster-faces${v}`) ?? "[]") as number[]) localStorage.removeItem(`tower-monster-face${v}:${old}`);
     localStorage.removeItem(`tower-monster-faces${v}`);
   }

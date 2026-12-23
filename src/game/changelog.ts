@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.61.0", date: "2026-12-23", title: { fr: "Un écran d'accueil vivant", en: "A living home screen" }, items: [
+    { fr: "Derrière le logo, c'est le vrai village : ton Meebit danse avec deux amis devant la Tour, face aux monstres", en: "Behind the logo is the real village: your Meebit dances with two friends in front of the Tower, facing the monsters" },
+    { fr: "Le décor suit la saison (neige et décorations à Noël)", en: "The scenery follows the season (snow and decorations at Christmas)" },
+    { fr: "Les avatars ont un peu d'air autour de la tête", en: "Avatars have a little air around the head" },
+  ] },
   { version: "0.60.1", date: "2026-12-23", title: { fr: "Des avatars bien centrés", en: "Well-centred avatars" }, items: [
     { fr: "Chaque avatar est centré sur la tête du Meebit, avec ses cheveux ou son chapeau en entier", en: "Each avatar is centred on the Meebit's head, with its whole hair or hat" },
     { fr: "Quand tout est fini, le classement dit « Mars · Terminé »", en: "When everything is beaten, the leaderboard says \"Mars · Finished\"" },

@@ -127,7 +127,7 @@ export function drawFace(token: number): Promise<string> {
         scene.add(sun, m.object);
         scene.updateMatrixWorld(true);
         const skull = m.object.getObjectByName("head")?.getWorldPosition(new Vector3()) ?? new Vector3(0, h * 0.72, 0);
-        const chin = skull.y - h * 0.05, side = Math.max(h - chin, h * 0.22) * 1.14;
+        const chin = skull.y - h * 0.05, side = Math.max(h - chin, h * 0.22) * 1.42; // some air around the head
         const cam = new PerspectiveCamera(20, 1, 0.05, 30), far = side / (2 * Math.tan((10 * Math.PI) / 180));
         cam.position.set(skull.x, (chin + h) / 2, skull.z + far);
         cam.lookAt(skull.x, (chin + h) / 2, skull.z);

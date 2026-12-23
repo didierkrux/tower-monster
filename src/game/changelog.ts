@@ -5,8 +5,15 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.54.0", date: "2026-12-23", title: { fr: "Nouvel accueil et nouveau logo", en: "New home screen and new logo" }, items: [
+    { fr: "Un logo en grosses lettres carrées bien lisibles, entre une tour et un monstre", en: "A logo in big, clear, square letters, between a tower and a monster" },
+    { fr: "La page d'accueil montre le vrai village du jeu", en: "The home screen shows the game's real village" },
+    { fr: "Ton compte est juste là : un seul bouton pour jouer", en: "Your account is right there: one button to play" },
+    { fr: "Une nouvelle icône pour l'appli", en: "A new icon for the app" },
+    { fr: "Des menus plus lisibles : un fond uni dans les couleurs du village à la place du bois, et des textes plus grands", en: "Menus that are easier to read: a plain background in the village's colours instead of wood, and bigger text" },
+  ] },
   { version: "0.53.0", date: "2026-12-23", title: { fr: "Une interface dans le style du jeu", en: "An interface in the style of the game" }, items: [
-    { fr: "Des menus en bois, en pierre et en or, comme la Tour, et de vrais dessins en blocs à la place des emojis", en: "Menus of wood, stone and gold, like the Tower, and real block drawings instead of emoji" },
+    { fr: "Des menus en pierre et en or, comme la Tour, et de vrais dessins en blocs à la place des emojis", en: "Menus of stone and gold, like the Tower, and real block drawings instead of emoji" },
     { fr: "Les pièces, les panneaux du village et les boutons du téléphone ont le même style", en: "Coins, village signs and the phone's buttons share the same style" },
     { fr: "Une flèche dorée montre le chemin", en: "A golden arrow shows the way" },
   ] },

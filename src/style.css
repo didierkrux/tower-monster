@@ -96,19 +96,8 @@ body[data-planet="mars"] .coin { background-image: url("/coin-mars.png"); }
 .card .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
 .card .actions button { flex: 1; padding: 8px 10px; font-size: 13px; }
 
-/* Screens */
-#title { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #8fd0ff; }
-#logo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
-#title-bottom { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-#title-loading { font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #2a5a1a, 0 0 10px rgb(0 0 0 / 0.5); animation: blink 1s infinite alternate; }
 @keyframes blink { to { opacity: 0.5; } }
-#title-buttons { display: flex; gap: 14px; justify-content: center; }
-#title-buttons button { font-size: 24px; padding: 16px 40px; border-radius: 16px; border: 4px solid #fff; box-shadow: 0 6px 0 #3a1a7a, 0 10px 24px rgb(0 0 0 / 0.35); }
-#title-buttons button:not(.primary) { background: linear-gradient(#ffb43a, #e0801a); box-shadow: 0 6px 0 #8a4a00, 0 10px 24px rgb(0 0 0 / 0.35); }
-#lang-switch { display: flex; gap: 6px; background: rgb(0 0 0 / 0.35); padding: 4px; border-radius: 12px; }
-#lang-switch button { background: transparent; padding: 6px 14px; font-size: 14px; }
-#lang-switch button.on { background: #fff; color: var(--ink); }
-#title .credits { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 12px; color: #fff; text-shadow: 0 1px 3px #000; }
+
 #top-buttons { position: absolute; top: 14px; right: 14px; display: flex; gap: 6px; pointer-events: auto; }
 #top-buttons button { background: var(--panel); border: 2px solid var(--line); font-size: 13px; padding: 7px 12px; }
 #loading { position: fixed; bottom: 40%; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; background: var(--panel); font-weight: 700; }
@@ -170,7 +159,7 @@ body.touch #toast .t { font-size: 30px; }
   .card .img { height: 110px; }
   #dialog .box { padding: 14px 18px; max-height: 92vh; overflow-y: auto; }
   #dialog p { font-size: 14px; margin: 5px 0; }
-  #title-buttons button { font-size: 18px; padding: 10px 26px; }
+
 }
 
 /* Phones held upright: ask to turn them. */
@@ -186,18 +175,6 @@ body.touch #toast .t { font-size: 30px; }
   #objective { white-space: normal; line-height: 1.2; }
 }
 
-/* Accounts on the title screen */
-#accounts { display: flex; flex-direction: column; align-items: center; gap: 8px; background: rgb(20 16 32 / 0.72); padding: 14px 18px; border-radius: 16px; max-height: 50vh; overflow-y: auto; }
-#accounts .acc-title { font-weight: 900; font-size: 18px; }
-#accounts .acc-list { display: flex; flex-direction: column; gap: 6px; }
-#accounts .acc-row { display: flex; gap: 6px; }
-#accounts .acc { min-width: 230px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px !important; padding: 9px 16px !important; border: 3px solid #fff !important; box-shadow: 0 4px 0 #3a1a7a !important; }
-#accounts .acc small { opacity: 0.85; font-weight: 600; font-size: 12px; }
-#accounts .acc-del { background: rgb(255 255 255 / 0.12) !important; border: 0 !important; box-shadow: none !important; font-size: 14px !important; padding: 6px 10px !important; }
-#accounts form { display: flex; gap: 6px; }
-#accounts input { font: inherit; padding: 8px 12px; border-radius: 10px; border: 2px solid #fff; background: rgb(255 255 255 / 0.95); color: var(--ink); width: 170px; }
-#accounts form button { font-size: 15px !important; padding: 8px 14px !important; border: 0 !important; box-shadow: none !important; background: linear-gradient(#ffb43a, #e0801a) !important; }
-#accounts .acc-error { color: #ffb0b0; font-weight: 700; font-size: 13px; min-height: 1em; }
 .nametag { font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; white-space: nowrap; }
 .nametag.me { color: #ffe066; }
 #touch .bomb { right: calc(max(24px, var(--sar)) + 190px); bottom: 34px; width: 50px; height: 50px; font-size: 20px; }
@@ -219,8 +196,7 @@ body.in-level #update { display: none; }
 
 /* iPhone: no page scrolling or bounce under the game; keep clear of the notch and home bar. */
 html, body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; }
-#accounts form.acc-link input { width: 210px; font-size: 13px; background: rgb(255 255 255 / 0.8); }
-#accounts form.acc-link button { background: rgb(255 255 255 / 0.2) !important; }
+
 body.installed #btn-full { display: none; }
 #stats { top: max(14px, var(--sat)); left: max(14px, var(--sal)); }
 #top-buttons { top: max(14px, var(--sat)); right: max(14px, var(--sar)); }
@@ -238,23 +214,16 @@ body.installed #btn-full { display: none; }
 #toast { z-index: 20; }
 .modal { z-index: 30; }
 #loading { z-index: 35; }
-#title { z-index: 40; }
+
 #rotate { z-index: 45; }
 #fade { z-index: 50; }
 #gl-lost { z-index: 60; }
 #gl-lost .box { width: min(460px, 92vw); }
 #gl-lost .buttons { display: flex; justify-content: flex-end; margin-top: 12px; }
-#accounts .acc-recover { background: rgb(255 255 255 / 0.15) !important; border: 2px solid rgb(255 255 255 / 0.6) !important; font-size: 15px !important; padding: 8px 16px !important; box-shadow: none !important; }
-#accounts form.acc-link { flex-direction: column; align-items: stretch; gap: 6px; max-width: 320px; }
-#accounts form.acc-link .acc-help { font-size: 12px; line-height: 1.35; opacity: 0.9; }
-#accounts form.acc-link input { width: auto; font-size: 15px; background: #fff; }
-#accounts form.acc-link .row { display: flex; gap: 6px; }
-#accounts form.acc-link .row button { flex: 1; font-size: 14px !important; padding: 7px 10px !important; border: 0 !important; box-shadow: none !important; }
-#accounts form.acc-link .row .paste { background: linear-gradient(#ffb43a, #e0801a) !important; }
-#accounts form.acc-link .row .cancel { flex: 0 0 auto; background: rgb(255 255 255 / 0.15) !important; }
+
 #dialog .code-label { font-size: 13px; opacity: 0.85; margin-bottom: 2px; text-align: center; }
 #dialog .code { font-family: ui-monospace, monospace; font-size: 20px; font-weight: 800; letter-spacing: 1px; text-align: center; margin-top: 0; user-select: text; }
-#title-loading.too-old { animation: none; max-width: 80vw; text-align: center; font-size: 18px; background: rgb(20 16 32 / 0.8); padding: 12px 16px; border-radius: 12px; text-shadow: none; }
+
 #dialog table.lb { width: 100%; border-collapse: collapse; margin-top: 6px; }
 #dialog table.lb td { padding: 6px 8px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
 #dialog table.lb td.rank { width: 2.5em; text-align: center; font-weight: 900; font-size: 18px; }
@@ -282,41 +251,6 @@ body.touch .slot { width: 52px; height: 44px; }
 #btn-menu.dot, #btn-friends.dot, #btn-news.dot { position: relative; }
 #btn-menu.dot::after, #btn-friends.dot::after, #btn-news.dot::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: #ff3a3a; box-shadow: 0 0 0 2px #1d1a26; }
 
-/* ---- Start screen: the full-screen picture, accounts over the grass at the bottom ---- */
-#title { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 18px;
-  padding: 16px 16px max(28px, var(--sab));
-  background: #7cc85a url(/title-bg.jpg) center 30% / cover no-repeat; }
-#logo { display: none; }
-#title-bottom { position: static; }
-#title .credits { display: none; }
-#lang-switch { position: absolute; top: max(12px, var(--sat)); right: max(12px, var(--sar));
-  background: rgb(20 16 32 / 0.35); padding: 3px; border-radius: 10px; }
-#lang-switch button { padding: 4px 10px; font-size: 13px; }
-#version { position: absolute; bottom: max(8px, var(--sab)); right: max(12px, var(--sar));
-  font-size: 11px; color: rgb(255 255 255 / 0.8); font-weight: 600; text-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
-#accounts { background: rgb(20 16 32 / 0.6); backdrop-filter: blur(4px); }
-@media (max-width: 900px) { #title { background-image: url(/title-bg-small.jpg); } }
-/* Phones held upright: show the whole picture at the top, grass below. */
-@media (orientation: portrait) {
-  #title { background: linear-gradient(#5fb4e8 0, #5fb4e8 20%, #7cc85a 60%) ; }
-  #title::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 58vh;
-    background: url(/title-bg-small.jpg) center / cover no-repeat; }
-  #title-bottom { position: relative; }
-}
-/* Phones held sideways: little height, so a compact box at the bottom. */
-@media (orientation: landscape) and (max-height: 560px) {
-  /* The logo fills the middle of the picture: the accounts go in the bottom-right corner, over the trees. */
-  #title { align-items: flex-end; justify-content: flex-end;
-    /* shift the picture left just enough that the logo ends before the accounts box */
-    background: url(/title-bg-small.jpg) left min(max(0px, calc(var(--sal) - 24px)), calc(100vw - 222px - 100vh * 1.444)) top / auto 100% no-repeat,
-      linear-gradient(#62b6ea 0%, #a8dcf5 52%, #7cc85a 62%);
-    padding: 10px max(12px, var(--sar)) max(26px, var(--sab)) 10px; }
-  #title-bottom { width: min(26vw, 190px); }
-  #accounts { max-height: 70vh; overflow: auto; padding: 10px; }
-  #accounts .acc-title { font-size: 13px; }
-  #accounts form { flex-direction: column; gap: 6px; }
-  #accounts form input, #accounts form button, #accounts button { width: 100% !important; font-size: 13px !important; }
-}
 #dialog .credits-small { font-size: 11px; opacity: 0.6; margin-top: 14px; }
 #dialog .team-code { margin: 10px 0 2px; text-align: left; }
 #dialog .team-code label { display: block; font-size: 14px; opacity: 0.85; margin-bottom: 6px; }
@@ -384,7 +318,6 @@ body.touch #bossbar { top: calc(max(6px, var(--sat)) + 38px); width: min(340px, 
 body.touch #prompt { bottom: auto; top: calc(max(6px, var(--sat)) + 52px); padding: 7px 14px; font-size: 14px; max-width: 46vw; }
 body.touch.has-boss #prompt { top: calc(max(6px, var(--sat)) + 84px); }
 body.touch #where #objective { font-size: 11px; line-height: 1.2; }
-#accounts .retry { width: 100%; margin-top: 10px; }
 
 /* A weapon (or anything on show) up close: its description and numbers under the prompt. */
 #prompt.detailed { max-width: min(460px, 90vw); text-align: center; }
@@ -421,21 +354,11 @@ body.touch #boss-name { display: inline-block; padding: 1px 10px; border-radius:
 .pt-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
 .pt-table { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
 #dialog .pt-why { font-size: 12px; opacity: 0.85; }
-#accounts form.acc-new { flex-wrap: wrap; justify-content: center; }
-#accounts form.acc-new .age { width: 165px; }
-#accounts form.acc-new .code { width: 130px; }
+
 @media (max-height: 520px) {
   #timeup .moon { font-size: 28px; }
   #timeup .again b { font-size: 28px; }
   #playtime { font-size: 13px; }
-}
-@media (max-height: 520px) {
-  #accounts { box-sizing: border-box; overflow-x: hidden; }
-  #accounts > *, #accounts .acc-list { width: 100%; box-sizing: border-box; }
-  #accounts form.acc-new { flex-wrap: nowrap; align-items: stretch; }
-  #accounts form.acc-new input { box-sizing: border-box; }
-  #accounts .acc-row .acc { min-width: 0; flex: 1; flex-direction: column; gap: 0; padding: 6px 8px !important; }
-  #accounts .acc-row .acc-del { width: auto !important; }
 }
 #toast { width: max-content; max-width: min(860px, 88vw); }
 @media (max-height: 520px) { #toast { max-width: 62vw; } }
@@ -527,8 +450,7 @@ body:not(.touch) .slot .name { white-space: normal; display: -webkit-box; -webki
 body.touch #top-buttons button { min-height: 42px; min-width: 48px; }
 body.touch .modal .close, body.touch #menu .back { min-height: 44px; min-width: 48px; }
 body.touch .card .actions button, body.touch #dialog .buttons button { min-height: 42px; }
-body.touch #lang-switch button { min-height: 38px; min-width: 46px; }
-body.touch #accounts button { min-height: 42px; }
+
 body.touch .menu-links a { display: inline-block; padding: 10px 12px; }
 
 /* Short screens (phones on their side): picture beside the text, so the buttons fit without scrolling */

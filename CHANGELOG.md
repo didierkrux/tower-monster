@@ -2,11 +2,21 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.54.0 · New home screen and new logo
+
+_2026-12-23_
+
+- A logo in big, clear, square letters, between a tower and a monster
+- The home screen shows the game's real village
+- Your account is right there: one button to play
+- A new icon for the app
+- Menus that are easier to read: a plain background in the village's colours instead of wood, and bigger text
+
 ## 0.53.0 · An interface in the style of the game
 
 _2026-12-23_
 
-- Menus of wood, stone and gold, like the Tower, and real block drawings instead of emoji
+- Menus of stone and gold, like the Tower, and real block drawings instead of emoji
 - Coins, village signs and the phone's buttons share the same style
 - A golden arrow shows the way
 

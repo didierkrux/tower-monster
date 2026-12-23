@@ -762,32 +762,34 @@ export class Ui {
   private accountPick: ((id: string) => void) | null = null;
   private accountError = "";
   private recovering = false;
+  /** the form for a new account is open; it always is when there is no account yet */
+  private adding = false;
 
   /** Draw the account chooser in the title screen's button area. */
   private drawAccounts(): void {
     const el = $("#title-buttons");
     const accounts = listAccounts();
-    const last = lastAccountId();
+    const last = lastAccountId(), creating = this.adding || !accounts.length;
     accounts.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : b.created - a.created));
     el.innerHTML = `<div id="accounts">
-      <div class="acc-title">${esc(t(accounts.length ? "acc.choose" : "acc.create"))}</div>
-      ${accounts.length ? `<div class="acc-list">${accounts.map((a) => {
+      <div class="acc-title">${esc(t(this.recovering ? "acc.recover" : creating ? "acc.create" : "acc.choose"))}</div>
+      ${accounts.length && !creating && !this.recovering ? `<div class="acc-list">${accounts.map((a) => {
         const f = peekFloor(a.id);
-        return `<div class="acc-row"><button class="acc primary" data-id="${a.id}"><span class="who">${icon("person")}${esc(a.name)}</span>
-          <small>${esc(levelTitle(f))}</small></button>
+        return `<div class="acc-row"><button class="acc${a.id === last || accounts.length === 1 ? " primary" : ""}" data-id="${a.id}">${icon("person")}<span class="who">${esc(a.name)}
+          <small>${esc(levelTitle(f))}</small></span></button>
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
-      <form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
-        <input class="age" type="number" inputmode="numeric" min="1" max="120" placeholder="${esc(t("pt.agePh"))}" title="${esc(t("pt.ageWhy"))}" />
-        ${parentCodes().length ? `<input class="code" type="password" inputmode="numeric" maxlength="4" placeholder="${esc(t("pt.codePh"))}" autocomplete="off" />` : ""}
-        <button type="submit">${esc(t(accounts.length ? "acc.new" : "acc.createBtn"))}</button></form>
       ${this.recovering
         ? `<form class="acc-link"><div class="acc-help">${esc(t("acc.recoverHelp"))}</div>
             <input placeholder="${esc(t("acc.paste"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
             <div class="row"><button type="button" class="paste">${esc(t("acc.pasteClip"))}</button>
             <button type="submit" class="primary">${esc(t("acc.pasteBtn"))}</button>
             <button type="button" class="cancel">✕</button></div></form>`
-        : `<button type="button" class="acc-recover">${icon("key")}${esc(t("acc.recover"))}</button>`}
+        : creating ? `<form class="acc-new"><input maxlength="16" placeholder="${esc(t("acc.placeholder"))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <input class="age" type="number" inputmode="numeric" min="1" max="120" placeholder="${esc(t("pt.agePh"))}" title="${esc(t("pt.ageWhy"))}" />
+        ${parentCodes().length ? `<input class="code" type="password" inputmode="numeric" maxlength="4" placeholder="${esc(t("pt.codePh"))}" autocomplete="off" />` : ""}
+        <button type="submit" class="primary">${esc(t("acc.createBtn"))}</button></form>` : ""}
+      ${this.recovering ? "" : `<div class="links">${!creating ? `<button type="button" class="acc-add">${esc(t("acc.new"))}</button>` : accounts.length ? `<button type="button" class="acc-back">← ${esc(t("acc.mine"))}</button>` : ""}<button type="button" class="acc-recover">${esc(t("acc.recover"))}</button></div>`}
       <div class="acc-error">${esc(this.accountError)}</div>
     </div>`;
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
@@ -807,6 +809,17 @@ export class Ui {
     // An account link (or just its code), e.g. pasted into the iPhone home-screen app.
     // Recovering an account made on another device (e.g. in the iPhone home-screen app, which
     // can't open links): paste the account link, or type its code.
+    el.querySelector<HTMLButtonElement>(".acc-add")?.addEventListener("click", () => {
+      this.adding = true;
+      this.accountError = "";
+      this.drawAccounts();
+      el.querySelector<HTMLInputElement>("form.acc-new input")?.focus();
+    });
+    el.querySelector<HTMLButtonElement>(".acc-back")?.addEventListener("click", () => {
+      this.adding = false;
+      this.accountError = "";
+      this.drawAccounts();
+    });
     el.querySelector<HTMLButtonElement>(".acc-recover")?.addEventListener("click", () => {
       this.recovering = true;
       this.accountError = "";
@@ -855,7 +868,8 @@ export class Ui {
         this.drawAccounts();
       };
     }
-    const form = el.querySelector<HTMLFormElement>("form.acc-new")!;
+    const form = el.querySelector<HTMLFormElement>("form.acc-new");
+    if (!form) return;
     form.onsubmit = (e) => {
       e.preventDefault();
       const name = form.querySelector("input")!.value, rawAge = form.querySelector<HTMLInputElement>(".age")!.value;

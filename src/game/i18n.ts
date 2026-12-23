@@ -46,7 +46,6 @@ export function tr(text: Text): string {
 }
 
 const STRINGS = {
-  "title.tagline": { fr: "Tombe du ciel, entre dans la Tour, bats les monstres.", en: "Fall from the sky, enter the Tower, beat the monsters." },
   "start.failed": { fr: "Impossible de charger ton Meebit", en: "Couldn't load your Meebit" },
   "start.failed.sub": { fr: "Vérifie ta connexion. Le serveur des Meebits est peut-être en panne : ta partie est bien gardée.", en: "Check your connection. The Meebits server may be down: your game is safe." },
   "start.retry": { fr: "Réessayer", en: "Try again" },
@@ -106,7 +105,8 @@ const STRINGS = {
   "acc.create": { fr: "Crée ton compte pour jouer", en: "Create your account to play" },
   "acc.placeholder": { fr: "Ton pseudo", en: "Your nickname" },
   "acc.createBtn": { fr: "Créer et jouer", en: "Create and play" },
-  "acc.new": { fr: "+ Nouveau compte", en: "+ New account" },
+  "acc.mine": { fr: "Mes comptes", en: "My accounts" },
+  "acc.new": { fr: "Nouveau compte", en: "New account" },
   "acc.errEmpty": { fr: "Écris ton pseudo d'abord.", en: "Type your nickname first." },
   "acc.errTaken": { fr: "Ce pseudo existe déjà sur cet ordinateur.", en: "That nickname is already on this computer." },
   "acc.deleteBtn": { fr: "Supprimer ce compte", en: "Delete this account" },

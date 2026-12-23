@@ -106,6 +106,40 @@ async function draw(token: number): Promise<string> {
   return url;
 }
 
+/** A Meebit's face, close up and square: everyone's avatar (kept by faces.ts). */
+export function drawFace(token: number): Promise<string> {
+  return new Promise((ok, no) => {
+    waiting.unshift(async () => {
+      try {
+        const m = await Meebit.load(token);
+        await m.play("idle1", { fade: 0 });
+        m.update(0.5);
+        m.object.rotation.y = 0.22;
+        // The head is the top fifth of a Meebit: look at it from just in front.
+        renderer ??= new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        renderer.setSize(112, 112, false);
+        renderer.outputColorSpace = SRGBColorSpace;
+        renderer.toneMapping = AgXToneMapping;
+        const scene = new Scene(), h = m.height;
+        scene.add(new HemisphereLight(0xffffff, 0x8a7a68, 1.7));
+        const sun = new DirectionalLight(0xffe2c4, 2.4);
+        sun.position.set(2, 3, 4);
+        scene.add(sun, m.object);
+        const cam = new PerspectiveCamera(26, 1, 0.05, 20);
+        cam.position.set(0, h * 0.87, h * 1.08);
+        cam.lookAt(0, h * 0.84, 0);
+        renderer.render(scene, cam);
+        const url = renderer.domElement.toDataURL("image/png");
+        m.dispose();
+        ok(url);
+      } catch (e) {
+        no(e);
+      }
+    });
+    void work();
+  });
+}
+
 /** A Meebit's picture; `now` puts it before the ones already waiting. */
 export function meebitThumb(token: number, now = false): Promise<string> {
   let p = cache.get(token);

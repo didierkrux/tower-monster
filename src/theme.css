@@ -318,3 +318,10 @@ body.rewarding #touch .dance { visibility: hidden; }
 #btn-together b:empty { display: none; }
 #btn-together.dot::after { content: ""; position: absolute; top: -4px; right: -4px; border-radius: 2px; background: var(--red); box-shadow: 0 0 0 2px var(--ink); width: 11px; height: 11px; }
 body.film #btn-together { display: none !important; }
+
+/* Avatars: the face of each player's Meebit, in a little frame. */
+img.face.ready { border-radius: 4px; background: #9cc4e8; box-shadow: 0 0 0 2px var(--ink); object-fit: cover; }
+#menu #btn-account .face { width: 34px; height: 34px; } #accounts .acc .face.ready { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px rgb(255 255 255 / 0.35); }
+#dialog table.lb td.who { display: flex; align-items: center; gap: 10px; } #dialog table.lb td.who .face { width: 30px; height: 30px; }
+#team .mate span { display: flex; align-items: center; gap: 5px; } #team .mate .face { width: 20px; height: 20px; flex: none; } #team .mate .face.ready { box-shadow: 0 0 0 1px var(--ink); border-radius: 2px; }
+#team .mate .face:not(.ready) { display: none; }

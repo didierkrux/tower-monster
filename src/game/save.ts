@@ -279,6 +279,11 @@ export function keepPlay(): void {
 }
 
 /** A peek at an account's progress, for the account list. */
+/** The Meebit an account plays as (its avatar), without opening it. */
+export function peekSkin(id: string): number {
+  return Number(read<SaveData>(saveKey(id))?.skin) || 0;
+}
+
 export function peekFloor(id: string): number {
   return read<SaveData>(saveKey(id))?.floor ?? 1;
 }

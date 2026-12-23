@@ -14,7 +14,8 @@ export function accountCode(token: string): string {
 }
 import { pokeTheMonster } from "./egg";
 import { getLang, Lang, setLang, t } from "./i18n";
-import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, parentCodeOf, parentCodes } from "./save";
+import { createAccount, deleteAccount, importAccount, lastAccountId, listAccounts, peekFloor, peekSkin, parentCodeOf, parentCodes } from "./save";
+import { faceImg, fillFaces } from "./faces";
 import { EXTRA_MIN, parseAge } from "./playtime";
 import { icon } from "./icons";
 import { levelShort, levelTitle } from "./levels";
@@ -156,13 +157,14 @@ export class Ui {
 
   /** Teammates and their health, under the coins. */
   /** The team's code, and everyone's health once somebody else is there. */
-  setTeamList(list: { name: string; hp: number; me: boolean; level: number }[], code: string): void {
+  setTeamList(list: { name: string; hp: number; me: boolean; level: number; skin?: number }[], code: string): void {
     const el = $("#team");
     el.classList.toggle("hidden", !code);
     document.body.classList.toggle("in-team", list.length >= 2);
     const alone = list.length < 2;
-    el.innerHTML = `<div class="code">${icon("team")}${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${esc(m.name)}</span>
+    el.innerHTML = `<div class="code">${icon("team")}${esc(code)}</div>` + (alone ? [] : list).map((m) => `<div class="mate${m.me ? " me" : ""}"><span>${faceImg(m.skin, "ic")}${esc(m.name)}</span>
       <div class="bar"><div style="width:${Math.round(100 * Math.max(0, Math.min(1, m.hp)))}%"></div></div><i>${m.level ? levelShort(m.level) : ""}</i></div>`).join("");
+    fillFaces(el);
   }
 
   // ---- Team chat ------------------------------------------------------------
@@ -313,8 +315,9 @@ export class Ui {
     b.onclick = f;
   }
 
-  setPlayerName(name: string): void {
-    $("#btn-account").innerHTML = `${icon("person")}<span>${esc(name)}</span>`;
+  setPlayerName(name: string, skin = 0): void {
+    $("#btn-account").innerHTML = `${faceImg(skin)}<span>${esc(name)}</span>`;
+    fillFaces($("#btn-account"));
   }
 
   setViewLabel(name: string): void {
@@ -834,7 +837,7 @@ export class Ui {
       <div class="acc-title">${esc(t(this.recovering ? "acc.recover" : creating ? "acc.create" : "acc.choose"))}</div>
       ${accounts.length && !creating && !this.recovering ? `<div class="acc-list">${accounts.map((a) => {
         const f = peekFloor(a.id);
-        return `<div class="acc-row"><button class="acc${a.id === last || accounts.length === 1 ? " primary" : ""}" data-id="${a.id}">${icon("person")}<span class="who">${esc(a.name)}
+        return `<div class="acc-row"><button class="acc${a.id === last || accounts.length === 1 ? " primary" : ""}" data-id="${a.id}">${faceImg(peekSkin(a.id))}<span class="who">${esc(a.name)}
           <small>${esc(levelTitle(f))}</small></span></button>
           <button class="acc-del" data-del="${a.id}" title="${esc(t("acc.deleteBtn"))}">✕</button></div>`;
       }).join("")}</div>` : ""}
@@ -851,6 +854,7 @@ export class Ui {
       ${this.recovering ? "" : `<div class="links">${!creating ? `<button type="button" class="acc-add">${esc(t("acc.new"))}</button>` : accounts.length ? `<button type="button" class="acc-back">← ${esc(t("acc.mine"))}</button>` : ""}<button type="button" class="acc-recover">${esc(t("acc.recover"))}</button></div>`}
       <div class="acc-error">${esc(this.accountError)}</div>
     </div>`;
+    fillFaces(el);
     el.querySelectorAll<HTMLButtonElement>("button[data-id]").forEach((b) => (b.onclick = () => this.accountPick?.(b.dataset.id!)));
     el.querySelectorAll<HTMLButtonElement>("button[data-del]").forEach((b) => (b.onclick = () => {
       const acc = accounts.find((a) => a.id === b.dataset.del);

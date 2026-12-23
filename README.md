@@ -57,6 +57,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.
+- **Avatars** (`faces.ts`): the face of the Meebit a player wears, drawn once by the offscreen renderer and kept on the device. It shows on the home screen, the account button, the team list, friends and the leaderboard (each score now carries its Meebit's number).
 - **Difficulty report** (`journal.ts`): tries, wins and defeats per level, with the room and the monster, kept in this device's
   storage only and shown in ☰ > Settings > Difficulty report. Nothing is sent; "Copy the report" is how it reaches whoever tunes the game.
 - **Levels** (`teamplay.ts`): nobody leads. The portal offers the level of the least advanced player online, so it counts for

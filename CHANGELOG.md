@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.60.0 · Your Meebit, your avatar
+
+_2026-12-23_
+
+- Your Meebit's face becomes your avatar: home screen, menu, team, friends and leaderboard
+- Change skin: your avatar follows by itself
+
 ## 0.59.1 · The logo's monster comes alive
 
 _2026-12-23_

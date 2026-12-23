@@ -19,12 +19,13 @@ import { Dance, Player } from "./player";
 import QRCode from "qrcode";
 import { addPlay, keepPlay, playSession, accountLink, currentAccount, importAccount, renameAccount, lastAccountId, loadSave, newSave, pullNewer, SaveData, uploadNow, useAccount, writeSave, onRemoteSave, loadFriends, saveFriends } from "./save";
 import { ageNow, BREAK_MIN, breakLeft, clock, EXTRA_MIN, GRACE_SEC, LIMITS, limitOf, parseAge } from "./playtime";
+import { faceImg, fillFaces, meebitFace, setFaceMaker } from "./faces";
 import { clearJournal, LevelReport, noteDeath, noteTry, noteWin, report } from "./journal";
 import type { MonsterKind } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { Stage } from "./stage";
 import { look, setLook } from "./look";
-import { itemThumb, meebitThumb, monsterThumb } from "./thumbs";
+import { drawFace, itemThumb, meebitThumb, monsterThumb } from "./thumbs";
 import { buildFloor, buildLobby } from "./tower";
 import { isLater, newsSince, RELEASES } from "./changelog";
 import { getLang, onLangChange, t, tr, setMoney } from "./i18n";
@@ -189,6 +190,7 @@ export class Game {
     this.ui.onWalletButton(() => void this.openWallet());
     this.ui.onFriendsButton(() => void this.openFriends());
     this.ui.onAccountButton(() => void this.switchAccount());
+    setFaceMaker(drawFace);
     this.mp = new Multiplayer(this);
     this.ui.onSoundButtons(() => (audio.setMusic(!audio.musicOn), this.settingLabels()), () => (audio.setSfx(!audio.sfxOn), this.settingLabels()));
     this.openChat = this.ui.onChat((text) => {
@@ -301,7 +303,7 @@ export class Game {
       setTimeout(() => void this.checkFriendRequests(), 2000);
       setInterval(() => void this.checkFriendRequests(), 60_000);
     }
-    this.ui.setPlayerName(this.playerName);
+    this.ui.setPlayerName(this.playerName, this.save.skin);
     this.mp.start(this.playerName);
     if (this.save.skin !== firstSkin) void preload.then((m) => m.dispose(), () => {});
     const meebit = await this.firstMeebit(this.save.skin === firstSkin ? preload : this.loadMeebit(this.save.skin));
@@ -570,6 +572,8 @@ export class Game {
   /** Put on Meebit `token` (already owned). */
   private wear(token: number): void {
     this.save.skin = this.skinShown = token;
+    this.ui.setPlayerName(this.playerName, token);
+    void this.publishScore(); // the new face, for the leaderboard and friends
     writeSave(this.save);
     void this.showSkin(token);
   }
@@ -719,7 +723,7 @@ export class Game {
     Object.assign(this.save, save); // same object: open shops and menus hold on to it
     if (name && name !== this.playerName) {
       this.playerName = name;
-      this.ui.setPlayerName(name);
+      this.ui.setPlayerName(name, this.save.skin);
       this.mp.net.name = name;
     }
     if (!this.player) return;
@@ -748,7 +752,7 @@ export class Game {
       else if (r === "taken") error = t("acc.errTaken");
       else {
         this.playerName = r.name;
-        this.ui.setPlayerName(r.name);
+        this.ui.setPlayerName(r.name, this.save.skin);
         this.mp.net.name = r.name;
         void uploadNow();
         void this.publishScore();
@@ -992,7 +996,7 @@ export class Game {
     let level = new Map(savedScores().map((x) => [x.id, x.floor])), scoreAt = new Map(savedScores().map((x) => [x.id, x.at ?? 0]));
     const face = (id: string): Card["thumb"] => {
       const skin = online.get(id)?.skin || knownSkin(id);
-      return skin ? () => meebitThumb(skin) : () => iconUrl("person");
+      return skin ? () => meebitFace(skin) : () => iconUrl("person");
     };
     let online = this.mp.online();
     // Act, then reopen the list so it shows the change.
@@ -2982,7 +2986,7 @@ export class Game {
     const best = Math.max(this.save.bestFloor, this.save.floor);
     // A device with an older game must not lower what another device already reached.
     const online = await getMyScore(acc.token);
-    await putScore(acc.token, this.playerName, Math.max(best, online?.floor ?? 1));
+    await putScore(acc.token, this.playerName, Math.max(best, online?.floor ?? 1), this.save.skin);
   }
 
 
@@ -3004,14 +3008,17 @@ export class Game {
       const rank = list.findIndex((x) => x.id === me), top = list.slice(0, 20);
       if (rank >= 20) top.push(list[rank]);
       return `<div id="lb-list">${fresh ? "" : `<p class="lb-wait">${esc(t(top.length ? "lb.updating" : "lb.loading"))}</p>`}${top.length ? `<table class="lb">${top.map((sc, i) => `<tr class="${sc.id === me ? "me" : ""}"><td class="rank"><b class="${i < 3 ? `m${i + 1}` : ""}">${(sc.id === me ? rank : i) + 1}</b></td>
-        <td class="who">${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("")}</table>` : fresh ? `<p>${esc(t("lb.empty"))}</p>` : ""}</div>`;
+        <td class="who">${faceImg(sc.id === me ? this.save.skin : sc.skin || knownSkin(sc.id))}${esc(sc.name)}</td><td class="lvl">${esc(this.floorTitle(sc.floor))}</td></tr>`).join("")}</table>` : fresh ? `<p>${esc(t("lb.empty"))}</p>` : ""}</div>`;
     };
     void Promise.all([getScores(200), this.publishScore()]).then(([list]) => {
       if (list.length) saveScores(list);
       const el = document.getElementById("lb-list");
       if (el) el.outerHTML = table(list.length ? list : savedScores(), true);
+      fillFaces();
     });
-    await this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, table(savedScores(), false));
+    const shown = this.ui.dialog(t("lb.title"), [t("lb.sub")], ["OK"], undefined, table(savedScores(), false));
+    fillFaces();
+    await shown;
     this.mode = "play";
     this.input.reset();
   }

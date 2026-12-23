@@ -93,6 +93,8 @@ export interface Score {
   floor: number;
   /** who (the account's public key), to spot "me" */
   id: string;
+  /** the Meebit they play as (their avatar), when their game says so */
+  skin?: number;
   /** when they last put it online: each time they start playing (seconds) */
   at?: number;
 }
@@ -101,7 +103,7 @@ export interface Score {
 const MAX_SCORE = 200;
 
 /** Publish this account's best. Cheap to repeat: relays keep only the latest per account. */
-export async function putScore(token: string, name: string, floor: number): Promise<void> {
+export async function putScore(token: string, name: string, floor: number, skin = 0): Promise<void> {
   if (!name.trim()) return;
   try {
     const { sk } = await keysFor(token);
@@ -110,7 +112,7 @@ export async function putScore(token: string, name: string, floor: number): Prom
       created_at: Math.floor(Date.now() / 1000),
       // The code tag lets friends find this account by its short friend code.
       tags: [["d", SCORE_TAG], ["t", CODE_TAG + getPublicKey(sk).slice(0, 8)]],
-      content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(MAX_SCORE, Math.floor(floor))) }),
+      content: JSON.stringify({ n: name.slice(0, 16), f: Math.max(1, Math.min(MAX_SCORE, Math.floor(floor))), ...(skin >= 1 && skin <= 20000 ? { s: Math.floor(skin) } : {}) }),
     }, sk);
     await Promise.allSettled(getPool().publish(RELAYS, event));
   } catch {
@@ -125,12 +127,13 @@ export async function getScores(limit = 20): Promise<Score[]> {
     const latest = new Map<string, { at: number; s: Score }>();
     for (const ev of events) {
       try {
-        const c = JSON.parse(ev.content) as { n?: unknown; f?: unknown };
+        const c = JSON.parse(ev.content) as { n?: unknown; f?: unknown; s?: unknown };
+        const skin = Number.isInteger(c.s) && (c.s as number) >= 1 && (c.s as number) <= 20000 ? (c.s as number) : undefined;
         const name = String(c.n ?? "").slice(0, 16).trim();
         const floor = Math.floor(Number(c.f));
         if (!name || !(floor >= 1 && floor <= MAX_SCORE) || ev.created_at > Date.now() / 1000 + 3600) continue;
         const old = latest.get(ev.pubkey);
-        if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey, at: ev.created_at } });
+        if (!old || ev.created_at > old.at) latest.set(ev.pubkey, { at: ev.created_at, s: { name, floor, id: ev.pubkey, at: ev.created_at, ...(skin ? { skin } : {}) } });
       } catch {
         /* skip */
       }

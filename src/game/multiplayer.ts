@@ -309,12 +309,12 @@ export class Multiplayer {
     return list;
   }
 
-  teamList(): { name: string; hp: number; me: boolean; level: number }[] {
+  teamList(): { name: string; hp: number; me: boolean; level: number; skin: number }[] {
     return this.net.members.map((m) => {
       const me = m.id === this.net.id;
       const s = this.remotes.get(m.id)?.state;
       const hp = me ? (this.game.player ? this.game.player.hp / this.game.maxHp : 1) : s ? s.hp / s.mhp : 1;
-      return { name: m.name, hp, me, level: me ? this.game.unlockedFloors() : s?.bf ?? 0 };
+      return { name: m.name, hp, me, level: me ? this.game.unlockedFloors() : s?.bf ?? 0, skin: me ? this.game.save.skin : s?.skin ?? 0 };
     });
   }
 

@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.60.0", date: "2026-12-23", title: { fr: "Ton Meebit, ton avatar", en: "Your Meebit, your avatar" }, items: [
+    { fr: "Le visage de ton Meebit devient ton avatar : écran d'accueil, menu, équipe, amis et classement", en: "Your Meebit's face becomes your avatar: home screen, menu, team, friends and leaderboard" },
+    { fr: "Change de skin : ton avatar suit tout seul", en: "Change skin: your avatar follows by itself" },
+  ] },
   { version: "0.59.1", date: "2026-12-23", title: { fr: "Le monstre du logo s'anime", en: "The logo's monster comes alive" }, items: [
     { fr: "Sur l'écran d'accueil, le monstre du logo respire, regarde autour de lui et sautille : essaie de le toucher", en: "On the home screen, the logo's monster breathes, looks around and hops: try touching it" },
   ] },

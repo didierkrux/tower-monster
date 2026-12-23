@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; emoji: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.52.1", date: "2026-12-23", emoji: "🗼", title: { fr: "Lève les yeux vers la Tour", en: "Look up at the Tower" }, items: [
+    { fr: "Dehors, tourne la vue vers le haut pour voir la Tour monter jusque dans les nuages, sur les trois planètes", en: "Outside, turn the view upwards to see the Tower rise into the clouds, on all three planets" },
+    { fr: "La vue redescend toute seule quand tu repars", en: "The view comes back down by itself when you walk off" },
+  ] },
   { version: "0.52.0", date: "2026-12-23", emoji: "🚪", title: { fr: "Trois salles par niveau", en: "Three rooms per level" }, items: [
     { fr: "Chaque niveau a maintenant trois salles, de plus en plus difficiles : bats tous les monstres et la porte s'ouvre", en: "Every level now has three rooms, each harder than the last: beat every monster and the door opens" },
     { fr: "Trois points sous le nom du niveau montrent où tu en es", en: "Three dots under the level's name show how far you are" },

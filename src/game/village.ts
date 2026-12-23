@@ -346,11 +346,11 @@ export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mar
   const dark = new MeshStandardMaterial({ color: c.dark, roughness: 0.9 });
   const glow = new MeshStandardMaterial({ color: c.light, emissive: c.glow, emissiveIntensity: c.shine });
   const materials = [stone, dark, glow];
-  const S = TOWER_RADIUS * 2, H = 70;
+  const S = TOWER_RADIUS * 2, H = 190; // so high that it fades into the haze
   // Body, a wider plinth, ledges every few metres and thick corner pillars.
   box(g, S, H, S, 0, 0, H / 2, 0, { material: stone });
   box(g, S + 1.2, 1.4, S + 1.2, 0, 0, 0.7, 0, { material: dark });
-  for (let y = 6; y < H; y += 7) box(g, S + 0.5, 0.45, S + 0.5, 0, 0, y, 0, { material: dark });
+  for (let y = 6; y < 120; y += 7) box(g, S + 0.5, 0.45, S + 0.5, 0, 0, y, 0, { material: dark });
   for (const cx of [-1, 1]) for (const cz of [-1, 1]) {
     box(g, 1.3, H, 1.3, 0, cx * (S / 2), H / 2, cz * (S / 2), { material: dark });
   }
@@ -361,7 +361,7 @@ export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mar
     box(g, side < 2 ? 1.1 : 0.2, 0.55, side < 2 ? 0.2 : 1.1, 0, x, y, z, { material: rand() > 0.5 ? dark : stone, shadow: false });
   }
   // Lit windows up every face.
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 56; i++) {
     const side = i % 4, y = 8 + Math.floor(i / 4) * 4.5 + (side % 2) * 2, u = side % 2 ? -1.6 : 1.6;
     const [x, z] = [[u, S / 2], [S / 2, u], [u, -S / 2], [-S / 2, u]][side];
     box(g, side % 2 ? 0.25 : 0.8, 1.3, side % 2 ? 0.8 : 0.25, 0, x, y, z, { material: glow, shadow: false });
@@ -443,8 +443,9 @@ export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mar
   // A ring of voxel clouds hides the top.
   // Unlit white with a little transparency, so they read as clouds and not grey blocks.
   const cloud = new MeshBasicMaterial({ color: c.cloud, transparent: true, opacity: c.thick, depthWrite: false });
-  for (let i = 0; i < 46; i++) {
-    const a = rand() * Math.PI * 2, r = 2 + rand() * 16, y = 30 + rand() * 14;
+  for (let i = 0; i < 66; i++) {
+    // A thick ring, and wisps further up.
+    const high = i >= 46, a = rand() * Math.PI * 2, r = 2 + rand() * (high ? 12 : 16), y = high ? 58 + rand() * 40 : 30 + rand() * 14;
     const puff = new Group();
     puff.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     const n = 3 + Math.floor(rand() * 4);

@@ -58,6 +58,9 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
   top: { village: [20, 1.4], tower: [19, 1.4] },
   far: { village: [28, 0.66], tower: [24, 0.9] },
 };
+/** as low as the camera goes: just above the ground */
+const LOW_PITCH = 0.08;
+const OUTDOORS = ["village", "moon", "mars"];
 const FALL_CFG: [number, number] = [15, 0.2];
 /** Looking at the body, and at the soul above it. */
 const DEATH_CFG: [number, number] = [7.5, 0.62];
@@ -141,6 +144,8 @@ export class Game {
   private camPitch = FALL_CFG[1];
   /** the player's own tilt (mouse up/down) and zoom (wheel) on top of the view */
   private pitchAdjust = 0;
+  /** how far the view tilts up from the player, towards the top of the Tower */
+  private lookUp = 0;
   private zoom = 1;
   /** looking up/down in first person */
   private fpsPitch = 0;
@@ -3251,7 +3256,16 @@ export class Game {
     else this.mouseIdle += dt;
     this.camYaw -= dx * 0.0035;
     if (this.view === "first") this.fpsPitch = MathUtils.clamp(this.fpsPitch - dy * 0.003, -1.2, 1.2);
-    else this.pitchAdjust = MathUtils.clamp(this.pitchAdjust + dy * 0.003, -0.5, 0.6);
+    else {
+      // Outdoors, once the camera is down at the player's feet, dragging on looks up at the sky.
+      const base = VIEW_CFG[this.view].village[1], level = LOW_PITCH - base;
+      const sky = OUTDOORS.includes(this.area!.kind) && this.view !== "top";
+      this.pitchAdjust = MathUtils.clamp(this.pitchAdjust + dy * 0.003, sky ? level - 0.95 : -0.5, 0.6);
+      // Walking off brings the view back down to the way ahead.
+      if (sky && this.pitchAdjust < level && this.mouseIdle > 0.8 && this.player.meebit.animator.current?.travel) {
+        this.pitchAdjust = Math.min(level, this.pitchAdjust + dt * 0.9);
+      }
+    }
     // Zoom in every view: wheel, +/- keys or the on-screen buttons.
     const k = this.input;
     let steps = wheel;
@@ -3286,7 +3300,7 @@ export class Game {
       this.placeNameTag();
       return;
     }
-    const inTower = !["village", "moon", "mars"].includes(area.kind);
+    const inTower = !OUTDOORS.includes(area.kind);
     const look = p.position.clone().setY(p.position.y + (p.dead ? 0.9 : 1));
     this.camLook.lerp(look, p.falling ? 1 : Math.min(1, dt * 8));
     if (this.trying) p.yaw += dt * 0.8;
@@ -3313,7 +3327,10 @@ export class Game {
     const k = Math.min(1, dt * 3);
     if (p.dead) this.camYaw += dt * 0.22; // turn slowly round the body
     this.camDist += ((p.dead || this.trying ? dist : dist * this.zoom) - this.camDist) * k;
-    this.camPitch += (MathUtils.clamp(pitch + (p.dead || this.trying ? 0 : this.pitchAdjust), 0.08, 1.48) - this.camPitch) * k;
+    const free = !p.dead && !this.trying;
+    const wanted = pitch + (free ? this.pitchAdjust : 0);
+    this.camPitch += (MathUtils.clamp(wanted, LOW_PITCH, 1.48) - this.camPitch) * k;
+    this.lookUp += ((free && !inTower && !p.falling ? Math.max(0, LOW_PITCH - wanted) : 0) - this.lookUp) * Math.min(1, dt * 8);
     const flat = Math.cos(this.camPitch) * this.camDist;
     const offset = new Vector3(Math.sin(this.camYaw) * flat, Math.sin(this.camPitch) * this.camDist, Math.cos(this.camYaw) * flat);
     // Close behind the player, look a little ahead of them.
@@ -3334,6 +3351,7 @@ export class Game {
     const shake = p.shakeAmount;
     if (shake > 0) cam.position.add(new Vector3((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, 0));
     cam.lookAt(this.camLook.clone().add(this.lookShift));
+    if (this.lookUp > 0.001) cam.rotateX(this.lookUp);
     this.stage.followWithSun(p.position.x, p.position.z);
     this.placeNameTag();
   }

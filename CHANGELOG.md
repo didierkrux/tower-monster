@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.52.1 · 🗼 Look up at the Tower
+
+_2026-12-23_
+
+- Outside, turn the view upwards to see the Tower rise into the clouds, on all three planets
+- The view comes back down by itself when you walk off
+
 ## 0.52.0 · 🚪 Three rooms per level
 
 _2026-12-23_

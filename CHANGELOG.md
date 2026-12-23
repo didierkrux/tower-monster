@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.54.5 · A lighter logo
+
+_2026-12-23_
+
+- The game's name no longer has a dark background behind its letters
+
 ## 0.54.4 · A secret
 
 _2026-12-23_

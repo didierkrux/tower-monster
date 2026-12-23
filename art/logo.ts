@@ -25,11 +25,9 @@ function word(g: CanvasRenderingContext2D, text: string, y: number, top: string,
   const glyphs = [...text].map((c) => LETTERS[c].split(" "));
   const w = glyphs.reduce((n, r) => n + r[0].length * CELL_W + GAP, -GAP);
   let x = Math.round((W - w) / 2);
-  const cells: [number, number][] = [], backs: number[][] = [];
+  const cells: [number, number][] = [];
   for (const rows of glyphs) {
     rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && cells.push([x + i * CELL_W, y + j * CELL_H])));
-    // The gaps inside a letter are dark, whatever is behind the name: its shape stands out.
-    if (rows !== glyphs[text.indexOf("T")]) backs.push([x, y, rows[0].length * CELL_W, rows.length * CELL_H]);
     x += rows[0].length * CELL_W + GAP;
   }
   const paint = (color: string | CanvasGradient, dy: number, grow = 0) => {
@@ -38,8 +36,6 @@ function word(g: CanvasRenderingContext2D, text: string, y: number, top: string,
   };
   // from the back: the dark edge, the thickness, the face
   for (let d = 0; d <= DEPTH; d += 2) paint(INK, d, EDGE);
-  g.fillStyle = INK;
-  for (const [bx, by, bw, bh] of backs) g.fillRect(bx - EDGE, by - EDGE, bw + EDGE * 2, bh + DEPTH + EDGE * 2);
   for (let d = DEPTH; d > 0; d--) paint(side, d);
   const face = g.createLinearGradient(0, y, 0, y + CELL_H * 10);
   face.addColorStop(0, top);

@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.59.1 · The logo's monster comes alive
+
+_2026-12-23_
+
+- On the home screen, the logo's monster breathes, looks around and hops: try touching it
+
 ## 0.59.0 · Difficulty report
 
 _2026-12-23_

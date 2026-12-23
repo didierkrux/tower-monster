@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.59.1", date: "2026-12-23", title: { fr: "Le monstre du logo s'anime", en: "The logo's monster comes alive" }, items: [
+    { fr: "Sur l'écran d'accueil, le monstre du logo respire, regarde autour de lui et sautille : essaie de le toucher", en: "On the home screen, the logo's monster breathes, looks around and hops: try touching it" },
+  ] },
   { version: "0.59.0", date: "2026-12-23", title: { fr: "Bilan de difficulté", en: "Difficulty report" }, items: [
     { fr: "Réglages → Bilan de difficulté : les niveaux, salles et monstres où l'on perd le plus", en: "Settings → Difficulty report: the levels, rooms and monsters where players lose most" },
     { fr: "Tout reste sur l'appareil : rien n'est envoyé", en: "Everything stays on the device: nothing is sent" },

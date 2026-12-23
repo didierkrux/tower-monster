@@ -21,6 +21,8 @@ export function pokeTheMonster(logo: HTMLElement, screen: HTMLElement): void {
     void btn.offsetWidth; // start the movement again
     btn.classList.add(name);
   };
+  // Back to its idle fidgeting once a movement is over.
+  btn.addEventListener("animationend", () => btn.classList.remove("hop", "shake", "pop"));
   btn.onclick = () => {
     audio.unlock();
     pokes++;

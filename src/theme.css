@@ -244,6 +244,14 @@ body.touch #where { max-width: 50vw; }
 #logo .poke img { display: block; width: 100%; height: auto; transition: filter 0.3s; }
 #logo .poke.angry img { filter: hue-rotate(-125deg) saturate(1.5); } #logo .poke.gold img { filter: hue-rotate(-75deg) saturate(1.7) brightness(1.25); }
 #logo .poke.hop { animation: egg-hop 0.45s ease-out; } #logo .poke.shake { animation: egg-shake 0.4s linear; } #logo .poke.pop { animation: egg-pop 0.9s ease-out; }
+/* Alive while it waits, so that people try touching it: it breathes, then looks around and gives a little hop. */
+#logo .poke { animation: egg-idle 3.4s ease-in-out infinite; }
+#logo .poke:hover { animation-duration: 1.1s; }
+@keyframes egg-idle {
+  0%, 44%, 100% { transform: none; } 22% { transform: scale(1.04, 0.95); }
+  52% { transform: rotate(-9deg); } 60% { transform: rotate(8deg); } 68% { transform: rotate(-5deg); }
+  76% { transform: translateY(-22%) scale(0.94, 1.08); } 86% { transform: scale(1.1, 0.88); } 92% { transform: scale(0.98, 1.03); }
+}
 @keyframes egg-hop { 30% { transform: translateY(-34%) scale(0.92, 1.1); } 70% { transform: translateY(0) scale(1.12, 0.86); } }
 @keyframes egg-shake { 15%, 55%, 95% { transform: translateX(-9%) rotate(-7deg); } 35%, 75% { transform: translateX(9%) rotate(7deg); } }
 @keyframes egg-pop { 35% { transform: scale(1.7) rotate(200deg); } 70% { transform: scale(0.8) rotate(360deg); } 100% { transform: rotate(360deg); } }

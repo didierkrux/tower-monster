@@ -63,12 +63,12 @@ export function planet(kind: Planet, radius: number, lit: boolean): Mesh {
   const W = 96, H = 48, cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
-  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : kind === "mars" ? 8 : kind === "saturn" ? 6 : 5);
+  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : kind === "mars" ? 8 : kind === "saturn" ? 6 : kind === "sun" ? 9 : 5);
   const dot = (x: number, y: number, r: number, color: string) => {
     c.fillStyle = color;
     for (const k of [-W, 0, W]) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (i * i + j * j <= r * r) c.fillRect(Math.round(x + k + i), Math.round(y + j), 1, 1);
   };
-  c.fillStyle = kind === "moon" ? "#c9c7d2" : kind === "mars" ? "#c4532c" : kind === "saturn" ? "#e8c078" : "#2f78d8";
+  c.fillStyle = kind === "moon" ? "#c9c7d2" : kind === "mars" ? "#c4532c" : kind === "saturn" ? "#e8c078" : kind === "sun" ? "#ffc21a" : "#2f78d8";
   c.fillRect(0, 0, W, H);
   if (kind === "moon") {
     for (let i = 0; i < 700; i++) dot(rand() * W, rand() * H, 0, rand() > 0.5 ? "#bbb9c6" : "#d8d6df");
@@ -107,6 +107,14 @@ export function planet(kind: Planet, radius: number, lit: boolean): Mesh {
     }
     c.fillStyle = "#7a5aa8";
     c.fillRect(0, 0, W, 3);
+  } else if (kind === "sun") {
+    // It boils, with a few dark spots.
+    for (let i = 0; i < 900; i++) dot(rand() * W, rand() * H, rand() > 0.8 ? 1 : 0, ["#ffe45a", "#ff9a10", "#fff2a0", "#ffae1a"][Math.floor(rand() * 4)]);
+    for (let i = 0; i < 6; i++) {
+      const x = rand() * W, y = 12 + rand() * 24;
+      dot(x, y, 2, "#ff7a10");
+      dot(x, y, 1, "#a83a08");
+    }
   } else {
     for (let i = 0; i < 9; i++) {
       let x = rand() * W, y = 9 + rand() * 30;
@@ -121,7 +129,7 @@ export function planet(kind: Planet, radius: number, lit: boolean): Mesh {
   map.magFilter = map.minFilter = NearestFilter;
   map.generateMipmaps = false;
   map.colorSpace = SRGBColorSpace;
-  const globe = new Mesh(new SphereGeometry(radius, 40, 28), lit ? new MeshStandardMaterial({ map, roughness: 1, fog: false }) : new MeshBasicMaterial({ map, fog: false }));
+  const globe = new Mesh(new SphereGeometry(radius, 40, 28), lit && kind !== "sun" ? new MeshStandardMaterial({ map, roughness: 1, fog: false }) : new MeshBasicMaterial({ map, fog: false }));
   if (kind === "saturn") {
     const ring = planetRing(radius * 1.3, radius * 2.25);
     ring.rotation.x = Math.PI / 2 - 0.12;
@@ -129,6 +137,10 @@ export function planet(kind: Planet, radius: number, lit: boolean): Mesh {
     globe.rotation.order = "ZXY"; // turns on its own axis, however it leans
     globe.rotation.z = 0.35;
     globe.rotation.x = 0.22;
+  }
+  if (kind === "sun") for (let i = 1; i <= 4; i++) { // the light around it
+    const halo = new Mesh(new SphereGeometry(radius * (1 + i * 0.09), 32, 20), new MeshBasicMaterial({ color: i < 3 ? 0xffb020 : 0xff7a10, transparent: true, opacity: 0.2 - i * 0.03, blending: AdditiveBlending, depthWrite: false, fog: false }));
+    globe.add(halo);
   }
   return globe;
 }

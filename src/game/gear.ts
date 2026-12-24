@@ -6,6 +6,8 @@ import { look } from "./look";
 import { lunarGear } from "./lunar";
 import { martianGear } from "./martian";
 import { saturnianGear } from "./saturnian";
+import { solarGear } from "./solar";
+import { putOnSunBoots, SUN_BOOTS } from "./platform";
 import { box } from "./voxel";
 
 // Blocky models of the gear shop's goods. Armour is also worn: attachGear puts it on the Meebit's
@@ -15,7 +17,7 @@ const VEST = 0x4a5a3a, STRAP = 0x2a2a22, STEEL = 0xb8c0c8, GOLD = 0xffc93a, RED 
 const SHINE = { emissive: 0x3ab8e8, glow: 0.7 };
 
 export function buildGear(id: GearId): Group {
-  if (look() !== "earth") return { moon: lunarGear, mars: martianGear, saturn: saturnianGear }[look() as "moon"](id);
+  if (look() !== "earth") return { moon: lunarGear, mars: martianGear, saturn: saturnianGear, sun: solarGear }[look() as "moon"](id);
   const g = new Group();
   switch (id) {
     case "vest":
@@ -104,6 +106,8 @@ export function buildGear(id: GearId): Group {
  * the same. Returns what was attached (first person hides it), and how to take it all off.
  */
 export function attachGear(rig: MeebitRig, owned: string[]): { parts: Object3D[]; off: () => void } {
+  const boots = owned.includes(SUN_BOOTS);
+  if (boots) owned = owned.filter((id) => id !== SUN_BOOTS && id !== "high-tops"); // over any other shoes
   const clothes = dress(rig, owned), parts: Object3D[] = [], covered = wornClothes(owned).map((c) => c.part);
   for (const { id, part } of wornArmor(owned)) {
     if ((part === "head" && covered.includes("head")) || (part === "body" && covered.includes("top"))) continue;
@@ -113,6 +117,7 @@ export function attachGear(rig: MeebitRig, owned: string[]): { parts: Object3D[]
     else rig.attach(g, "lowerarm_l", new Vector3(0.08, 0.1, 0)); // outer side of the left forearm (the top of the arm in the T-pose)
     parts.push(g);
   }
+  if (boots) parts.push(...putOnSunBoots(rig));
   return {
     parts: [...parts, ...clothes.parts],
     off: () => {

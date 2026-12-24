@@ -9,6 +9,7 @@ import { disposeMerged, mergeStatic } from "./merge";
 import { BaseShop, dressAsAstronaut, module, shopColliders, shopYaw } from "./moon";
 import { Npc } from "./npc";
 import type { Collider } from "./physics";
+import { Platform } from "./platform";
 import { Alien, Saucer } from "./saucer";
 import { disposeAll, planet, planetRing, spaceSky } from "./space";
 import { portal } from "./tower";
@@ -20,6 +21,8 @@ export interface SaturnActions {
   openShop(kind: ShopKind): void;
   backToEarth(): void;
   backToMars(): void;
+  /** once Saturn is beaten */
+  toSun: (() => void) | null;
   /** up to the race track, on the ring */
   toRing(): void;
 }
@@ -29,6 +32,8 @@ const CLOUD = 0xf7b23e, PALE = 0xffe39a, VIOLET = 0x5a3d9a, TEAL = 0x3affd8, PIN
 const SAUCER = { x: 8, z: 18 };
 /** The way up to the races on the ring. */
 export const RING_GATE = { x: 17.5, z: 17.5, yaw: -1.98 };
+/** Where the platform to the Sun comes down. */
+const PLATFORM = { x: -1.5, z: 26 };
 const EARTH_PORTAL = { x: -7, z: 20 };
 
 export const SATURN_SHOPS: BaseShop[] = [
@@ -125,7 +130,7 @@ export function buildSaturn(actions: SaturnActions): Area {
     puff(Math.cos(a) * r, Math.sin(a) * r, 8 + rand() * 9, false);
   }
   // Pieces of the ring that fell here: ice in every colour of the sky.
-  for (const [x, z, s] of [[7.4, 7.6, 0.8], [-7.4, 7.6, 0.8], [24, -19, 1.4], [-24, -18, 1.5], [-25, 25, 1.2], [26, 21, 1.2], [6, -14.5, 0.9], [-6, -14.5, 0.9], [2, 28, 1]]) {
+  for (const [x, z, s] of [[7.4, 7.6, 0.8], [-7.4, 7.6, 0.8], [24, -19, 1.4], [-24, -18, 1.5], [-25, 25, 1.2], [26, 21, 1.2], [6, -14.5, 0.9], [-6, -14.5, 0.9], [8.5, 27.5, 1]]) {
     for (let i = 0; i < 5; i++) {
       const c = [TEAL, PINK, 0xb07aff][i % 3], h = s * (0.9 + rand() * 1.5);
       box(group, 0.34 * s, h, 0.34 * s, c, x + (rand() - 0.5) * s, h * 0.42, z + (rand() - 0.5) * s, { emissive: c, glow: 0.5, shadow: false }).rotation.set((rand() - 0.5) * 0.7, rand() * 3, (rand() - 0.5) * 0.7);
@@ -133,6 +138,11 @@ export function buildSaturn(actions: SaturnActions): Area {
     colliders.push({ kind: "circle", x, z, r: 0.55 * s + 0.25 });
   }
 
+  // Where the platform to the Sun lands, once it can come: a small sun on the ground.
+  if (actions.toSun) for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, r = i % 2 ? 2.75 : 2.6;
+    box(group, i % 2 ? 0.5 : 0.8, 0.06, 0.24, i % 2 ? 0xff8a1a : 0xffe45a, PLATFORM.x + Math.cos(a) * r, 0.09, PLATFORM.z + Math.sin(a) * r, { shadow: false, emissive: 0xffa81a, glow: 1 }).rotation.y = -a;
+  }
   // Where the saucer lands: a circle drawn in the clouds.
   disc(SAUCER.x, 0.065, SAUCER.z, 2.6, new MeshStandardMaterial({ color: 0x3a2c60, roughness: 1 }));
   for (const [r, c, n] of [[2.6, TEAL, 18], [1.5, PINK, 10]] as const) for (let i = 0; i < n; i++) {
@@ -175,6 +185,8 @@ export function buildSaturn(actions: SaturnActions): Area {
   const belt = new Belt(group, rocks, 11);
 
   const saucer = new Saucer(group, SAUCER.x, SAUCER.z, Math.atan2(-SAUCER.x, 9 - SAUCER.z));
+  const platform = actions.toSun ? new Platform(group, PLATFORM.x, PLATFORM.z, Math.PI) : undefined;
+  if (platform) platform.away = true;
   saucer.away = true; // it comes when called
 
   const home = portal(0x4aa8ff, 1.5);
@@ -228,7 +240,7 @@ export function buildSaturn(actions: SaturnActions): Area {
     get name() {
       return t("saturn.name");
     },
-    group, colliders, saucer,
+    group, colliders, saucer, platform,
     bound: RADIUS,
     gravity: 0.7,
     interactables: [
@@ -252,6 +264,7 @@ export function buildSaturn(actions: SaturnActions): Area {
       for (const a of locals) a.update(dt, player);
       belt.update(dt);
       saucer.update(dt);
+      platform?.update(dt);
     },
     dispose() {
       for (const n of npcs) n.dispose();

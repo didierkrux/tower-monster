@@ -4,7 +4,7 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import { controlsHtml } from "./controls";
-import { DANCE_LIST, dancesFor, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, MAX_HEARTS, SKINS, SPELL_KEYS, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef, spellDamage, WeaponDef, WEAPONS, weaponDamage, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MARS_FLOOR, SATURN_FLOOR, WHISTLE, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, Planet, POWER, THROW_POWER, changeClothes, ClothesDef } from "./catalog";
+import { DANCE_LIST, dancesFor, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, MAX_HEARTS, SKINS, SPELL_KEYS, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef, spellDamage, WeaponDef, WEAPONS, weaponDamage, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MARS_FLOOR, SATURN_FLOOR, SUN_FLOOR, WHISTLE, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, Planet, PLANETS, POWER, THROW_POWER, changeClothes, ClothesDef } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { type Tier, TIER_COLOR } from "./meebitTypes";
@@ -45,9 +45,11 @@ import { baseShopDoor, buildMoon, MOON_SHOPS } from "./moon";
 import { buildMars, MARS_SHOPS } from "./mars";
 import { Racing } from "./racing";
 import { buildRing } from "./ring";
+import { PlatformFilm, SUN_BOOTS } from "./platform";
+import { buildSun, SUN_SHOPS } from "./sun";
 import { RING_GATE, buildSaturn, SATURN_SHOPS } from "./saturn";
 import { Saucer, SaucerFilm, type Film } from "./saucer";
-import { RocketFilm, Flight } from "./rocket";
+import { RocketFilm, Flight, Vehicle } from "./rocket";
 import { SpaceTrip } from "./space";
 import { nextLevel, teamLevel } from "./teamplay";
 import { buildVillage, LANDING, ShopKind, shopDoor, trainingDoor } from "./village";
@@ -67,7 +69,9 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
 };
 /** as low as the camera goes: just above the ground */
 const LOW_PITCH = 0.08;
-const OUTDOORS = ["village", "moon", "mars", "saturn", "ring"];
+/** What flies between a planet and the one before it. */
+const VEHICLE: Record<Exclude<Planet, "earth">, Vehicle> = { moon: "rocket", mars: "rocket", saturn: "saucer", sun: "platform" };
+const OUTDOORS = ["village", "moon", "mars", "saturn", "sun", "ring"];
 /** How close the camera starts behind a player who has just come out of a door. */
 const DOORWAY_DIST = 3;
 const FALL_CFG: [number, number] = [15, 0.2];
@@ -257,7 +261,7 @@ export class Game {
     const keep = p ? { at: p.position.clone(), yaw: p.yaw } : null;
     const fresh = this.mode === "title"
       ? buildVillage({ openShop: () => {}, enterTower: () => {} })
-      : area.kind === "village" ? this.makeVillage() : area.kind === "moon" ? this.makeMoon() : area.kind === "mars" ? this.makeMars() : area.kind === "saturn" ? this.makeSaturn() : area.kind === "shop" ? this.makeShopRoom(this.shopKind)
+      : area.kind === "village" ? this.makeVillage() : area.kind === "moon" ? this.makeMoon() : area.kind === "mars" ? this.makeMars() : area.kind === "saturn" ? this.makeSaturn() : area.kind === "sun" ? this.makeSun() : area.kind === "shop" ? this.makeShopRoom(this.shopKind)
       : area.kind === "training" ? this.makeTraining(this.trainingKind) : this.makeLobby();
     this.setArea(fresh);
     if (p && keep) {
@@ -334,7 +338,7 @@ export class Game {
     this.player.hp = this.maxHp;
     // Meebits bought, sold or delegated since last time.
     if (this.save.wallet) void this.refreshWallet(this.save.wallet.address).catch(() => {});
-    // Back on the planet you were up to: from the sky, in the rocket on Mars, in the saucer on Saturn.
+    // Back on the planet you were up to: from the sky, in the rocket on Mars, in the saucer on Saturn, on the platform on the Sun.
     const start = startPlanet(this.unlockedFloors(), this.save);
     this.stage.scene.add(meebit.object);
     if (start === "earth" || start === "moon") {
@@ -349,7 +353,7 @@ export class Game {
     this.pendingRefund = refund; // shown after the landing, so the welcome message doesn't cover it
     this.input.lockOnClick = true;
     this.mode = "play";
-    if (start === "mars" || start === "saturn") void this.landOn(start);
+    if (start !== "earth" && start !== "moon") void this.landOn(start);
     this.checkPlayTime(0);
     let lastTick = performance.now();
     setInterval(() => {
@@ -925,6 +929,7 @@ export class Game {
       return;
     }
     if (this.area?.kind === "mars") return this.ui.toast(t("mars.landed"), t("mars.landed.sub"), 5);
+    if (this.area?.kind === "sun") return this.ui.toast(t("sun.landed"), t("sun.landed.sub"), 5);
     if (this.area?.kind === "saturn") return this.ui.toast(t("saturn.landed"), t("saturn.landed.sub"), 5);
     this.effects.ring(at, 0xffffff, 4, 0.6);
     this.effects.burst(at, 0xd9c49a, 24, 5, 0.18);
@@ -1085,6 +1090,17 @@ export class Game {
       backToEarth: () => this.fly("earth"),
       backToMars: () => this.fly("mars"),
       toRing: () => this.goRing(),
+      toSun: this.unlockedFloors() >= SUN_FLOOR ? () => this.fly("sun") : null,
+    });
+  }
+
+  private makeSun(): Area {
+    this.home = "sun";
+    return buildSun({
+      openShop: (kind) => this.enterShop(kind),
+      enterTower: () => this.go(() => this.makeLobby()),
+      backToEarth: () => this.fly("earth"),
+      backToSaturn: () => this.fly("saturn"),
     });
   }
 
@@ -1118,7 +1134,7 @@ export class Game {
 
   /** The place outdoors on the planet we are on. */
   private makeBase(): Area {
-    return { earth: () => this.makeVillage(), moon: () => this.makeMoon(), mars: () => this.makeMars(), saturn: () => this.makeSaturn() }[this.home]();
+    return { earth: () => this.makeVillage(), moon: () => this.makeMoon(), mars: () => this.makeMars(), saturn: () => this.makeSaturn(), sun: () => this.makeSun() }[this.home]();
   }
 
   /** Out of the tower. */
@@ -1139,11 +1155,13 @@ export class Game {
 
   private trip: SpaceTrip | Flight | null = null;
   private film: Film | null = null;
+  /** landing on the Sun, the boots not given yet */
+  private barefoot = false;
 
   /** Through the vortex to the moon (or back), then down from the sky. */
   async fly(to: Planet): Promise<void> {
     if (this.mode !== "play") return;
-    if (to === "mars" || to === "saturn" || (to === "moon" && this.home === "mars")) return this.ride(to);
+    if (to !== "earth" && (to !== "moon" || this.home === "mars")) return this.ride(to);
     this.mode = "busy";
     this.input.reset();
     const p = this.player, body = document.body;
@@ -1185,12 +1203,12 @@ export class Game {
     this.mode = "play";
   }
 
-  /** Between the moon and Mars in the rocket, between Mars and Saturn in the saucer: the Meebit gets in and out by itself. */
-  private async ride(to: "saturn" | "mars" | "moon"): Promise<void> {
+  /** From one planet to the one beside it, in the rocket, the saucer or on the platform: the Meebit gets on and off by itself. */
+  private async ride(to: Exclude<Planet, "earth">): Promise<void> {
     this.mode = "busy";
     this.input.reset();
-    const p = this.player, body = document.body, by = to === "saturn" || this.home === "saturn" ? "saucer" : "rocket";
-    const from = to === "saturn" || to === "moon" ? "mars" : by === "saucer" ? "saturn" : "moon";
+    const p = this.player, body = document.body, at = PLANETS.indexOf(to), back = PLANETS.indexOf(this.home) > at;
+    const from = PLANETS[back ? at + 1 : at - 1] as Exclude<Planet, "earth">, by = VEHICLE[back ? from : to];
     let skipped = false;
     // Once seen, it can be skipped.
     const skip = this.skipButton(() => (skipped = true));
@@ -1209,7 +1227,7 @@ export class Game {
       await this.ui.fade(() => {
         this.film!.end();
         this.film = null;
-        this.trip = new Flight(from, to, by);
+        this.trip = new Flight(from, to, by, by === "platform" ? p.meebit.object : undefined);
         body.classList.add("in-space");
       });
       await this.trip!.done;
@@ -1217,6 +1235,7 @@ export class Game {
     await this.ui.fade(() => {
       this.trip?.dispose();
       this.trip = null;
+      this.stage.scene.add(p.meebit.object);
       this.film?.end();
       body.classList.remove("in-space");
       this.startFilm("arrive", this.stop(to), by);
@@ -1227,14 +1246,14 @@ export class Game {
       }
     });
     await this.endFilm(skip);
-    if (to === "saturn") await this.onSaturn();
-    else if (to === "mars" && by === "rocket") this.landed();
-    else this.ui.toast(t(`${to}.back`), "", 3);
+    if (to === "saturn" && !back) await this.onSaturn();
+    else if (!back) this.landed();
+    else this.ui.toast(t(`${to as "moon" | "mars" | "saturn"}.back`), "", 3);
   }
 
-  /** Where the rocket or the saucer stops. */
-  private stop(planet: "saturn" | "mars" | "moon"): Area {
-    return planet === "moon" ? this.makeMoon(true) : planet === "mars" ? this.makeMars() : this.makeSaturn();
+  /** Where the rocket, the saucer or the platform stops. */
+  private stop(planet: Exclude<Planet, "earth">): Area {
+    return { moon: () => this.makeMoon(true), mars: () => this.makeMars(), saturn: () => this.makeSaturn(), sun: () => this.makeSun() }[planet]();
   }
 
   /** Just out of the saucer. */
@@ -1243,9 +1262,14 @@ export class Game {
     this.landed();
   }
 
-  private startFilm(leg: "leave" | "arrive", area: Area, by: "rocket" | "saucer"): void {
+  private startFilm(leg: "leave" | "arrive", area: Area, by: Vehicle): void {
+    const sun = leg === "arrive" && area.kind === "sun";
+    this.barefoot = sun; // until the whirlwinds have left the boots
     this.setArea(area);
-    this.film = by === "saucer"
+    if (sun) this.player.setGear(this.dressed());
+    this.film = by === "platform"
+      ? new PlatformFilm(leg, this.player, area.platform!, this.effects, { boots: sun ? () => this.getSunBoots() : undefined, sound: (s) => audio.play(s) })
+      : by === "saucer"
       ? new SaucerFilm(leg, this.player, area.saucer!, this.effects, { say: () => this.ui.toast(t("saturn.say"), "", 2), goodbye: area.kind === "saturn" ? () => this.meetAliens() : undefined, sound: (s) => audio.play(s) })
       : new RocketFilm(leg, this.player, area.rocket!, this.effects, {
         count: (n) => {
@@ -1254,6 +1278,16 @@ export class Game {
         },
         sound: (s) => audio.play(s),
       });
+  }
+
+  /** The boots appear on the feet; the first time, they are the player's from then on. */
+  private getSunBoots(): void {
+    this.barefoot = false;
+    this.player.setGear(this.dressed());
+    if (this.save.sunBoots) return;
+    this.save.sunBoots = true;
+    writeSave(this.save);
+    this.ui.toast(t("sun.boots"), t("sun.boots.got"), 2.6);
   }
 
   private skipButton(also?: () => void): HTMLButtonElement {
@@ -1281,13 +1315,13 @@ export class Game {
     this.mode = "play";
   }
 
-  /** Starting the game on Mars or Saturn: straight to the landing. */
-  private async landOn(planet: "mars" | "saturn"): Promise<void> {
+  /** Starting the game on Mars or further: straight to the landing. */
+  private async landOn(planet: "mars" | "saturn" | "sun"): Promise<void> {
     this.mode = "busy";
     const skip = this.skipButton();
     document.body.append(skip);
     document.body.classList.add("film");
-    this.startFilm("arrive", this.stop(planet), planet === "mars" ? "rocket" : "saucer");
+    this.startFilm("arrive", this.stop(planet), VEHICLE[planet]);
     await this.endFilm(skip);
     if (planet === "saturn") await this.onSaturn();
     else this.landed();
@@ -1791,8 +1825,8 @@ export class Game {
     }
     this.player.dance(((fresh && fresh.id) || this.save.dances[Math.floor(Math.random() * this.save.dances.length)]) as Dance);
     const next = this.nextFloor(), top = floor === floorsOn(planetOf(floor))[1];
-    // The last guardian of the moon or of Mars: someone comes for you, without looking for the portal.
-    const ride = ([MARS_FLOOR, SATURN_FLOOR] as number[]).includes(floor + LEVEL_STEP) && (isNew || next === floor + LEVEL_STEP);
+    // The last guardian of the moon, of Mars or of Saturn: someone comes for you, without looking for the portal.
+    const ride = ([MARS_FLOOR, SATURN_FLOOR, SUN_FLOOR] as number[]).includes(floor + LEVEL_STEP) && (isNew || next === floor + LEVEL_STEP);
     const beyond = top && next === floor + LEVEL_STEP ? planetOf(next) : "earth";
     this.ui.reward({
       title: top ? t("toast.planetDone", { planet: t(`planet.${planetOf(floor)}`) }) : hasGuardian(floor) ? t("toast.guardianDone") : t("toast.cleared", { l: levelOn(floor) }),
@@ -1938,14 +1972,21 @@ export class Game {
   }
 
   /** The aliens, called with their whistle: the saucer above the player, how long it has been there, beams left. */
-  private rescue: { ship: Saucer; area: Area; t: number; zaps: number; next: number; damage: number; heal: number; color: number; target: Monster | null } | null = null;
+  private rescue: { ship: Saucer; area: Area; t: number; zaps: number; next: number; gone: number; damage: number; heal: number; color: number; target: Monster | null } | null = null;
+
+  /** Seconds before the whistle can be used again (0: now). */
+  get whistleIn(): number {
+    return Math.ceil(this.cooldowns.whistle ?? 0);
+  }
 
   /** The aliens' whistle: an object, not a spell. No mana, but they need a while before coming back. */
   whistle(): void {
     const p = this.player;
-    if (!this.save.whistle || p.falling || p.dead || (this.cooldowns.whistle ?? 0) > 0) return;
+    if (!this.save.whistle || p.falling || p.dead) return;
+    if (this.whistleIn) return this.ui.toast(t("whistle.wait", { n: this.whistleIn }), "", 1.6);
     this.cooldowns.whistle = WHISTLE.cooldown;
     audio.play("whistle");
+    this.ui.toast(t("saturn.here"), t(this.nearestMonster(22) ? "whistle.fight" : p.hp < this.maxHp ? "whistle.heal" : "whistle.fine"), 2.6);
     this.callAliens();
   }
 
@@ -1954,7 +1995,7 @@ export class Game {
     const ship = new Saucer(this.area!.group, 0, 0, this.camYaw, 30);
     ship.led = true;
     ship.group.scale.setScalar(0.5);
-    this.rescue = { ship, area: this.area!, t: 0, zaps: WHISTLE.zaps, next: 1.1, damage: this.whistleHit, heal: WHISTLE.heal, color: WHISTLE.color, target: null };
+    this.rescue = { ship, area: this.area!, t: 0, gone: 0, zaps: WHISTLE.zaps, next: 1.1, damage: this.whistleHit, heal: WHISTLE.heal, color: WHISTLE.color, target: null };
     audio.play("saucer", 0.6);
   }
 
@@ -1976,7 +2017,6 @@ export class Game {
       h.heal = 0;
       h.next = 0.8;
       this.effects.ring(me, h.color, 2.2, 0.6);
-      this.effects.text(me.clone().setY(me.y + 3), t("saturn.here"), "mana");
       audio.play("beam", 0.6);
     }
     if (h.next <= 0 && h.zaps > 0) {
@@ -1987,15 +2027,18 @@ export class Game {
       } else h.zaps = 0;
       h.ship.beam = 0;
     }
-    const over = h.target?.alive ? h.target.position : me, leaving = h.zaps <= 0 && h.next <= -1.4;
+    const over = h.target?.alive ? h.target.position : me, leaving = h.zaps <= 0 && h.next <= -1.4 && h.t > 3.6;
     if (leaving) {
-      g.position.y += dt * (6 + (-1.4 - h.next) * 60);
+      h.gone += dt;
+      g.position.y += dt * (6 + h.gone * 60);
       g.position.x += dt * 14;
       h.ship.beam = 0;
     } else {
       const k = 1 - Math.exp(-dt * (h.t < 1 ? 4 : 9));
       if (h.t <= dt) g.position.set(me.x - 14, 26, me.z - 10);
-      g.position.lerp(new Vector3(over.x, 6.2 + Math.sin(h.t * 3) * 0.15, over.z), k);
+      // With nobody to strike, in front of the player rather than overhead, where it would be out of sight.
+      const ahead = over === me ? 3.2 : 0;
+      g.position.lerp(new Vector3(over.x - Math.sin(this.camYaw) * ahead, (ahead ? 3.3 : 4.8) + Math.sin(h.t * 3) * 0.15, over.z - Math.cos(this.camYaw) * ahead), k);
     }
     // The beam comes on halfway to the next one, right above its target.
     if (h.target && h.next < 0.3 && !h.ship.beam) {
@@ -2333,7 +2376,7 @@ export class Game {
   /** What a shop sells, as cards: shown in the shopkeeper's list and on the displays inside. */
   /** Everything this player wears: armour owned, and clothes put on. */
   dressed(): string[] {
-    return [...this.save.gear, ...this.save.outfit];
+    return [...this.save.gear, ...this.save.outfit, ...(look() === "sun" && !this.barefoot ? [SUN_BOOTS] : [])];
   }
 
   /** A garment to buy, put on or take off. */
@@ -2476,7 +2519,7 @@ export class Game {
     return buildShopRoom(kind, info.title, {
       talk: () => void this.talkToKeeper(kind),
       leave: () => {
-        const base = this.home !== "earth", d = base ? baseShopDoor({ moon: MOON_SHOPS, mars: MARS_SHOPS, saturn: SATURN_SHOPS }[this.home as "moon"], kind) : shopDoor(kind);
+        const base = this.home !== "earth", d = base ? baseShopDoor({ moon: MOON_SHOPS, mars: MARS_SHOPS, saturn: SATURN_SHOPS, sun: SUN_SHOPS }[this.home as "moon"], kind) : shopDoor(kind);
         if (base) this.goBase(d.at, d.yaw);
         else this.goVillage(d.at, d.yaw);
       },

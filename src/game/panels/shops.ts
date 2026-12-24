@@ -233,8 +233,13 @@ export function openInventory(game: Game): void {
       { tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
       ...(s.nukes ? [{ tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
       ...(s.whistle ? [{ tab: t("inv.items"), title: tr(WHISTLE.name), thumb: iconUrl("whistle"), icon: hex(WHISTLE.color), badge: t("inv.gift"), desc: `${tr(WHISTLE.desc)} ${t("inv.whistleHint")}`,
-        stats: [t("stat.heals", { n: WHISTLE.heal }), t("stat.zaps", { n: WHISTLE.zaps, dmg: game.whistleHit }), t("stat.cooldown", { n: WHISTLE.cooldown })], actions: [] }] : []),
+        stats: [t("stat.heals", { n: WHISTLE.heal }), t("stat.zaps", { n: WHISTLE.zaps, dmg: game.whistleHit }), t("stat.cooldown", { n: WHISTLE.cooldown })],
+        actions: [{ label: game.whistleIn ? t("inv.whistleIn", { n: game.whistleIn }) : t("inv.whistle"), primary: true, disabled: game.whistleIn > 0, onClick: () => {
+          game.ui.closePanel();
+          setTimeout(() => game.whistle(), 50);
+        } }] }] : []),
     );
+    if (s.sunBoots) cards.push({ tab: t("inv.outfit"), title: t("sun.boots"), thumb: iconUrl("sunboots"), icon: "#ff8a1a", badge: t("inv.gift"), desc: t("sun.boots.desc"), actions: [] });
     const worn = wornArmor(s.gear);
     for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {
       cards.push({ tab: t("inv.outfit"), title: tr(g.name), desc: tr(g.desc), thumb: itemThumb(g.id), icon: g.id.startsWith("crystal") ? "#7de3ff" : "#b8c0c8", badge: g.kind === "armor" && !worn.includes(g) ? undefined : t("inv.worn"), actions: [] });

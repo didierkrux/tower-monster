@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.66.0 · The Sun!
+
+_2026-12-24_
+
+- After Saturn's 10 levels, a new planet: the Sun, all yellow, with its rays of light and arches of fire
+- A metal platform with rings around it comes to fetch you on Saturn
+- When you land, shards of fire whirl round you and give you the Sun boots, to walk on it without getting burnt
+- 10 levels, shops, monsters, weapons and outfits in the Sun's colors
+- The aliens' whistle is now simply an object in your bag. Later on, it will call them back
+
 ## 0.65.3 · Real times, and a button for each planet
 
 _2026-12-24_

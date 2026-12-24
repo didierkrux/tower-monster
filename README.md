@@ -24,7 +24,7 @@ ever seen, one floor of monsters at a time.
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
-- **Levels** are picked on a map of the four planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, Mars 1 to 10, then Saturn 1 to 10. Beating Saturn 10 ends the Tower for now ("the next planet is coming soon"). Each
+- **Levels** are picked on a map of the five planets, each with a button to go there, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, Mars 1 to 10, Saturn 1 to 10, then the Sun 1 to 10. Beating Sun 10 ends the Tower for now ("the next planet is coming soon"). Each
   has its own theme: a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
 - **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
@@ -33,8 +33,11 @@ ever seen, one floor of monsters at a time.
   marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
 - **Saturn**: beating Mars 10 brings the aliens (`saucer.ts`): their flying saucer comes down in front of the Tower, they wave the Meebit into
   the beam, and fly it to Saturn (`saturn.ts`): golden clouds, floating islands, the great ring across the sky, the same shops, and an alien
-  look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**, an object kept in the bag: in trouble anywhere, whistle (U), and the saucer
-  comes to heal you and zap the monsters around.
+  look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**, an object kept in the bag; it does nothing yet,
+  and is meant to call them back later.
+- **The Sun**: beating Saturn 10 brings a round metal platform with rings turning round it (`platform.ts`). It lifts the Meebit to the Sun
+  (`sun.ts`): boiling yellow ground, rays of light, arches of fire, the same shops, a look of fire for everything (`solar.ts`), 12 times stronger.
+  On landing, shards of fire whirl round the Meebit and leave the **Sun boots** on its feet, worn on the Sun from then on.
 - **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
   skateboard** (`rides.ts`), with obstacles to dodge or jump, surprises that appear in front of you, and
   rivals to push aside (E). Up to 8 players; everyone bets the same
@@ -62,7 +65,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn and its ring, in the reception and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn and its ring, on the Sun, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.

@@ -334,11 +334,12 @@ function crossesBox(a: Vector3, b: Vector3, h: number): boolean {
 }
 
 /** A square stone tower that disappears into a ring of clouds: nobody has seen the top. */
-export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mars" | "saturn" = "") {
+export function buildTower(parent: Group, look: "" | "christmas" | "moon" | "mars" | "saturn" | "sun" = "") {
   const xmas = look === "christmas";
   const c = look === "moon" ? { stone: 0x7d78a0, dark: 0x4a4470, light: 0xff8ac8, glow: 0xff4f9a, shine: 1.8, banners: [0xff5fb0, 0xff8a2a], cloud: 0xc46ad8, thick: 0.22 }
     : look === "mars" ? { stone: 0xb5603e, dark: 0x6e3324, light: 0xffd08a, glow: 0xff9a2a, shine: 1.7, banners: [0xf2cfa4, 0x43201a], cloud: 0xf0a878, thick: 0.5 }
     : look === "saturn" ? { stone: 0xdcb870, dark: 0x5a4488, light: 0xa8fff0, glow: 0x2affd0, shine: 1.6, banners: [0x5a3d9a, 0xff7ad8], cloud: 0xffe0a8, thick: 0.6 }
+    : look === "sun" ? { stone: 0xfff0c0, dark: 0xd8701a, light: 0xffffff, glow: 0xffb020, shine: 1.8, banners: [0xff4a1a, 0xffd23f], cloud: 0xfff0a0, thick: 0.6 }
     : { stone: 0xc4c4c0, dark: 0x8f8f8c, light: 0xffd27a, glow: 0xffb347, shine: 1.4, banners: [0xd8434a, 0x2f6ad8], cloud: 0xffffff, thick: 0.88 };
   const g = new Group();
   parent.add(g);

@@ -3,13 +3,13 @@
 
 import {
   AdditiveBlending, AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, MathUtils, MeshBasicMaterial,
-  MeshStandardMaterial, PerspectiveCamera, Points, PointsMaterial, Scene, Vector3,
-} from "three";
+  MeshStandardMaterial, PerspectiveCamera, Points, PointsMaterial, Scene, Vector3, Object3D } from "three";
 import type { MotionName } from "../meebits";
 import type { Effects } from "./effects";
 import { disposeMerged, mergeStatic } from "./merge";
 import type { Collider } from "./physics";
 import type { Planet } from "./catalog";
+import { DECK, Platform } from "./platform";
 import type { Player } from "./player";
 import { Saucer, type Film } from "./saucer";
 import { disposeAll, planet, spaceSky } from "./space";
@@ -341,6 +341,8 @@ export class RocketFilm implements Film {
 const FLIGHT_S = 7.5;
 
 /** Across space in the rocket or the saucer, from one planet to the other. Same use as SpaceTrip. */
+export type Vehicle = "rocket" | "saucer" | "platform";
+
 export class Flight {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(50, 1, 0.1, 1500);
@@ -350,11 +352,13 @@ export class Flight {
   private readonly ship = new Group();
   private readonly rocket: Rocket | null = null;
   private readonly saucer: Saucer | null = null;
+  private readonly platform: Platform | null = null;
   private readonly home;
   private readonly goal;
   private readonly dust: Points<BufferGeometry, PointsMaterial>;
 
-  constructor(from: Planet, to: Planet, by: "rocket" | "saucer") {
+  /** `rider` (the player's Meebit) stands on the platform; the game puts it back in its own scene after. */
+  constructor(from: Planet, to: Planet, by: Vehicle, private readonly rider?: Object3D) {
     this.done = new Promise((r) => (this.finish = r));
     this.scene.background = new Color(0x05020a);
     const sun = new DirectionalLight(0xfff0e0, 3.2);
@@ -366,6 +370,15 @@ export class Flight {
       this.rocket = new Rocket(hull, 0, 0, 0);
       this.rocket.group.position.y = -4.5;
       hull.rotation.x = -Math.PI / 2;
+    } else if (by === "platform") {
+      this.platform = new Platform(hull);
+      this.platform.group.position.y = -1.6;
+      if (rider) {
+        rider.position.set(0, DECK, 0);
+        rider.rotation.set(0, Math.PI, 0);
+        this.platform.group.add(rider);
+      }
+      hull.rotation.x = 0.12;
     } else {
       this.saucer = new Saucer(hull);
       this.saucer.led = true;
@@ -396,6 +409,7 @@ export class Flight {
     const t = (this.t += dt), k = Math.min(1, t / FLIGHT_S), first = k < 0.4, cam = this.camera;
     this.rocket?.burn(0.75);
     this.saucer?.update(dt);
+    this.platform?.update(dt, 2);
     this.ship.rotation.z = Math.sin(t * 0.7) * 0.35;
     this.ship.position.set(Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.3, 0);
     this.home.visible = first;
@@ -430,6 +444,7 @@ export class Flight {
   }
 
   dispose(): void {
+    this.rider?.removeFromParent();
     disposeMerged(this.ship); // leaves alone what the whole game shares
     this.ship.removeFromParent();
     disposeAll(this.scene);

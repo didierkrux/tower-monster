@@ -50,7 +50,7 @@ export function chooseFloor(game: Game): void {
   let chosen = open.includes(planetOf(game.save.floor)) ? Math.min(game.save.floor, LAST_FLOOR) : Math.min(n, floorsOn(open[0])[1]);
   const map = (): Card => ({
     title: "", actions: [], custom: {
-      html: `<div class="map">${PLANETS.map((p) => {
+      html: `<div class="map">${[game.home, ...PLANETS.filter((p) => p !== game.home)].map((p) => {
         const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
         const count = (last - first) / LEVEL_STEP + 1;
         const state = seen ? t("map.done", { n: beaten, max: count }) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
@@ -63,6 +63,7 @@ export function chooseFloor(game: Game): void {
         el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => {
           chosen = Number(b.dataset.f);
           game.ui.redrawPanel();
+          document.querySelector("#panel .card.wide")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); // what was picked
         }));
         el.querySelectorAll<HTMLButtonElement>("[data-fly]").forEach((b) => (b.onclick = () => {
           fly = b.dataset.fly as Planet;

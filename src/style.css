@@ -41,6 +41,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border-radius: 
 body[data-planet="moon"] .coin { background-image: url("/coin-moon.png"); }
 body[data-planet="mars"] .coin { background-image: url("/coin-mars.png"); }
 body[data-planet="saturn"] .coin { background-image: url("/coin-saturn.png"); }
+body[data-planet="sun"] .coin { background-image: url("/coin-sun.png"); }
 #coins { font-size: 20px; font-weight: 900; text-shadow: 0 2px 3px #000; }
 #coins .coin { width: 24px; height: 24px; vertical-align: -5px; }
 #where { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 4px #000; }
@@ -772,7 +773,7 @@ body.touch #guide i { width: 54px; height: 54px; }
 /* The planet map */
 .map { gap: 14px; padding: 3px; } .map section { border: 0; border-radius: 5px; background: var(--slate); box-shadow: inset 0 2px 0 rgb(255 233 184 / 0.14), 0 0 0 2px var(--ink); }
 .map .globe { width: 52px; height: 52px; border-radius: 0; box-shadow: none; }
-.map .earth .globe { background: url(/icons/earth.webp) center / contain no-repeat; } .map .moon .globe { background: url(/icons/moon.webp) center / contain no-repeat; } .map .mars .globe { background: url(/icons/mars.webp) center / contain no-repeat; } .map .saturn .globe { background: url(/icons/saturn.webp) center / contain no-repeat; }
+.map .sun .globe { background: url(/icons/sun.webp) center / contain no-repeat; } .map .earth .globe { background: url(/icons/earth.webp) center / contain no-repeat; } .map .moon .globe { background: url(/icons/moon.webp) center / contain no-repeat; } .map .mars .globe { background: url(/icons/mars.webp) center / contain no-repeat; } .map .saturn .globe { background: url(/icons/saturn.webp) center / contain no-repeat; }
 .map section { grid-template-columns: auto 1fr auto; } .map .go { min-height: 38px; padding: 6px 14px; font-size: 14px; } .map .here { font-size: 12.5px; font-weight: 800; color: var(--gold); white-space: nowrap; }
 .map .who b { font-weight: 900; color: var(--cream); } .map .who small { opacity: 1; color: #d8cec8; }
 .map .dots { gap: 8px; } .map .dots button { border: 0; border-radius: 4px; background: var(--slate-light); }
@@ -906,7 +907,7 @@ body.touch #slots { gap: 9px; }
 #touch .use { right: calc(var(--r) + 100px); bottom: calc(var(--b) + 148px); width: 68px; height: 68px; }
 #touch .dance { right: calc(var(--r) + 174px); bottom: calc(var(--b) + 80px); width: 56px; height: 56px; }
 @media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(6)) { gap: 5px; left: calc(50% - 20px); } }
-/* Everything in the bag, whistle included: seven slots, clear of the buttons on the right. */
+/* Everything in the bag, two kinds of bombs included: seven slots, clear of the buttons on the right. */
 body.touch #slots:has(.slot:nth-child(7)) { gap: 6px; left: calc(50% - 20px); } body.touch #slots:has(.slot:nth-child(7)) .slot { width: 46px; }
 @media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(7)) { gap: 4px; left: calc(50% - 42px); } }
 @media (max-width: 620px) { body.touch #slots:has(.slot:nth-child(7)) { left: calc(50% - 68px); } body.touch #slots:has(.slot:nth-child(7)) .slot { width: 40px; } }

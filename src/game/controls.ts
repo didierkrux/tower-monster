@@ -9,7 +9,7 @@ const KEYS: [Key, Row[]][] = [
     ["ctl.walk", ["{wasd}"]], ["ctl.look", ["{mouse}"]], ["ctl.jump", ["{space}"]], ["ctl.crouch", ["C"]], ["ctl.slow", ["{shift}"]], ["ctl.view", ["V"]], ["ctl.zoom", ["+", "−"]],
   ]],
   ["ctl.fight", [
-    ["ctl.attack", ["J", "{left}"]], ["ctl.spell", ["K", "{right}"]], ["ctl.pick", ["1–9"]], ["ctl.throw", ["H"]], ["ctl.hp", ["R"]], ["ctl.mana", ["T"]], ["ctl.bomb", ["B", "N"]], ["ctl.whistle", ["U"]],
+    ["ctl.attack", ["J", "{left}"]], ["ctl.spell", ["K", "{right}"]], ["ctl.pick", ["1–9"]], ["ctl.throw", ["H"]], ["ctl.hp", ["R"]], ["ctl.mana", ["T"]], ["ctl.bomb", ["B", "N"]],
   ]],
   ["ctl.rest", [
     ["ctl.use", ["E"]], ["ctl.bag", ["I"]], ["ctl.together", ["P"]], ["ctl.menu", ["M"]], ["ctl.chat", ["{enter}"]], ["ctl.dance", ["G"]], ["ctl.danceN", ["{shift}", "1–9"]],

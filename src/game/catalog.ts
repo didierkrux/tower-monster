@@ -120,12 +120,11 @@ export interface SpellDef {
   distance?: number;
 }
 
-/** The aliens' present, on arriving on Saturn. */
+/** The aliens' present, on arriving on Saturn. Only kept in the bag for now: one day it will call them back. */
 export const WHISTLE = {
   name: { fr: "Sifflet à antennes", en: "Whistle with antennas" } as Text,
-  desc: { fr: "Le cadeau des extraterrestres : siffle, et leur soucoupe vient te soigner et frapper les monstres un par un.", en: "The aliens' present: whistle, and their saucer comes to heal you and strike the monsters one by one." } as Text,
-  /** seconds between two calls, beams of the saucer, damage of each on Earth, health given back */
-  cooldown: 30, zaps: 6, damage: 60, heal: 60, color: 0x3affd8,
+  desc: { fr: "Le cadeau des extraterrestres. Garde-le bien : plus tard, il servira à les rappeler.", en: "The aliens' present. Keep it safe: later on, it will call them back." } as Text,
+  color: 0x3affd8,
 };
 
 export const SPELLS: SpellDef[] = [
@@ -328,14 +327,14 @@ export function skinLabel(token: number): `type.${MeebitType | "girl" | "boy"}` 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
 /**
- * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, Mars, then Saturn. There used to be five times
+ * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, Mars, Saturn, then the Sun. There used to be five times
  * as many levels, and games saved then (here, online, on the leaderboard) still count that way. So the number
  * stored and shared, the "floor", goes up five at a time: 1, 6, 11… Any number in between means the same level.
  */
 export const LEVEL_STEP = 5;
 const LEVELS_PER_PLANET = 10;
 const startOf = (planet: Planet): number => PLANETS.indexOf(planet) * LEVELS_PER_PLANET * LEVEL_STEP + 1;
-export const MOON_FLOOR = startOf("moon"), MARS_FLOOR = startOf("mars"), SATURN_FLOOR = startOf("saturn");
+export const MOON_FLOOR = startOf("moon"), MARS_FLOOR = startOf("mars"), SATURN_FLOOR = startOf("saturn"), SUN_FLOOR = startOf("sun");
 /** The number kept by whoever has beaten every level there is, for now, and the last of these levels. */
 export const END_FLOOR = PLANETS.length * LEVELS_PER_PLANET * LEVEL_STEP + 1, LAST_FLOOR = END_FLOOR - LEVEL_STEP;
 /** A guardian waits every so many levels. */
@@ -386,7 +385,7 @@ export function hasGuardian(floor: number): boolean {
   return worldOf(floor) % GUARDIAN_EVERY === 0;
 }
 
-/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21, Saturn at 31). */
+/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21, Saturn at 31, the Sun at 41). */
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVEL_STEP) + 1;
 }
@@ -394,10 +393,10 @@ export function worldOf(floor: number): number {
 export function floorId(floor: number): number {
   return Math.min(END_FLOOR, (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1);
 }
-/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, Mars and Saturn). */
+/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, Mars, Saturn and the Sun). */
 export function paletteOf(world: number): number {
   const planet = planetOf((world - 1) * LEVEL_STEP + 1);
-  return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12 }[planet];
+  return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12, sun: 13 }[planet];
 }
 /**
  * How much tougher monsters are on a floor (their health): Earth's ten levels follow what a player can have bought
@@ -438,7 +437,7 @@ export function nextUnlocked(unlocked: number, floor: number): number {
 }
 
 /** How much harder things hit on each planet, where monsters have more and more health. */
-export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6, saturn: 9 };
+export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6, saturn: 9, sun: 12 };
 
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;

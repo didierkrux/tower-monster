@@ -18,6 +18,7 @@ import { look } from "./look";
 import { lunarItem } from "./lunar";
 import { martianItem } from "./martian";
 import { saturnianItem } from "./saturnian";
+import { solarItem } from "./solar";
 import { buildWeapon } from "./weapons";
 
 export interface ShopRoomActions {
@@ -31,7 +32,7 @@ export interface ShopRoomActions {
 }
 
 /** On the moon, wood and iron become a space base's white panels, and lamps burn cold; on Mars, clay and copper;
- * on Saturn, gold and violet. */
+ * on Saturn, gold and violet; on the Sun, white gold and fire. */
 const CLAY: Record<number, number> = {
   0x8a5a30: 0xd98a5a, 0x5a3a20: 0x6a3022, 0x6b4a2b: 0xe8b88a, 0x8a6538: 0xf6d8b0, 0x7a5530: 0xd98a5a, 0x4a3020: 0x8a4a34,
   0x3a3a42: 0x8a4a34, 0x2a2a32: 0x5a2a1e, 0xd8c8a0: 0xf6d8b0,
@@ -40,12 +41,16 @@ const GILT: Record<number, number> = {
   0x8a5a30: 0xe8c078, 0x5a3a20: 0x4a3578, 0x6b4a2b: 0xf4dca0, 0x8a6538: 0xffe9b8, 0x7a5530: 0xe8c078, 0x4a3020: 0x5a4488,
   0x3a3a42: 0x5a4488, 0x2a2a32: 0x3a2c60, 0xffe9a8: 0xc8fff4, 0xd8c8a0: 0xffe9b8,
 };
+const SUNLIT: Record<number, number> = {
+  0x8a5a30: 0xffc83a, 0x5a3a20: 0x8a3410, 0x6b4a2b: 0xffe9a8, 0x8a6538: 0xfff4d0, 0x7a5530: 0xffc83a, 0x4a3020: 0xa8481a,
+  0x3a3a42: 0xa8481a, 0x2a2a32: 0x5a1e08, 0xffe9a8: 0xffffff, 0xd8c8a0: 0xfff4d0,
+};
 const BASE: Record<number, number> = {
   0x8a5a30: 0xc4c9d8, 0x5a3a20: 0x7d84a0, 0x6b4a2b: 0xd8dbe4, 0x8a6538: 0xf2f4f8, 0x7a5530: 0xd8dbe4, 0x4a3020: 0x9aa0b4,
   0x3a3a42: 0x9aa0b4, 0x2a2a32: 0x6a7084, 0xffe9a8: 0xdff6ff, 0xd8c8a0: 0xf2f4f8,
 };
 const box: typeof plainBox = (parent, w, h, d, color, x, y, z, opts) => {
-  if (look() !== "moon") return plainBox(parent, w, h, d, { earth: undefined, mars: CLAY, saturn: GILT }[look() as "mars"]?.[color] ?? color, x, y, z, opts);
+  if (look() !== "moon") return plainBox(parent, w, h, d, { earth: undefined, mars: CLAY, saturn: GILT, sun: SUNLIT }[look() as "mars"]?.[color] ?? color, x, y, z, opts);
   return plainBox(parent, w, h, d, BASE[color] ?? color, x, y, z, color === 0xffe9a8 ? { ...opts, emissive: 0x8fd8ff } : opts);
 };
 
@@ -134,14 +139,14 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  const place = look(), moon = place === "moon", mars = place === "mars", saturn = place === "saturn";
+  const place = look(), moon = place === "moon", mars = place === "mars", saturn = place === "saturn", sun = place === "sun";
   [W, D] = kind === "armory" ? [30, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : kind === "skins" || kind === "magic" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "gear" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   // On the moon: the base's dark violet walls, and a shopkeeper in a space suit.
-  const theme = moon ? { ...THEMES[kind], wall: 0x5a5488, floor: 0x3a3658 } : mars ? { ...THEMES[kind], wall: 0xa85c40, floor: 0x5e2c20 } : saturn ? { ...THEMES[kind], wall: 0x6a5aa8, floor: 0x3a2f68 } : THEMES[kind];
+  const theme = moon ? { ...THEMES[kind], wall: 0x5a5488, floor: 0x3a3658 } : mars ? { ...THEMES[kind], wall: 0xa85c40, floor: 0x5e2c20 } : saturn ? { ...THEMES[kind], wall: 0x6a5aa8, floor: 0x3a2f68 } : sun ? { ...THEMES[kind], wall: 0xd8742a, floor: 0x6a2c10 } : THEMES[kind];
   const rand = seeded(kind.length * 17 + 3);
   const colliders: Collider[] = [];
   const npcs: Npc[] = [];
@@ -196,7 +201,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   );
 
   // Counter and shopkeeper.
-  box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : mars ? 0xd98a5a : saturn ? 0xe8c078 : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
+  box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : mars ? 0xd98a5a : saturn ? 0xe8c078 : sun ? 0xffd86a : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
   if (moon) for (const [x, y, z] of [[1.75, 1.31, 0.1], [2.05, 1.31, 0], [1.9, 1.48, 0.05]]) box(group, 0.19, 0.19, 0.19, 0xe4e2f2, x, y, counterZ + z, { emissive: 0x8a86b0, glow: 0.5 }); // little moons
   else box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
@@ -377,7 +382,7 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
     case "heal": {
       const id = ITEMS[i].id;
       if (look() !== "earth") {
-        g.add({ moon: lunarItem, mars: martianItem, saturn: saturnianItem }[look() as "moon"](id));
+        g.add({ moon: lunarItem, mars: martianItem, saturn: saturnianItem, sun: solarItem }[look() as "moon"](id));
         break;
       }
       if (id === "heart") {

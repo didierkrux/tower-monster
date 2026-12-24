@@ -58,7 +58,7 @@ test("guardians: every one has a big move of its own to dodge, and none beats a 
   const { guardianMoves, hasGuardian, helpAfter } = await import("../src/game/catalog");
   const { guardianOf, monsterInfo } = await import("../src/game/monsters");
   const { monsterKinds } = await import("../src/game/catalog");
-  const floors = Array.from({ length: 40 }, (_, i) => i * 5 + 1).filter(hasGuardian);
+  const floors = Array.from({ length: 50 }, (_, i) => i * 5 + 1).filter(hasGuardian);
   expect(floors.slice(0, 4).map((f) => guardianMoves(f).join())).toEqual(["slam", "slam,barrage", "charge,slam", "charge,barrage,slam"]);
   for (const f of floors) {
     expect(guardianMoves(f).length).toBeGreaterThan(0);
@@ -92,20 +92,20 @@ test("weapons: every rank is used, and within a family a stronger weapon ranks h
   }
 });
 
-test("ten levels on Earth, on the Moon, on Mars, then on Saturn", async () => {
-  const { floorId, floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, SATURN_FLOOR, levelOn, themeOf, worldOf } = await import("../src/game/catalog");
+test("ten levels on Earth, on the Moon, on Mars, on Saturn, then on the Sun", async () => {
+  const { floorId, floorsOn, MARS_FLOOR, MOON_FLOOR, paletteOf, planetOf, POWER, SATURN_FLOOR, SUN_FLOOR, levelOn, themeOf, worldOf } = await import("../src/game/catalog");
   expect([worldOf(MOON_FLOOR - 1), worldOf(MOON_FLOOR), worldOf(MARS_FLOOR - 1), worldOf(MARS_FLOOR)]).toEqual([10, 11, 20, 21]);
-  expect([1, 50, 51, 100, 101, 150, 151, 500].map(planetOf)).toEqual(["earth", "earth", "moon", "moon", "mars", "mars", "saturn", "saturn"]);
-  expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars"), floorsOn("saturn")]).toEqual([[1, 46], [51, 96], [101, 146], [151, 196]]);
+  expect([1, 50, 51, 100, 101, 150, 151, 200, 201, 500].map(planetOf)).toEqual(["earth", "earth", "moon", "moon", "mars", "mars", "saturn", "saturn", "sun", "sun"]);
+  expect([floorsOn("earth"), floorsOn("moon"), floorsOn("mars"), floorsOn("saturn"), floorsOn("sun")]).toEqual([[1, 46], [51, 96], [101, 146], [151, 196], [201, 246]]);
   // Every number of the old count (five times as many levels) lands on its new level: Moon 9 (59) is now Moon 2.
   expect([1, 5, 6, 46, 50, 51, 59, 100, 101, 105, 180].map(levelOn)).toEqual([1, 1, 2, 10, 10, 1, 2, 10, 1, 1, 6]);
-  expect([0, 1, 5, 6, 50, 59, 101, 146, 151, 196, 201, 400].map(floorId)).toEqual([1, 1, 1, 6, 46, 56, 101, 146, 151, 196, 201, 201]);
-  expect(new Set([1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 101, 151].map((f) => paletteOf(worldOf(f)))).size).toBe(13);
+  expect([0, 1, 5, 6, 50, 59, 101, 146, 151, 196, 201, 251, 400].map(floorId)).toEqual([1, 1, 1, 6, 46, 56, 101, 146, 151, 196, 201, 251, 251]);
+  expect(new Set([1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 101, 151, 201].map((f) => paletteOf(worldOf(f)))).size).toBe(14);
   // Every level has a theme of its own, really furnished in its own way, never like the level before.
-  const themes = Array.from({ length: 40 }, (_, i) => themeOf(i * 5 + 1));
-  expect(new Set(themes.map((x) => x.name.en)).size).toBe(40);
-  expect(new Set(themes.map((x) => x.name.fr)).size).toBe(40);
-  for (const [a, b] of [[0, 10], [10, 20], [20, 30], [30, 40]]) expect(new Set(themes.slice(a, b).map((x) => `${x.stands} ${x.edges} ${x.air}`)).size).toBe(b - a);
+  const themes = Array.from({ length: 50 }, (_, i) => themeOf(i * 5 + 1));
+  expect(new Set(themes.map((x) => x.name.en)).size).toBe(50);
+  expect(new Set(themes.map((x) => x.name.fr)).size).toBe(50);
+  for (const [a, b] of [[0, 10], [10, 20], [20, 30], [30, 40], [40, 50]]) expect(new Set(themes.slice(a, b).map((x) => `${x.stands} ${x.edges} ${x.air}`)).size).toBe(b - a);
   themes.forEach((x, i) => {
     expect([x.floor, x.wall, x.accent, x.tint].every((c) => c >= 0 && c <= 0xffffff)).toBe(true);
     expect(PROPS).toContain(x.stands);
@@ -120,6 +120,8 @@ test("ten levels on Earth, on the Moon, on Mars, then on Saturn", async () => {
   expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeLessThan(1.1);
   expect(hits(SATURN_FLOOR) / hits(MARS_FLOOR)).toBeGreaterThan(0.8);
   expect(hits(SATURN_FLOOR) / hits(MARS_FLOOR)).toBeLessThan(1.2);
+  expect(hits(SUN_FLOOR) / hits(SATURN_FLOOR)).toBeGreaterThan(0.8);
+  expect(hits(SUN_FLOOR) / hits(SATURN_FLOOR)).toBeLessThan(1.2);
 });
 
 test("the game starts again on the furthest planet reached, without missing the first trip", async () => {
@@ -127,6 +129,7 @@ test("the game starts again on the furthest planet reached, without missing the 
   expect([1, 46, 51, 56, 96, 101, 106].map((n) => startPlanet(n, {}))).toEqual(["earth", "earth", "earth", "moon", "moon", "moon", "mars"]);
   expect([startPlanet(51, { moon: true }), startPlanet(101, { moon: true, mars: true })]).toEqual(["moon", "mars"]);
   expect([startPlanet(151, { mars: true }), startPlanet(151, { saturn: true }), startPlanet(156, {})]).toEqual(["mars", "saturn", "saturn"]);
+  expect([startPlanet(201, { saturn: true }), startPlanet(201, { sun: true }), startPlanet(251, {})]).toEqual(["saturn", "sun", "sun"]);
 });
 
 test("each level has its own dances to win, and everyone has the dances of the levels already beaten", async () => {
@@ -153,6 +156,7 @@ test("levels of every planet visited can be picked, but the first trip to one is
   expect(visitedPlanets(101, { moon: true })).toEqual(["moon", "earth"]);
   expect(visitedPlanets(131, {})).toEqual(["mars", "moon", "earth"]);
   expect(visitedPlanets(201, {})).toEqual(["saturn", "mars", "moon", "earth"]);
+  expect(visitedPlanets(251, {})).toEqual(["sun", "saturn", "mars", "moon", "earth"]);
 });
 
 test("a place in the levels says which level and which room", async () => {

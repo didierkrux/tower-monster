@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.66.0", date: "2026-12-24", title: { fr: "Le Soleil !", en: "The Sun!" }, items: [
+    { fr: "Après les 10 niveaux de Saturne, une nouvelle planète : le Soleil, tout jaune, avec ses rayons de lumière et ses arches de feu", en: "After Saturn's 10 levels, a new planet: the Sun, all yellow, with its rays of light and arches of fire" },
+    { fr: "Une plateforme en métal entourée d'anneaux vient te chercher sur Saturne", en: "A metal platform with rings around it comes to fetch you on Saturn" },
+    { fr: "À l'arrivée, des éclats de feu tourbillonnent autour de toi et t'offrent les bottes du Soleil, pour marcher dessus sans te brûler", en: "When you land, shards of fire whirl round you and give you the Sun boots, to walk on it without getting burnt" },
+    { fr: "10 niveaux, des boutiques, des monstres, des armes et des tenues aux couleurs du Soleil", en: "10 levels, shops, monsters, weapons and outfits in the Sun's colors" },
+    { fr: "Le sifflet des extraterrestres est maintenant un simple objet de ton sac. Plus tard, il servira à les rappeler", en: "The aliens' whistle is now simply an object in your bag. Later on, it will call them back" },
+  ] },
   { version: "0.65.3", date: "2026-12-24", title: { fr: "Les vrais temps, et un bouton par planète", en: "Real times, and a button for each planet" }, items: [
     { fr: "Course contre les extraterrestres : quand tu gagnes, leur temps s'affiche aussi", en: "Racing the aliens: when you win, their times are shown too" },
     { fr: "Choisis ton niveau : chaque planète a son bouton « Y aller », juste à côté de son nom", en: "Pick your level: each planet has its own \"Go there\" button, right beside its name" },

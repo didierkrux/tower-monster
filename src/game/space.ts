@@ -3,10 +3,11 @@
 // its own, instead of the game's scene, with the player's Meebit flying in the middle.
 
 import {
-  AdditiveBlending, AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight,
-  Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Object3D, PerspectiveCamera, Points, PointsMaterial,
+  AdditiveBlending, AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide,
+  Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, NearestFilter, Object3D, PerspectiveCamera, Points, PointsMaterial, RingGeometry,
   Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace,
 } from "three";
+import type { Planet } from "./catalog";
 import { seeded } from "./voxel";
 
 const NOISE = /* glsl */ `
@@ -58,16 +59,16 @@ export function spaceSky(radius: number, glow = 1): Group {
 }
 
 /** A planet in big pixels, to go with the blocky world. */
-export function planet(kind: "moon" | "earth" | "mars", radius: number, lit: boolean): Mesh {
+export function planet(kind: Planet, radius: number, lit: boolean): Mesh {
   const W = 96, H = 48, cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
-  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : kind === "mars" ? 8 : 5);
+  const c = cv.getContext("2d")!, rand = seeded(kind === "moon" ? 12 : kind === "mars" ? 8 : kind === "saturn" ? 6 : 5);
   const dot = (x: number, y: number, r: number, color: string) => {
     c.fillStyle = color;
     for (const k of [-W, 0, W]) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (i * i + j * j <= r * r) c.fillRect(Math.round(x + k + i), Math.round(y + j), 1, 1);
   };
-  c.fillStyle = kind === "moon" ? "#c9c7d2" : kind === "mars" ? "#c4532c" : "#2f78d8";
+  c.fillStyle = kind === "moon" ? "#c9c7d2" : kind === "mars" ? "#c4532c" : kind === "saturn" ? "#e8c078" : "#2f78d8";
   c.fillRect(0, 0, W, H);
   if (kind === "moon") {
     for (let i = 0; i < 700; i++) dot(rand() * W, rand() * H, 0, rand() > 0.5 ? "#bbb9c6" : "#d8d6df");
@@ -91,6 +92,21 @@ export function planet(kind: "moon" | "earth" | "mars", radius: number, lit: boo
       c.fillRect(x, 0, 1, 3 + Math.round(Math.sin(x * 0.4) + rand()));
       c.fillRect(x, H - 2, 1, 2);
     }
+  } else if (kind === "saturn") {
+    // Bands of cloud, and the six-sided storm at the top.
+    const bands = ["#f4d898", "#e8c078", "#d8a860", "#f8e4b0", "#c8945a", "#eccb88", "#dcb070"];
+    for (let y = 0; y < H; ) {
+      const h = 2 + Math.floor(rand() * 5);
+      c.fillStyle = bands[Math.floor(rand() * bands.length)];
+      c.fillRect(0, y, W, h);
+      y += h;
+    }
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = bands[Math.floor(rand() * bands.length)];
+      c.fillRect(rand() * W, Math.floor(rand() * H), 6 + rand() * 14, 1);
+    }
+    c.fillStyle = "#7a5aa8";
+    c.fillRect(0, 0, W, 3);
   } else {
     for (let i = 0; i < 9; i++) {
       let x = rand() * W, y = 9 + rand() * 30;
@@ -105,7 +121,37 @@ export function planet(kind: "moon" | "earth" | "mars", radius: number, lit: boo
   map.magFilter = map.minFilter = NearestFilter;
   map.generateMipmaps = false;
   map.colorSpace = SRGBColorSpace;
-  return new Mesh(new SphereGeometry(radius, 40, 28), lit ? new MeshStandardMaterial({ map, roughness: 1, fog: false }) : new MeshBasicMaterial({ map, fog: false }));
+  const globe = new Mesh(new SphereGeometry(radius, 40, 28), lit ? new MeshStandardMaterial({ map, roughness: 1, fog: false }) : new MeshBasicMaterial({ map, fog: false }));
+  if (kind === "saturn") {
+    const ring = planetRing(radius * 1.3, radius * 2.25);
+    ring.rotation.x = Math.PI / 2 - 0.12;
+    globe.add(ring);
+    globe.rotation.order = "ZXY"; // turns on its own axis, however it leans
+    globe.rotation.z = 0.35;
+    globe.rotation.x = 0.22;
+  }
+  return globe;
+}
+
+/** Saturn's ring: bands of ice, flat in the x-y plane. */
+export function planetRing(inner: number, outer: number, segments = 128): Mesh<RingGeometry, MeshBasicMaterial> {
+  const N = 64, cv = document.createElement("canvas"), rand = seeded(4);
+  cv.width = N;
+  cv.height = 1;
+  const c = cv.getContext("2d")!, colors = ["#ffe9b8", "#e8b8d8", "#c8a0e8", "#fff4d8", "#e8c078", "#a88ad8"];
+  for (let x = 0; x < N; x++) {
+    const gap = x < 2 || (x > 37 && x < 42) || x > 61;
+    c.globalAlpha = gap ? 0.05 : 0.5 + rand() * 0.45;
+    c.fillStyle = colors[Math.floor(rand() * colors.length)];
+    c.fillRect(x, 0, 1, 1);
+  }
+  const map = new CanvasTexture(cv);
+  map.magFilter = map.minFilter = NearestFilter;
+  map.generateMipmaps = false;
+  map.colorSpace = SRGBColorSpace;
+  const geo = new RingGeometry(inner, outer, segments, 1), at = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < at.count; i++) uv.setXY(i, (Math.hypot(at.getX(i), at.getY(i)) - inner) / (outer - inner), 0.5);
+  return new Mesh(geo, new MeshBasicMaterial({ map, transparent: true, side: DoubleSide, fog: false, depthWrite: false }));
 }
 
 /** Free everything drawn here (nothing in space is shared with the rest of the game). */

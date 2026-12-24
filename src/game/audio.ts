@@ -7,7 +7,7 @@ const MUSIC_KEY = "tower-monster-music";
 
 export type Sfx =
   | "swing" | "hit" | "bow" | "cast" | "jump" | "jump2" | "land" | "step" | "hurt" | "coin"
-  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click" | "boom" | "vortex" | "rocket";
+  | "kill" | "portal" | "door" | "buy" | "levelup" | "death" | "chat" | "click" | "boom" | "vortex" | "rocket" | "saucer" | "beam" | "whistle";
 
 /**
  * Background music: WarpSound's album "Meebits Turn On", the same tracks as meebit-world. The files
@@ -150,6 +150,15 @@ class Audio {
       case "rocket":
         for (let i = 0; i < 16; i++) this.burst(t + i * 0.27, 0.8, 520 - i * 18, (0.42 - i * 0.016) * v);
         this.tone(t, "sawtooth", 46, 90, 4.2, 0.07 * v);
+        break;
+      case "saucer":
+        for (let i = 0; i < 14; i++) this.tone(t + i * 0.2, "sine", i % 2 ? 620 : 440, i % 2 ? 440 : 620, 0.21, (0.13 - i * 0.006) * v);
+        this.tone(t, "triangle", 90, 180, 2.8, 0.14 * v);
+        break;
+      case "beam": [330, 440, 587, 784, 1046].forEach((f, i) => this.tone(t + i * 0.13, "sine", f, f * 1.5, 0.5, 0.11 * v)); break;
+      case "whistle": // two notes, the second one trembling
+        this.tone(t, "sine", 1500, 2300, 0.16, 0.22 * v);
+        for (let i = 0; i < 6; i++) this.tone(t + 0.2 + i * 0.07, "sine", i % 2 ? 2500 : 2150, i % 2 ? 2150 : 2500, 0.075, 0.22 * v);
         break;
       case "boom": this.burst(t, 0.35, 260, 0.7 * v); this.tone(t, "sine", 110, 38, 0.4, 0.5 * v); break;
       case "click": this.tone(t, "square", 700, 700, 0.03, 0.08 * v); break;

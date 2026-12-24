@@ -12,5 +12,5 @@ names.forEach((n, i) => g.drawImage(draw(icons.get(n)!, CELL, 3, n === "arrow"),
 document.body.append(sheet);
 const single = (n: string, px: number, type = "image/png") => draw(icons.get(n)!, px, 3, n === "arrow").toDataURL(type, 0.92);
 (window as unknown as { result: unknown }).result = {
-  names, icons: Object.fromEntries(names.map((n) => [n, single(n, 128, "image/webp")])), coins: Object.fromEntries(["coin", "coin-moon", "coin-mars"].map((n) => [n, single(n, 128)])),
+  names, icons: Object.fromEntries(names.map((n) => [n, single(n, 128, "image/webp")])), coins: Object.fromEntries(["coin", "coin-moon", "coin-mars", "coin-saturn"].map((n) => [n, single(n, 128)])),
 };

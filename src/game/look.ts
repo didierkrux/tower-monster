@@ -1,5 +1,5 @@
 // Which planet the player is on. Everything a Meebit wears, holds or buys takes the look of the place
-// (lunar.ts, martian.ts). It is only a look: the same things, owned and paid for once.
+// (lunar.ts, martian.ts, saturnian.ts). It is only a look: the same things, owned and paid for once.
 import type { Planet } from "./catalog";
 
 let here: Planet = "earth";

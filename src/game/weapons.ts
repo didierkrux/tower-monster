@@ -3,11 +3,12 @@ import type { WeaponDef } from "./catalog";
 import { look } from "./look";
 import { lunarWeapon } from "./lunar";
 import { martianWeapon } from "./martian";
+import { saturnianWeapon } from "./saturnian";
 import { box } from "./voxel";
 
 /** A blocky weapon, held at the origin with its business end along +Z. */
 export function buildWeapon(w: WeaponDef): Group {
-  if (look() !== "earth") return look() === "moon" ? lunarWeapon(w) : martianWeapon(w);
+  if (look() !== "earth") return { moon: lunarWeapon, mars: martianWeapon, saturn: saturnianWeapon }[look() as "moon"](w);
   const g = new Group();
   const glow = w.glow ? { emissive: w.color, glow: 0.8 } : {};
   switch (w.style) {

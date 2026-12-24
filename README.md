@@ -24,13 +24,17 @@ ever seen, one floor of monsters at a time.
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
-- **Levels** are picked on a map of the three planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, then Mars 1 to 10. Beating Mars 10 ends the Tower for now ("the next planet is coming soon"). Each
-  has its own theme (50 on Mars): a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
+- **Levels** are picked on a map of the four planets, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, Mars 1 to 10, then Saturn 1 to 10. Beating Saturn 10 ends the Tower for now ("the next planet is coming soon"). Each
+  has its own theme: a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
 - **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
 - **Mars**: beating the moon's last guardian (level 10) starts a film (`rocket.ts`): the Meebit walks into a rocket by
   itself, takes off, and lands in front of the Tower of Mars (`mars.ts`). Red ground, robots
   marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
+- **Saturn**: beating Mars 10 brings the aliens (`saucer.ts`): their flying saucer comes down in front of the Tower, they wave the Meebit into
+  the beam, and fly it to Saturn (`saturn.ts`): golden clouds, floating islands, the great ring across the sky, the same shops, and an alien
+  look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**: in trouble anywhere, whistle, and the saucer
+  comes to heal you and zap the monsters around.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.
 
@@ -42,7 +46,7 @@ with the best buy for your coins (or the next one to save up for), and says how 
 | Shop | What it sells |
 |---|---|
 | Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Upgraded up to three stars |
-| Spells | 15 spells, four of them mixes of two others. Upgraded up to five stars |
+| Spells | 15 spells, four of them mixes of two others, plus the aliens' whistle, a gift from Saturn. Upgraded up to five stars |
 | Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
 | Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |
 | Clothes | cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They fit any Meebit (`clothes.ts`); armour under them still protects |
@@ -53,7 +57,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the moon, on Mars, in the reception and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.

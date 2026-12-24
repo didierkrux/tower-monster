@@ -5,6 +5,12 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.63.0", date: "2026-12-24", title: { fr: "Cap sur Saturne", en: "Off to Saturn" }, items: [
+    { fr: "Un nouveau monde après Mars : Saturne, ses nuages d'or, son grand anneau dans le ciel, et 10 niveaux", en: "A new world after Mars: Saturn, its golden clouds, its great ring across the sky, and 10 levels" },
+    { fr: "Des extraterrestres viennent te chercher sur Mars en soucoupe volante", en: "Aliens come to fetch you on Mars in their flying saucer" },
+    { fr: "Ils t'offrent un sifflet à antennes : si tu as un problème, siffle, et la soucoupe vient te soigner et frapper les monstres", en: "They give you a whistle with antennas: in trouble, whistle, and the saucer comes to heal you and zap the monsters" },
+    { fr: "Armes, armures, habits et pièces ont leur version de Saturne", en: "Weapons, armour, clothes and coins have their Saturn version" },
+  ] },
   { version: "0.62.1", date: "2026-12-23", title: { fr: "Nouvelle image de partage", en: "New share picture" }, items: [
     { fr: "L'image affichée quand on partage le jeu : au crépuscule, plus contrastée", en: "The picture shown when the game is shared: at dusk, with more contrast" },
   ] },

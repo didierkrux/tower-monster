@@ -1,5 +1,5 @@
 import type { IconName } from "./icons";
-import { THEMES, type Planet, type Theme } from "./themes";
+import { PLANETS, THEMES, type Planet, type Theme } from "./themes";
 import { meebitType, type MeebitType, type Tier } from "./meebitTypes";
 import type { Text } from "./i18n";
 
@@ -79,7 +79,7 @@ export function weaponTier(w: WeaponDef): Tier {
   return steps.find(([max]) => w.price <= max)?.[1] ?? "divine";
 }
 
-export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor";
+export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor" | "call";
 
 export interface SpellDef {
   id: string;
@@ -118,7 +118,12 @@ export interface SpellDef {
   bolts?: boolean;
   /** blink: metres jumped forward (with `block`: a bubble goes up on arrival) */
   distance?: number;
+  /** not for sale: given during the story */
+  gift?: boolean;
 }
+
+/** The aliens' present, on arriving on Saturn. */
+export const WHISTLE = "whistle";
 
 export const SPELLS: SpellDef[] = [
   { id: "fireball", icon: "fireball", name: { fr: "Boule de feu", en: "Fireball" }, desc: { fr: "Le sort de départ. Une boule de feu droit devant.", en: "Your first spell. A ball of fire straight ahead." }, price: 0,
@@ -152,6 +157,9 @@ export const SPELLS: SpellDef[] = [
     kind: "nova", mana: 45, cooldown: 5, damage: 65, color: 0xfff27a, radius: 7, push: 13, bolts: true },
   { id: "magic-blink", icon: "portal", name: { fr: "Téléportation magique", en: "Magic blink" }, desc: { fr: "Téléportation + bouclier : tu bondis, et une bulle arrête 50 % des dégâts pendant 5 secondes.", en: "Blink + shield: you leap, and a bubble stops 50% of damage for 5 seconds." }, price: 650,
     kind: "blink", mana: 35, cooldown: 8, damage: 0, color: 0xb07aff, distance: 6, duration: 5, block: 0.5 },
+  // Always last: it has no stand in the shop.
+  { id: WHISTLE, icon: "whistle", gift: true, name: { fr: "Sifflet à antennes", en: "Whistle with antennas" }, desc: { fr: "Le cadeau des extraterrestres : siffle, et leur soucoupe vient t'aider. Son rayon frappe les monstres un par un, puis te soigne.", en: "The aliens' present: whistle, and their saucer comes to help. Its beam strikes the monsters one by one, then heals you." }, price: 900,
+    kind: "call", mana: 40, cooldown: 30, damage: 60, color: 0x3affd8, count: 6, heal: 60 },
 ];
 
 /** How many spells can be on number keys (1-9); the rest stay in the bag. */
@@ -320,17 +328,16 @@ export function skinLabel(token: number): `type.${MeebitType | "girl" | "boy"}` 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
 /**
- * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, then Mars. There used to be five times
+ * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, Mars, then Saturn. There used to be five times
  * as many levels, and games saved then (here, online, on the leaderboard) still count that way. So the number
  * stored and shared, the "floor", goes up five at a time: 1, 6, 11… Any number in between means the same level.
  */
 export const LEVEL_STEP = 5;
 const LEVELS_PER_PLANET = 10;
-export const MOON_FLOOR = LEVELS_PER_PLANET * LEVEL_STEP + 1;
-export const MARS_FLOOR = 2 * LEVELS_PER_PLANET * LEVEL_STEP + 1;
-/** The last level there is, for now, and the number kept by whoever has beaten it. */
-export const LAST_FLOOR = 3 * LEVELS_PER_PLANET * LEVEL_STEP - LEVEL_STEP + 1, END_FLOOR = LAST_FLOOR + LEVEL_STEP;
-const MOON_WORLD = 11, MARS_WORLD = 21;
+const startOf = (planet: Planet): number => PLANETS.indexOf(planet) * LEVELS_PER_PLANET * LEVEL_STEP + 1;
+export const MOON_FLOOR = startOf("moon"), MARS_FLOOR = startOf("mars"), SATURN_FLOOR = startOf("saturn");
+/** The number kept by whoever has beaten every level there is, for now, and the last of these levels. */
+export const END_FLOOR = PLANETS.length * LEVELS_PER_PLANET * LEVEL_STEP + 1, LAST_FLOOR = END_FLOOR - LEVEL_STEP;
 /** A guardian waits every so many levels. */
 export const GUARDIAN_EVERY = 5;
 
@@ -344,26 +351,25 @@ export function monsterKinds(floor: number): MonsterKind[] {
   return EARTH_MONSTERS[worldOf(floor) - 1] ?? ["slime", "goblin", "bat", "golem", "shaman"];
 }
 
+export { PLANETS };
 export type { Planet };
 /** The planet whose Tower holds a level. */
 export function planetOf(floor: number): Planet {
-  return floor >= MARS_FLOOR ? "mars" : floor >= MOON_FLOOR ? "moon" : "earth";
+  return PLANETS[Math.min(PLANETS.length - 1, Math.floor((floor - 1) / (LEVELS_PER_PLANET * LEVEL_STEP)))];
 }
-/** Where a game starts again: the furthest planet reached, once its trip has been made (the first one isn't to be missed). */
-export function startPlanet(unlocked: number, been: { moon?: boolean; mars?: boolean }): Planet {
-  if (unlocked > MARS_FLOOR || (unlocked === MARS_FLOOR && been.mars)) return "mars";
-  return unlocked > MOON_FLOOR || (unlocked === MOON_FLOOR && been.moon) ? "moon" : "earth";
+/** The planets a game has already travelled to. */
+export type Been = { [p in Planet]?: boolean };
+/** The planets whose levels can be picked, the furthest first: reached, and the trip there already made (the first one isn't to be missed). */
+export function visitedPlanets(unlocked: number, been: Been): Planet[] {
+  return [...PLANETS].reverse().filter((p) => p === "earth" || unlocked > startOf(p) || (unlocked === startOf(p) && !!been[p]));
 }
-/** The planets whose levels can be picked, the furthest first: reached, and the trip there already made. */
-export function visitedPlanets(unlocked: number, been: { moon?: boolean; mars?: boolean }): Planet[] {
-  return (["mars", "moon", "earth"] as const).filter((p) => {
-    const first = floorsOn(p)[0];
-    return p === "earth" || unlocked > first || (unlocked === first && !!been[p]);
-  });
+/** Where a game starts again: the furthest of them. */
+export function startPlanet(unlocked: number, been: Been): Planet {
+  return visitedPlanets(unlocked, been)[0];
 }
 /** The levels of a planet's Tower, from its first to its last. */
 export function floorsOn(planet: Planet): [number, number] {
-  return planet === "mars" ? [MARS_FLOOR, LAST_FLOOR] : planet === "moon" ? [MOON_FLOOR, MARS_FLOOR - LEVEL_STEP] : [1, MOON_FLOOR - LEVEL_STEP];
+  return [startOf(planet), startOf(planet) + (LEVELS_PER_PLANET - 1) * LEVEL_STEP];
 }
 
 /** A level's number on its planet, from 1. */
@@ -380,7 +386,7 @@ export function hasGuardian(floor: number): boolean {
   return worldOf(floor) % GUARDIAN_EVERY === 0;
 }
 
-/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21). */
+/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21, Saturn at 31). */
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVEL_STEP) + 1;
 }
@@ -388,9 +394,10 @@ export function worldOf(floor: number): number {
 export function floorId(floor: number): number {
   return Math.min(END_FLOOR, (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1);
 }
-/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, then Mars). */
+/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, Mars and Saturn). */
 export function paletteOf(world: number): number {
-  return world >= MARS_WORLD ? 11 : world >= MOON_WORLD ? 5 : world <= 5 ? world - 1 : world;
+  const planet = planetOf((world - 1) * LEVEL_STEP + 1);
+  return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12 }[planet];
 }
 /**
  * How much tougher monsters are on a floor (their health): Earth's ten levels follow what a player can have bought
@@ -431,7 +438,7 @@ export function nextUnlocked(unlocked: number, floor: number): number {
 }
 
 /** How much harder things hit on each planet, where monsters have more and more health. */
-export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6 };
+export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6, saturn: 9 };
 
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;

@@ -9,7 +9,9 @@ import type { MotionName } from "../meebits";
 import type { Effects } from "./effects";
 import { disposeMerged, mergeStatic } from "./merge";
 import type { Collider } from "./physics";
+import type { Planet } from "./catalog";
 import type { Player } from "./player";
+import { Saucer, type Film } from "./saucer";
 import { disposeAll, planet, spaceSky } from "./space";
 import { box } from "./voxel";
 
@@ -144,8 +146,9 @@ const HIGH = 46;
 const v = new Vector3();
 
 /** Leaving or arriving, seen from outside. The game runs it instead of the player's controls. */
-export class RocketFilm {
+export class RocketFilm implements Film {
   readonly done: Promise<void>;
+  readonly at: { x: number; z: number };
   private finish!: () => void;
   private phase: string;
   private t = 0;
@@ -157,6 +160,7 @@ export class RocketFilm {
   constructor(private readonly leg: "leave" | "arrive", private readonly p: Player, private readonly rocket: Rocket, private readonly fx: Effects,
     private readonly on: { count(n: number): void; sound(name: "rocket" | "door" | "land"): void }) {
     this.done = new Promise((r) => (this.finish = r));
+    this.at = rocket;
     rocket.filming = true;
     rocket.open(0);
     const inside = rocket.at(0, SILL, 0.6), sill = rocket.at(0, SILL, HULL), foot = rocket.at(0, 0, FOOT), out = rocket.at(0, 0, FOOT + 2.6);
@@ -336,20 +340,21 @@ export class RocketFilm {
 
 const FLIGHT_S = 7.5;
 
-/** Across space in the rocket, from one planet to the other. Same use as SpaceTrip. */
-export class RocketFlight {
+/** Across space in the rocket or the saucer, from one planet to the other. Same use as SpaceTrip. */
+export class Flight {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(50, 1, 0.1, 1500);
   readonly done: Promise<void>;
   private finish!: () => void;
   private t = 0;
   private readonly ship = new Group();
-  private readonly rocket: Rocket;
+  private readonly rocket: Rocket | null = null;
+  private readonly saucer: Saucer | null = null;
   private readonly home;
   private readonly goal;
   private readonly dust: Points<BufferGeometry, PointsMaterial>;
 
-  constructor(from: "moon" | "mars", to: "moon" | "mars") {
+  constructor(from: Planet, to: Planet, by: "rocket" | "saucer") {
     this.done = new Promise((r) => (this.finish = r));
     this.scene.background = new Color(0x05020a);
     const sun = new DirectionalLight(0xfff0e0, 3.2);
@@ -357,9 +362,16 @@ export class RocketFlight {
     this.scene.add(new AmbientLight(0xc8b0ff, 0.9), sun, spaceSky(800, 0.8));
     // Nose forward: up the model is away from the camera.
     const hull = new Group();
-    this.rocket = new Rocket(hull, 0, 0, 0);
-    this.rocket.group.position.y = -4.5;
-    hull.rotation.x = -Math.PI / 2;
+    if (by === "rocket") {
+      this.rocket = new Rocket(hull, 0, 0, 0);
+      this.rocket.group.position.y = -4.5;
+      hull.rotation.x = -Math.PI / 2;
+    } else {
+      this.saucer = new Saucer(hull);
+      this.saucer.led = true;
+      this.saucer.group.position.y = -1;
+      hull.rotation.x = -0.3;
+    }
     this.ship.add(hull);
     this.home = planet(from, 60, true);
     this.goal = planet(to, 60, true);
@@ -382,7 +394,8 @@ export class RocketFlight {
 
   update(dt: number): void {
     const t = (this.t += dt), k = Math.min(1, t / FLIGHT_S), first = k < 0.4, cam = this.camera;
-    this.rocket.burn(0.75);
+    this.rocket?.burn(0.75);
+    this.saucer?.update(dt);
     this.ship.rotation.z = Math.sin(t * 0.7) * 0.35;
     this.ship.position.set(Math.sin(t * 0.9) * 0.4, Math.sin(t * 1.3) * 0.3, 0);
     this.home.visible = first;

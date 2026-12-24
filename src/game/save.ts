@@ -51,6 +51,8 @@ export interface SaveData {
   moon?: boolean;
   /** has been to Mars */
   mars?: boolean;
+  /** has been to Saturn */
+  saturn?: boolean;
   /** best scores in the training rooms */
   training?: { archery?: number; sword?: number; spear?: number };
   /** the Meebits of the player's own wallet, wearable for free (null: disconnected) */
@@ -354,6 +356,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     seenWelcome: !!(newer.seenWelcome || older.seenWelcome),
     ...(newer.moon || older.moon ? { moon: true } : {}),
     ...(newer.mars || older.mars ? { mars: true } : {}),
+    ...(newer.saturn || older.saturn ? { saturn: true } : {}),
     training: best(newer.training as Record<string, number>, older.training as Record<string, number>),
   } as SaveData;
 }

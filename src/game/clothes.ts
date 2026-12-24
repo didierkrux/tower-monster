@@ -6,6 +6,7 @@ import { CLOTHES, ClothesDef, ClothesId, wornClothes } from "./catalog";
 import { look } from "./look";
 import { LUNAR_CLOTHES } from "./lunar";
 import { MARTIAN_CLOTHES } from "./martian";
+import { SATURNIAN_CLOTHES } from "./saturnian";
 
 // Clothes for Meebits. The models come in layers (body, legs, head under upper, lower, shoes, hair, hat), and
 // every Meebit has one of three bodies. So a garment is a thin shell of small coloured squares cut to that body:
@@ -144,7 +145,7 @@ function build(id: ClothesId, f: Fit, skin: number | null = null): BufferGeometr
     }
     if (part === "legs") s.pair(f.leg, 0.003, bare);
   }
-  if (look() !== "earth") s.dye = (look() === "moon" ? LUNAR_CLOTHES : MARTIAN_CLOTHES)[id]; // after the skin, which keeps its colour
+  if (look() !== "earth") s.dye = { moon: LUNAR_CLOTHES, mars: MARTIAN_CLOTHES, saturn: SATURNIAN_CLOTHES }[look() as "moon"][id]; // after the skin, which keeps its colour
   const [, ty0, , , ty1] = f.torso;
   /** Sleeves from the shoulder to `end`; `cuff` is the colour of the last squares. */
   const sleeves = (end: number, grow: number, paint: Paint) => {

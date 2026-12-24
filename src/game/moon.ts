@@ -55,19 +55,26 @@ const CREW: { token: number; x: number; z: number; yaw: number; motion: MotionNa
   { token: 10761, x: 3.4, z: -12.5, yaw: 0.5, motion: "idle4", suit: false },
 ];
 
-/** A white suit with a round glass helmet and a pack on the back. */
-export function dressAsAstronaut(rig: MeebitRig, mars = false): void {
+/** the colours of a space suit: glass, collar, coat, pack, light, belt */
+const SUITS = {
+  moon: [0xcfe8ff, 0xe9ecf2, 0xf2f4f8, 0xc8ccd8, ORANGE, PINK],
+  mars: [0xffc890, 0xe9ecf2, 0xc4552c, 0xf2cfa4, ORANGE, 0x43201a],
+  saturn: [0xd8c8ff, 0xffe9b8, 0x5a3d9a, 0xe8b84a, 0x3affd8, 0x231a45],
+};
+/** A space suit with a round glass helmet and a pack on the back. */
+export function dressAsAstronaut(rig: MeebitRig, place: keyof typeof SUITS = "moon"): void {
+  const [visor, collar, main, pack, light, belt] = SUITS[place];
   const helmet = new Group();
-  const glass = new Mesh(new SphereGeometry(0.42, 18, 14), new MeshStandardMaterial({ color: mars ? 0xffc890 : 0xcfe8ff, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
+  const glass = new Mesh(new SphereGeometry(0.42, 18, 14), new MeshStandardMaterial({ color: visor, transparent: true, opacity: 0.28, roughness: 0.1, depthWrite: false }));
   glass.position.y = 0.16;
   helmet.add(glass);
-  box(helmet, 0.6, 0.1, 0.56, 0xe9ecf2, 0, -0.16, 0);
+  box(helmet, 0.6, 0.1, 0.56, collar, 0, -0.16, 0);
   rig.attach(helmet, "head", new Vector3(0, 0, 0.02));
   const coat = new Group();
-  box(coat, 0.52, 0.5, 0.4, mars ? 0xc4552c : 0xf2f4f8, 0, 0.05, 0);
-  box(coat, 0.42, 0.52, 0.22, mars ? 0xf2cfa4 : 0xc8ccd8, 0, 0.08, -0.3);
-  box(coat, 0.2, 0.14, 0.05, ORANGE, 0, 0.1, 0.21, { emissive: ORANGE, glow: 0.6 });
-  box(coat, 0.54, 0.08, 0.42, mars ? 0x43201a : PINK, 0, -0.16, 0);
+  box(coat, 0.52, 0.5, 0.4, main, 0, 0.05, 0);
+  box(coat, 0.42, 0.52, 0.22, pack, 0, 0.08, -0.3);
+  box(coat, 0.2, 0.14, 0.05, light, 0, 0.1, 0.21, { emissive: light, glow: 0.6 });
+  box(coat, 0.54, 0.08, 0.42, belt, 0, -0.16, 0);
   rig.attach(coat, "spine_03");
 }
 

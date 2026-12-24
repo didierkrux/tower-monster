@@ -1,6 +1,6 @@
 import { hex } from "../hex";
 import { icon, iconUrl } from "../icons";
-import { dancesFor, LEVEL_STEP, themeOf, monsterKinds, hasGuardian, MOON_FLOOR, MARS_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, visitedPlanets, Planet } from "../catalog";
+import { dancesFor, LEVEL_STEP, themeOf, monsterKinds, hasGuardian, LAST_FLOOR, PLANETS, END_FLOOR, floorsOn, planetOf, visitedPlanets, Planet } from "../catalog";
 import { guardianOf, ROOMS, monsterCount, topHit } from "../monsters";
 import { itemThumb, monsterThumb } from "../thumbs";
 import { t, tr } from "../i18n";
@@ -21,10 +21,10 @@ export function chooseFloor(game: Game): void {
   game.player.frozen = true;
   let pick = 0, fly: Planet | null = null;
   // The levels of every planet already visited, wherever the player is, and the way to the planets further on.
-  const open = visitedPlanets(n, { moon: game.save.moon || game.home === "moon", mars: game.save.mars || game.home === "mars" });
+  const open = visitedPlanets(n, { ...game.save, [game.home]: true });
   const here = floorsOn(game.home)[0];
-  const away: Card[] = ([["mars", MARS_FLOOR], ["moon", MOON_FLOOR]] as const).filter(([, from]) => n >= from && here < from).map(([to]) => ({
-    title: t(to === "moon" ? "moon.go" : "mars.go"), desc: t(to === "moon" ? "moon.card" : "mars.card"), icon: to === "moon" ? "#ff5fb0" : "#d2592e",
+  const away: Card[] = ([["saturn", "#e8b84a"], ["mars", "#d2592e"], ["moon", "#ff5fb0"]] as const).filter(([p]) => n >= floorsOn(p)[0] && here < floorsOn(p)[0]).map(([to, color]) => ({
+    title: t(`${to}.go`), desc: t(`${to}.card`), icon: color,
     badge: planetOf(game.save.floor) === to ? t("levels.next") : undefined,
     wide: !open.includes(to), thumb: iconUrl(to),
     actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
@@ -65,11 +65,11 @@ export function chooseFloor(game: Game): void {
       } }],
     };
   };
-  // The map: the three planets with their levels; touching one shows it underneath.
+  // The map: the planets with their levels; touching one shows it underneath.
   let chosen = open.includes(planetOf(game.save.floor)) ? Math.min(game.save.floor, LAST_FLOOR) : Math.min(n, floorsOn(open[0])[1]);
   const map = (): Card => ({
     title: "", actions: [], custom: {
-      html: `<div class="map">${(["earth", "moon", "mars"] as const).map((p) => {
+      html: `<div class="map">${PLANETS.map((p) => {
         const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
         const count = (last - first) / LEVEL_STEP + 1;
         const state = seen ? t("map.done", { n: beaten, max: count }) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
@@ -104,10 +104,10 @@ export function openTravel(game: Game): void {
   game.player.frozen = true;
   let then: (() => void) | null = null;
   const card = (title: string, pic: string, act: () => void) => ({ title, pic, act });
-  const h = game.home, inside = game.area!.kind, base = h === "moon" ? t("go.moonBase") : h === "mars" ? t("go.marsBase") : t("village.name");
-  const n = game.unlockedFloors(), reached = (["earth", "moon", "mars"] as const).filter((p) => p !== h && n >= floorsOn(p)[0]);
+  const h = game.home, inside = game.area!.kind, base = h === "earth" ? t("village.name") : t(`go.${h}Base`);
+  const n = game.unlockedFloors(), reached = PLANETS.filter((p) => p !== h && n >= floorsOn(p)[0]);
   const shops: [ShopKind, string][] = [["armory", iconUrl("sword")], ["magic", iconUrl("fireball")], ["heal", iconUrl("heart")], ["gear", itemThumb("vest")], ["clothes", itemThumb("cap")], ["skins", iconUrl("person")]];
-  const out = inside === "village" || inside === "moon" || inside === "mars";
+  const out = inside === "village" || inside === h;
   const places = [
     card(t("go.level"), iconUrl("tower"), () => game.chooseFloor()),
     ...(inside === "lobby" ? [] : [card(t("go.hall"), iconUrl("hall"), () => game.go(() => game.makeLobby()))]),

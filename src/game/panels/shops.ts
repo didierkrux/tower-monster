@@ -56,7 +56,8 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
         const owned = level !== undefined;
         const cost = owned ? upgradeCost(sp.price || 60, level) : sp.price;
         const actions: Card["actions"] = [];
-        if (!owned) {
+        if (!owned && sp.gift) actions.push({ label: t("shop.gift"), disabled: true, onClick: () => {} });
+        else if (!owned) {
           actions.push({ label: game.priceLabel(t("shop.learn"), sp.price), primary: true, disabled: s.coins < sp.price, onClick: () => {
             if (!game.spend(sp.price)) return;
             s.spells[sp.id] = 1;
@@ -81,12 +82,13 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
           ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) }), ...(sp.regen ? [t("stat.regen", { n: Math.round(sp.regen * spellPower(level ?? 1)), s: sp.duration ?? 5 })] : [])]
           : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
           : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) }), ...(sp.block ? [t("stat.shield", { n: Math.round(sp.block * 100), s: sp.duration ?? 5 })] : [])]
+          : sp.kind === "call" ? [t("stat.zaps", { n: sp.count!, dmg: game.spellHit(sp, level ?? 1) }), t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
           : [t("stat.damage", { n: game.spellHit(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
         stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
         const slot = s.spellSlots.indexOf(sp.id);
         return {
           title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), thumb: images ? itemThumb(sp.id) : undefined, stats, actions,
-          cost: level === SPELL_MAX_LEVEL ? undefined : cost, gain: owned ? undefined : sp.price,
+          cost: level === SPELL_MAX_LEVEL || (sp.gift && !owned) ? undefined : cost, gain: owned || sp.gift ? undefined : sp.price,
           badge: owned ? `${stars(level, SPELL_MAX_LEVEL)} · ${game.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
         };
       }) };

@@ -35,7 +35,7 @@ test.each(WEAPONS.map((w) => [w.id, w] as const))("no flickering faces on %s", (
   expect(flickers(model)).toEqual([]);
 });
 
-test.each((["moon", "mars"] as const).flatMap((p) => [...GEAR.map((g) => [p, g.id, () => buildGear(g.id)] as const), ...WEAPONS.map((w) => [p, w.id, () => buildWeapon(w)] as const)]))("no flickering faces on %s, on %s", (planet, _, build) => {
+test.each((["moon", "mars", "saturn"] as const).flatMap((p) => [...GEAR.map((g) => [p, g.id, () => buildGear(g.id)] as const), ...WEAPONS.map((w) => [p, w.id, () => buildWeapon(w)] as const)]))("no flickering faces on %s, on %s", (planet, _, build) => {
   const onEarth = build().children.length;
   setLook(planet);
   try {

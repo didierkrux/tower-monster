@@ -12,6 +12,7 @@ import { BaseShop, dressAsAstronaut, module, MOON_SHOPS, shopColliders, shopYaw 
 import { Npc } from "./npc";
 import type { Collider } from "./physics";
 import { Rocket } from "./rocket";
+import { Saucer } from "./saucer";
 import { disposeAll, planet } from "./space";
 import { portal } from "./tower";
 import { buildTower, fadeTower, ShopKind, TOWER_RADIUS } from "./village";
@@ -22,12 +23,16 @@ export interface MarsActions {
   openShop(kind: ShopKind): void;
   backToEarth(): void;
   backToMoon(): void;
+  /** the aliens, once their levels are reached: null before */
+  toSaturn: (() => void) | null;
 }
 
 const RADIUS = 32;
 const SAND = 0xb54f2c, RUST = 0x8f3d24, ORANGE = 0xff8a3a, ICE = 0x9fe8ff, WATER = 0x3f9fe0;
 const ROCKET = { x: 7, z: 18 };
 const EARTH_PORTAL = { x: -9, z: 18 };
+/** where the aliens come down */
+const SAUCER = { x: 1, z: 19.6 };
 const GREENHOUSE = { x: -2.5, z: 26 };
 
 /** The same shops, laid out the other way round from the moon's. */
@@ -270,6 +275,12 @@ export function buildMars(actions: MarsActions): Area {
     box(group, 0.24, 0.14, 0.24, i % 2 ? 0xfff0d0 : ORANGE, ROCKET.x + Math.cos(a) * 3.5, 0.08, ROCKET.z + Math.sin(a) * 3.5, { emissive: i % 2 ? 0xffd090 : ORANGE, glow: 1.6, shadow: false });
   }
 
+  // Someone has been drawing circles in the sand...
+  for (const [r, n] of [[2.3, 16], [1.2, 9]]) for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283;
+    box(group, 0.62, 0.05, 0.2, 0x7a3420, SAUCER.x + Math.cos(a) * r, 0.07, SAUCER.z + Math.sin(a) * r, { shadow: false, ...(actions.toSaturn ? { emissive: 0x3affd8, glow: 0.9 } : {}) }).rotation.y = -a + Math.PI / 2;
+  }
+
   // A greenhouse: the first garden of Mars.
   const { x: hx, z: hz } = GREENHOUSE;
   box(group, 5, 0.3, 3.4, 0x7c3f2c, hx, 0.15, hz);
@@ -286,12 +297,12 @@ export function buildMars(actions: MarsActions): Area {
   colliders.push({ kind: "box", minX: hx - 2.6, maxX: hx + 2.6, minZ: hz - 1.8, maxZ: hz + 1.8 });
 
   // The monster's flag, planted here too.
-  box(group, 0.1, 3.2, 0.1, 0xe4e6ee, -3.6, 1.6, 16.6);
-  box(group, 1.7, 1.1, 0.07, ORANGE, -2.7, 2.6, 16.6);
+  box(group, 0.1, 3.2, 0.1, 0xe4e6ee, 10.4, 1.6, 24);
+  box(group, 1.7, 1.1, 0.07, ORANGE, 11.3, 2.6, 24);
   for (const [dx, dy, w, h, c] of [[-0.35, 0.12, 0.26, 0.3, 0xffffff], [0.35, 0.12, 0.26, 0.3, 0xffffff], [-0.35, 0.1, 0.12, 0.16, 0x1d1a26], [0.35, 0.1, 0.12, 0.16, 0x1d1a26], [0, -0.28, 0.8, 0.14, 0x1d1a26]] as const) {
-    box(group, w, h, c === 0x1d1a26 ? 0.13 : 0.1, c, -2.7 + dx, 2.6 + dy, 16.6, { shadow: false });
+    box(group, w, h, c === 0x1d1a26 ? 0.13 : 0.1, c, 11.3 + dx, 2.6 + dy, 24, { shadow: false });
   }
-  colliders.push({ kind: "circle", x: -3.6, z: 16.6, r: 0.25 });
+  colliders.push({ kind: "circle", x: 10.4, z: 24, r: 0.25 });
 
   for (const s of MARS_SHOPS) {
     module(group, s, MARTIAN_BASE);
@@ -307,6 +318,8 @@ export function buildMars(actions: MarsActions): Area {
   rocket.open(1);
   colliders.push(...rocket.colliders());
   const boarding = rocket.at(0, 0, 4.7);
+
+  const saucer = actions.toSaturn ? new Saucer(group, SAUCER.x, SAUCER.z, Math.PI) : undefined;
 
   const home = portal(0x4aa8ff, 1.5);
   home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
@@ -333,7 +346,7 @@ export function buildMars(actions: MarsActions): Area {
   sky.add(sun, halo);
   group.add(sky);
 
-  const suit = (rig: MeebitRig) => dressAsAstronaut(rig, true);
+  const suit = (rig: MeebitRig) => dressAsAstronaut(rig, "mars");
   const npcs = CREW.map((c) => {
     colliders.push({ kind: "circle", x: c.x, z: c.z, r: 0.5 });
     return new Npc(group, c.token, new Vector3(c.x, 0, c.z), c.yaw, c.motion, suit);
@@ -349,7 +362,7 @@ export function buildMars(actions: MarsActions): Area {
     get name() {
       return t("mars.name");
     },
-    group, colliders, rocket,
+    group, colliders, rocket, saucer,
     bound: RADIUS,
     gravity: 0.55,
     interactables: [
@@ -357,6 +370,7 @@ export function buildMars(actions: MarsActions): Area {
       ...MARS_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
       at(boarding.x, boarding.z, 1.5, () => t("mars.leave"), actions.backToMoon, false),
+      ...(actions.toSaturn ? [at(SAUCER.x, SAUCER.z, 1.6, () => t("saturn.go"), actions.toSaturn, false)] : []),
     ],
     spawn: new Vector3(0, 0, 12),
     spawnYaw: Math.PI,
@@ -371,6 +385,7 @@ export function buildMars(actions: MarsActions): Area {
       for (const n of npcs) n.update(dt, player);
       for (const r of robots) r.update(dt, player);
       drone.update(dt);
+      saucer?.update(dt);
       drizzle.update(dt, player);
     },
     dispose() {

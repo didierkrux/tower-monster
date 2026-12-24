@@ -2,6 +2,15 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.63.0 · Off to Saturn
+
+_2026-12-24_
+
+- A new world after Mars: Saturn, its golden clouds, its great ring across the sky, and 10 levels
+- Aliens come to fetch you on Mars in their flying saucer
+- They give you a whistle with antennas: in trouble, whistle, and the saucer comes to heal you and zap the monsters
+- Weapons, armour, clothes and coins have their Saturn version
+
 ## 0.62.1 · New share picture
 
 _2026-12-23_

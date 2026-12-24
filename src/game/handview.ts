@@ -162,7 +162,7 @@ export class HandView {
 /** A blocky gloved fist with a bit of sleeve, forearm running back along +Z. */
 function glove(g: Group): void {
   const at = new Group();
-  const sleeve = { earth: [0x6b4a2b, 0x8a6538, 0x4a4a58], moon: [0xf2f4f8, 0xff8a2a, 0xd8dbe4], mars: [0x43201a, 0xf2cfa4, 0xc4552c] }[look()];
+  const sleeve = { earth: [0x6b4a2b, 0x8a6538, 0x4a4a58], moon: [0xf2f4f8, 0xff8a2a, 0xd8dbe4], mars: [0x43201a, 0xf2cfa4, 0xc4552c], saturn: [0x5a3d9a, 0xe8b84a, 0x231a45] }[look()];
   box(at, 0.13, 0.13, 0.15, sleeve[0], 0, -0.01, 0, { shadow: false });
   box(at, 0.15, 0.15, 0.06, sleeve[1], 0, -0.03, 0.1, { shadow: false });
   box(at, 0.13, 0.13, 0.9, sleeve[2], 0, -0.06, 0.56, { shadow: false });

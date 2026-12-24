@@ -1,5 +1,5 @@
 // Saturn: the place after Mars's 10 levels. Golden clouds under the feet, the great ring across the sky, floating
-// islands, and the aliens who live there: their saucer hovers in front of the Tower, which wears a ring of its own.
+// islands, and the aliens who live there: the Tower wears a ring of its own.
 
 import { BoxGeometry, CircleGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Quaternion, Vector3, Color } from "three";
 import type { MeebitRig, MotionName } from "../meebits";
@@ -20,8 +20,6 @@ export interface SaturnActions {
   openShop(kind: ShopKind): void;
   backToEarth(): void;
   backToMars(): void;
-  /** the aliens: about their whistle */
-  talk(): void;
   /** up to the race track, on the ring */
   toRing(): void;
 }
@@ -48,10 +46,8 @@ const CREW: { token: number; x: number; z: number; yaw: number; motion: MotionNa
   { token: 7487, x: -8.2, z: 9.8, yaw: 3.7, motion: "chat2" },
   { token: 11219, x: 15.6, z: 10.4, yaw: -1.2, motion: "greet2" },
 ];
-/** The aliens, the first two by their saucer. */
+/** The aliens who live here (those of the saucer leave again after each trip). */
 const LOCALS: { x: number; z: number; yaw: number; skin: number; suit: number }[] = [
-  { x: 5, z: 15.6, yaw: -2.6, skin: 0x7ae04a, suit: VIOLET },
-  { x: 11, z: 15.2, yaw: 2.6, skin: 0x4ad8a0, suit: 0xd8508a },
   { x: -8.4, z: -8.6, yaw: 2.4, skin: 0xa8e84a, suit: 0x2a7ab8 },
   { x: 8.6, z: -8.2, yaw: -2.4, skin: 0x5ae078, suit: 0xc87a1a },
   { x: -10.4, z: 21.4, yaw: 1.2, skin: 0x7ae04a, suit: 0x2a9a80 },
@@ -137,7 +133,7 @@ export function buildSaturn(actions: SaturnActions): Area {
     colliders.push({ kind: "circle", x, z, r: 0.55 * s + 0.25 });
   }
 
-  // Where the saucer waits: a circle drawn in the clouds.
+  // Where the saucer lands: a circle drawn in the clouds.
   disc(SAUCER.x, 0.065, SAUCER.z, 2.6, new MeshStandardMaterial({ color: 0x3a2c60, roughness: 1 }));
   for (const [r, c, n] of [[2.6, TEAL, 18], [1.5, PINK, 10]] as const) for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283;
@@ -179,6 +175,7 @@ export function buildSaturn(actions: SaturnActions): Area {
   const belt = new Belt(group, rocks, 11);
 
   const saucer = new Saucer(group, SAUCER.x, SAUCER.z, Math.atan2(-SAUCER.x, 9 - SAUCER.z));
+  saucer.away = true; // it comes when called
 
   const home = portal(0x4aa8ff, 1.5);
   home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
@@ -240,7 +237,6 @@ export function buildSaturn(actions: SaturnActions): Area {
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
       Object.assign(at(RING_GATE.x, RING_GATE.z, 1.2, () => t("race.goto"), actions.toRing), { goal: "ring" }),
       at(SAUCER.x, SAUCER.z, 1.7, () => t("saturn.leave"), actions.backToMars, false),
-      ...LOCALS.slice(0, 2).map((a) => at(a.x, a.z, 1.4, () => t("saturn.talk"), actions.talk, false)),
     ],
     spawn: new Vector3(0, 0, 12),
     spawnYaw: Math.PI,

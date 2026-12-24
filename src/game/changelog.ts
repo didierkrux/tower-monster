@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.65.2", date: "2026-12-24", title: { fr: "Les extraterrestres repartent", en: "The aliens fly off again" }, items: [
+    { fr: "Sur Saturne, après t'avoir déposé, les extraterrestres te saluent et repartent avec leur soucoupe", en: "On Saturn, once they have set you down, the aliens wave and fly off in their saucer" },
+    { fr: "Pour retourner sur Mars, va sur leur piste et appuie sur E : ils reviennent te chercher", en: "To go back to Mars, stand on their landing place and press E: they come and fetch you" },
+  ] },
   { version: "0.65.1", date: "2026-12-24", title: { fr: "Le sifflet est un objet", en: "The whistle is an object" }, items: [
     { fr: "Le sifflet des extraterrestres n'est plus un sort : il est dans les objets de ton sac et a sa propre case en bas", en: "The aliens' whistle is no longer a spell: it's among the items in your bag and has its own slot at the bottom" },
     { fr: "Touche U (ou sa case) pour siffler, sans dépenser de mana", en: "Press U (or its slot) to whistle, without spending mana" },

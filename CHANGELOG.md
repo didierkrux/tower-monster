@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.65.2 · The aliens fly off again
+
+_2026-12-24_
+
+- On Saturn, once they have set you down, the aliens wave and fly off in their saucer
+- To go back to Mars, stand on their landing place and press E: they come and fetch you
+
 ## 0.65.1 · The whistle is an object
 
 _2026-12-24_

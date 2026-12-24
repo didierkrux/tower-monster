@@ -93,6 +93,8 @@ export class Saucer {
   beam = 0;
   /** moved by a film or by the whistle: it doesn't hover on its own */
   led = false;
+  /** gone: only its landing place is left, until it is called back */
+  away = false;
 
   constructor(parent: Object3D, readonly x = 0, readonly z = 0, readonly yaw = 0, y = HOVER) {
     const h = this.hull, VIOLET = 0x5a3d9a, GOLD = 0xe8b84a, SILVER = 0xe4e2f2;
@@ -137,6 +139,7 @@ export class Saucer {
 
   update(dt: number): void {
     const t = (this.time += dt), g = this.group;
+    g.visible = !this.away;
     this.hull.rotation.y = t * 0.9;
     this.pilot.update(dt);
     this.lights.forEach((m, i) => (m.emissiveIntensity = Math.sin(t * 5 + i * Math.PI) > 0 ? 2.2 : 0.5));
@@ -175,7 +178,10 @@ export interface Film {
 const HIGH = 60;
 const v = new Vector3();
 
-/** `leave`: the aliens come, wave, and take the Meebit up. `arrive`: they set it down on the other side. */
+/**
+ * `leave`: the aliens come, wave, and take the Meebit up. `arrive`: they set it down on the other side. With
+ * `goodbye` (what they have to say first), they then fly off, and stay away until they are called.
+ */
 export class SaucerFilm implements Film {
   readonly done: Promise<void>;
   readonly at: { x: number; z: number };
@@ -187,10 +193,11 @@ export class SaucerFilm implements Film {
   private readonly crew: Alien[];
 
   constructor(private readonly leg: "leave" | "arrive", private readonly p: Player, private readonly ship: Saucer, private readonly fx: Effects,
-    private readonly on: { say(): void; sound(name: "saucer" | "beam" | "land"): void }) {
+    private readonly on: { say(): void; goodbye?: () => Promise<void>; sound(name: "saucer" | "beam" | "land"): void }) {
     this.done = new Promise((r) => (this.finish = r));
     this.at = ship;
     ship.led = true;
+    ship.away = false;
     ship.beam = 0;
     this.crew = [-1, 1].map((s) => {
       const at = this.spot(s * 1.5, 0, 0.7);
@@ -331,8 +338,42 @@ export class SaucerFilm implements Film {
         else {
           p.position.copy(to);
           this.play("idle1");
-          this.finish();
+          if (!this.on.goodbye) {
+            this.finish();
+            break;
+          }
+          p.yaw = ship.yaw + Math.PI; // back to them
+          this.go("talk");
+          void this.on.goodbye().then(() => {
+            if (this.phase !== "talk") return;
+            this.on.sound("beam");
+            this.play("greet2");
+            this.go("bye");
+          });
         }
+        break;
+      }
+      case "talk":
+        hover();
+        break;
+      case "bye": {
+        // Up the beam, the two of them, then off they go.
+        const k = MathUtils.smootherstep(t / 1.6, 0, 1), u = Math.max(0, t - 2), far = u * u * u;
+        this.crew.forEach((a, i) => {
+          const s = i ? 1 : -1;
+          a.waving = k < 0.05;
+          a.floating = k > 0.02;
+          a.group.visible = k < 1;
+          a.group.position.copy(this.spot(s * (1.5 - 0.8 * k), k * (HOVER - 0.4), 0.7 * (1 - k)));
+        });
+        hover();
+        if (k === 1) ship.beam = 0;
+        if (t >= 1.7 && t - dt < 1.7) this.on.sound("saucer");
+        if (u > 0) {
+          g.position.copy(this.spot(-far * 12, HOVER + far * 15, -far * 12));
+          g.rotation.set(0, ship.yaw, Math.min(0.5, u * 0.6));
+        }
+        if (t > 4) this.finish();
         break;
       }
     }
@@ -340,7 +381,7 @@ export class SaucerFilm implements Film {
 
   shoot(cam: PerspectiveCamera, dt: number): void {
     const y = this.ship.group.position, tall = cam.aspect < 1 ? 1.45 : 1;
-    let from: Vector3, look: Vector3, name = this.phase;
+    let from: Vector3, look: Vector3, name = this.phase === "talk" ? "out" : this.phase;
     if (name === "come") {
       // Behind the Meebit, looking up at what is coming.
       from = this.spot(1.4, 1.5, 11.5 * tall);
@@ -356,6 +397,10 @@ export class SaucerFilm implements Film {
       from = this.spot(6.4 * tall, 1.5, 7.2 * tall);
       look = v.copy(y).clampLength(0, 90);
       name = "lift"; // the same place, following it up
+    } else if (name === "bye") {
+      from = this.spot(-4.6 * tall, 1.8, 10.5 * tall);
+      look = this.spot(0, 2.6, 1).lerp(y, MathUtils.smoothstep(this.t, 1.9, 2.8) * 0.8);
+      name = "out";
     } else if (name === "down") {
       from = this.spot(4.5 * tall, 1.4, 13 * tall);
       look = v.copy(this.spot(0, 4, 0)).lerp(y, 0.6);
@@ -381,6 +426,7 @@ export class SaucerFilm implements Film {
     this.hide(false);
     this.ship.led = false;
     this.ship.beam = 0;
+    this.ship.away = this.leg === "arrive" && !!this.on.goodbye;
     this.ship.group.position.set(this.ship.x, HOVER, this.ship.z);
     this.ship.group.rotation.set(0, this.ship.yaw, 0);
     for (const a of this.crew) a.group.removeFromParent();

@@ -1084,7 +1084,6 @@ export class Game {
       enterTower: () => this.go(() => this.makeLobby()),
       backToEarth: () => this.fly("earth"),
       backToMars: () => this.fly("mars"),
-      talk: () => void this.meetAliens(),
       toRing: () => this.goRing(),
     });
   }
@@ -1106,17 +1105,14 @@ export class Game {
     this.film = film;
   }
 
-  /** What the aliens have to say; the first time, they give their whistle. */
+  /** Before leaving, the aliens give their whistle to whoever doesn't have it yet. */
   private async meetAliens(): Promise<void> {
-    const s = this.save, first = !s.whistle;
+    if (this.save.whistle) return;
     this.input.reset();
-    if (first) {
-      s.whistle = true;
-      writeSave(s);
-      audio.play("whistle");
-    }
-    const what = first ? "gift" : "hello";
-    await this.ui.dialog(t(`saturn.${what}`), [t(`saturn.${what}.p1`), t(`saturn.${what}.p2`)], [t("saturn.gift.ok")], t("saturn.speaker"),
+    this.save.whistle = true;
+    writeSave(this.save);
+    audio.play("whistle");
+    await this.ui.dialog(t("saturn.gift"), [t("saturn.gift.p1"), t("saturn.gift.p2")], [t("saturn.gift.ok")], t("saturn.speaker"),
       `<p class="gift"><img alt="" src="${iconUrl("whistle")}" /></p>`);
   }
 
@@ -1243,14 +1239,14 @@ export class Game {
 
   /** Just out of the saucer. */
   private async onSaturn(): Promise<void> {
-    if (!this.save.whistle) await this.meetAliens();
+    await this.meetAliens(); // already done, unless the film was skipped
     this.landed();
   }
 
   private startFilm(leg: "leave" | "arrive", area: Area, by: "rocket" | "saucer"): void {
     this.setArea(area);
     this.film = by === "saucer"
-      ? new SaucerFilm(leg, this.player, area.saucer!, this.effects, { say: () => this.ui.toast(t("saturn.say"), "", 2), sound: (s) => audio.play(s) })
+      ? new SaucerFilm(leg, this.player, area.saucer!, this.effects, { say: () => this.ui.toast(t("saturn.say"), "", 2), goodbye: area.kind === "saturn" ? () => this.meetAliens() : undefined, sound: (s) => audio.play(s) })
       : new RocketFilm(leg, this.player, area.rocket!, this.effects, {
         count: (n) => {
           this.ui.toast(`${n}`, "", 0.7);

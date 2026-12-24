@@ -36,9 +36,10 @@ ever seen, one floor of monsters at a time.
   look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**: in trouble anywhere, whistle, and the saucer
   comes to heal you and zap the monsters around.
 - **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
-  skateboard** (`rides.ts`), with obstacles to dodge or jump and surprises that appear in front of you. Up to 8 players; everyone bets the same
-  coins (0, 10, 25 or 50) and the winner takes it all. No server: every game works out the same result from the times (`raceRoom.ts`), on the
-  same course (`race.ts`). Alone, three aliens are there to race. Friends online can be invited from wherever they are.
+  skateboard** (`rides.ts`), with obstacles to dodge or jump, surprises that appear in front of you, and
+  rivals to push aside (E). Up to 8 players; everyone bets the same
+  coins (0, 10, 25 or 50) and the winner takes it all. No server: the games agree on one clock before the start, so everyone leaves at the same instant and
+  the first over the line wins on every screen (`raceRoom.ts`), on the same course (`race.ts`). Alone, three aliens are there to race. Friends online can be invited from wherever they are.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.
 

@@ -725,3 +725,16 @@ ppp......ppp
 .cccc..cccc.
 .cwwc..cwwc.
 .cccc..cccc.
+
+push
+.....ff.....
+....ffff....
+.f..ffff.f..
+fff.ffff.ff.
+fff.ffffffff
+fffffffffff.
+ffffffffff..
+.fffffffff..
+..ffffffff..
+..rrrrrrrr..
+..rrrrrrrr..

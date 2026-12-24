@@ -11,6 +11,8 @@ export const TRACK_R = 62, HALF_W = 5, LAP = Math.PI * 2 * TRACK_R, LAPS = 2, FI
 export const MAX_RACERS = 8, STAKES = [0, 10, 25, 50];
 /** What beating the aliens pays. */
 export const ALIEN_PRIZE = 15;
+/** A shove: how near the other must be (metres along and across the track), and seconds before the next one. */
+export const PUSH_S = 3, PUSH_X = 3, PUSH_EVERY = 2.5;
 const GRAVITY = 20;
 /** Half a racer's width. */
 const BODY = 0.42;
@@ -101,6 +103,10 @@ export interface Steer {
   jump: boolean;
 }
 
+export const inReach = (a: { s: number; x: number }, b: { s: number; x: number }): boolean => Math.abs(a.s - b.s) < PUSH_S && Math.abs(a.x - b.x) < PUSH_X;
+/** Which way a shove sends the other: away; from right behind, to the side with more room. */
+export const pushWay = (a: { x: number }, b: { x: number }): 1 | -1 => (Math.abs(b.x - a.x) > 0.25 ? (b.x > a.x ? 1 : -1) : b.x > 0 ? -1 : 1);
+
 /** One racer: a player, or an alien. */
 export class Racer {
   s = 0;
@@ -118,6 +124,9 @@ export class Racer {
   /** surprises this racer has woken, and for how long */
   readonly woke = new Map<Thing, number>();
   private vy = 0;
+  /** sideways speed left from a shove, and seconds before another can count */
+  private slide = 0;
+  private steady = 0;
 
   constructor(public ride: RideDef, public x: number, private readonly course: Thing[]) {}
 
@@ -134,12 +143,38 @@ export class Racer {
     return !isSurprise(t.kind) || t.kind === "walker" ? !t.vx || this.woke.has(t) : (this.woke.get(t) ?? 0) >= WAKE_FOR;
   }
 
+  /** Pushed to the side by another racer. False when it doesn't count: just pushed, on the ground, or already home. */
+  shove(way: number): boolean {
+    if (this.steady > 0 || this.stun > 0 || this.result) return false;
+    this.slide = Math.sign(way) * 13;
+    this.steady = 1.6;
+    this.boost = 0;
+    this.v *= 0.72;
+    return true;
+  }
+
+  /**
+   * Move on to `to` seconds of the race's own clock, in small steps, so a slow phone rolls exactly as fast as a
+   * quick one. After a long pause (the game was hidden) the time goes on without the racer.
+   */
+  advance(to: number, steer: Steer): RaceEvent[] {
+    const out: RaceEvent[] = [], gap = to - this.time;
+    if (gap <= 0) return out;
+    const move = Math.min(gap, 1), n = Math.ceil(move / 0.034);
+    this.time = to - move;
+    for (let i = 0; i < n; i++) out.push(...this.step(move / n, i ? { ...steer, jump: false } : steer));
+    this.time = to;
+    return out;
+  }
+
   step(dt: number, steer: Steer): RaceEvent[] {
     const out: RaceEvent[] = [], r = this.ride, was = this.s, done = this.result > 0;
     this.time += dt;
     this.boost = Math.max(0, this.boost - dt);
     this.stun = Math.max(0, this.stun - dt);
     this.safe = Math.max(0, this.safe - dt);
+    this.steady = Math.max(0, this.steady - dt);
+    this.slide *= Math.exp(-dt * 5);
     const top = done ? 0 : this.stun > 0 ? 2.5 : r.speed * (this.boost > 0 ? 1.4 : 1) * (steer.brake ? 0.55 : 1);
     if (this.v < top) this.v = Math.min(top, this.v + r.accel * (this.boost > 0 ? 3 : 1) * dt);
     else this.v = Math.max(top, this.v - 9 * dt);
@@ -147,7 +182,7 @@ export class Racer {
 
     const turn = this.stun > 0 || done ? 0 : Math.max(-1, Math.min(1, steer.x));
     this.lean += (turn - this.lean) * Math.min(1, dt * 9);
-    this.x = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, this.x + this.lean * r.side * Math.min(1, this.v / 6) * dt));
+    this.x = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, this.x + (this.lean * r.side * Math.min(1, this.v / 6) + this.slide) * dt));
 
     if (steer.jump && !this.airborne && !this.stun && !done) {
       this.vy = r.jump;

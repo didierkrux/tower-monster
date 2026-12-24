@@ -41,7 +41,7 @@ export function cleanState(m: Raw): PlayerState {
     w: WEAPON_IDS.has(m.w as string) ? (m.w as string) : WEAPONS[0].id,
     g: Array.isArray(m.g) ? m.g.filter((x): x is string => GEAR_IDS.has(x)).slice(0, 14) : [],
     hp: num(m.hp, 0, 1000, 100), mhp: num(m.mhp, 1, 1000, 100),
-    rr: text(m.rr, 16), rp: num(m.rp, 0, FINISH + 50), rd: RIDE_IDS.has(m.rd as string) ? (m.rd as RideKind) : "",
+    rr: text(m.rr, 16), rp: num(m.rp, 0, FINISH + 50), rt: m.rt === undefined ? undefined : num(m.rt, -10_000, 1_200_000), rv: num(m.rv, 0, 30), rf: num(m.rf, 0, 1_200_000), rd: RIDE_IDS.has(m.rd as string) ? (m.rd as RideKind) : "",
     since: num(m.since, 0, 1e14), tf: Math.round(num(m.tf, 1, 9999, 1)), bf: Math.round(num(m.bf, 0, 9999)),
   };
 }

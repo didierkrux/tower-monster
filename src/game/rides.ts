@@ -1,10 +1,9 @@
 // Roller skates, bike and skateboard for the ring races: the models, and how a Meebit stands on them.
 // Used for the player, for the other players and for the aliens.
 
-import { disposeMerged } from "./merge";
+import { disposeMerged, mergeStatic } from "./merge";
 import { CylinderGeometry, Group, MathUtils, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3 } from "three";
 import type { Frame, Meebit } from "../meebits";
-import { mergeStatic } from "./merge";
 import { bendLeg, LEFT_ARM, LEFT_LEG, RIGHT_ARM, RIGHT_LEG, swingArm } from "./player";
 import type { RideKind } from "./race";
 import { box, keepMaterial } from "./voxel";
@@ -99,6 +98,9 @@ export class Ride {
   private phase = 0;
   private lean = 0;
   private air = 0;
+  /** seconds since the last shove, and which way */
+  private pushT = 9;
+  private pushWay = 1;
 
   constructor(private readonly meebit: Meebit, readonly kind: RideKind) {
     this.lift = LIFT[kind];
@@ -114,8 +116,15 @@ export class Ride {
     }
   }
 
+  /** An arm shoots out to the right (1) or the left (-1). */
+  shove(way: number): void {
+    this.pushT = 0;
+    this.pushWay = way;
+  }
+
   /** `lean` -1..1, `air` metres off the ground. */
   update(dt: number, speed: number, lean: number, air: number): void {
+    this.pushT += dt;
     this.phase += dt * (this.kind === "bike" ? Math.min(speed, 16) * 0.62 : 4.2 * Math.min(1, speed / 8));
     this.lean = lean;
     this.air += ((air > 0.05 ? 1 : 0) - this.air) * Math.min(1, dt * 12);
@@ -124,6 +133,16 @@ export class Ride {
 
   /** The Meebit's pose, over its standing motion. */
   pose(f: Frame): void {
+    this.stand(f);
+    if (this.pushT > 0.5) return;
+    // Out at once, back more slowly; both arms for a good shove.
+    const w = Math.min(1, this.pushT / 0.08) * Math.min(1, (0.5 - this.pushT) / 0.25), near = this.pushWay > 0 ? RIGHT_ARM : LEFT_ARM;
+    swingArm(f, near, -1.45, w);
+    q.setFromAxisAngle(new Vector3(0, 1, 0), -this.pushWay * 1.3 * w);
+    for (const i of near) f.rot[i].premultiply(q);
+  }
+
+  private stand(f: Frame): void {
     const s = Math.sin(this.phase), c = Math.cos(this.phase), k = this.meebit.height / 1.7, a = this.air;
     if (this.kind === "bike") {
       bow(f, 0.42);

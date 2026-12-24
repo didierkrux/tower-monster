@@ -1,5 +1,7 @@
 // Players meeting for a race on Saturn's ring: one opens it with a stake, the others join, it starts, and the
 // winner takes the pot. No server: each game works the result out from the times everybody sends, the same way.
+// One clock for all: the player who opened the race gives the hour of the start, and every game works out how its own
+// clock differs from theirs, so everybody starts at the same instant and the first over the line is the winner.
 // Rules only (no drawing, no direct use of the network), so they can be tested. Nothing is ever paid without
 // this player's own press: joining accepts the stake shown, and a race that starts with another one is refused.
 
@@ -28,10 +30,18 @@ export interface RoomLink {
   send(m: RaceMsg): void;
   /** the network id under which the player `u` is seen here, or "" when they aren't on the ring */
   whereIs(u: string): string;
+  /** what `u` last said about themselves: how far the race's clock was (ms), and their time if they finished */
+  progress(u: string): { clock: number; result: number } | null;
 }
 
-/** An offer not repeated for this long is gone. The pot is decided this long after the first finish. */
-const OFFER_EVERY = 1500, OFFER_GONE = 7000, DECIDE_AFTER = 3000;
+/** An offer not repeated for this long is gone. */
+const OFFER_EVERY = 1500, OFFER_GONE = 7000;
+/** From "go" to the start: long enough for the slowest link, and for the countdown. */
+export const LEAD = 5000;
+/** Without news of someone still racing, the pot is decided this long after the first finish is known. */
+const DECIDE_AFTER = 9000;
+/** Games that count the start differently (older versions) don't race together. */
+const VERSION = 2;
 /** Nobody can be faster than this. */
 export const FASTEST_MS = Math.floor((FINISH / 22) * 1000);
 
@@ -70,9 +80,18 @@ export class RaceRoom {
   private endAt = 0;
   private mineAt = 0;
   private hostSeen = 0;
+  /** how far ahead the host's clock is of this one: at least, at most. Every question and answer narrows it down */
+  private sync: { lo: number; hi: number } | null = null;
+  private asks = 0;
+  private askedAt = 0;
 
   /** `start`: the race begins (the stake is paid now); `end`: the winner is known; `gone`: it was called off. */
-  constructor(private readonly link: RoomLink, private readonly on: { start(): void; end(): void; gone(): void; change(): void }) {}
+  constructor(private readonly link: RoomLink, private readonly on: { start(): void; end(): void; gone(): void; change(): void; push(by: string, to: string, way: number): void }) {}
+
+  /** The race's clock, in ms: the same for everyone, negative before the start. */
+  get clock(): number {
+    return this.link.now() - this.startedAt;
+  }
 
   get hosting(): boolean {
     return this.host === this.link.me;
@@ -126,13 +145,23 @@ export class RaceRoom {
   go(): void {
     if (this.state !== "open" || !this.hosting || this.racers.length < 2) return;
     this.seed = 1 + Math.floor(Math.random() * 1e9);
-    this.say("go", { seed: this.seed, stake: this.stake, racers: this.racers });
-    this.begin();
+    this.begin(this.link.now() + LEAD);
+    this.sayGo();
   }
 
-  private begin(): void {
+  private sayGo(): void {
+    this.sentAt = this.link.now();
+    this.say("go", { seed: this.seed, stake: this.stake, racers: this.racers, at: this.startedAt, now: this.link.now() });
+  }
+
+  /** Shove `to` aside. */
+  push(to: string, way: number): void {
+    if (this.state === "run") this.say("push", { to, way: way < 0 ? -1 : 1 });
+  }
+
+  private begin(at: number): void {
     this.state = "run";
-    this.startedAt = this.link.now();
+    this.startedAt = at;
     this.on.start();
   }
 
@@ -163,6 +192,10 @@ export class RaceRoom {
       } else if (now - this.hostSeen > OFFER_GONE) {
         this.reset();
         this.on.gone();
+      } else if (now - this.askedAt > (this.asks < 5 ? 600 : 3000)) {
+        this.asks++;
+        this.askedAt = now;
+        this.say("ask", { me: this.link.me, a: now });
       }
     } else if (this.state === "run" || this.state === "over") {
       // Say my time several times: a message can get lost.
@@ -171,8 +204,32 @@ export class RaceRoom {
         this.endAt = now;
         this.say("end", { ms });
       }
-      if (this.state === "run" && this.firstAt && now - this.firstAt > DECIDE_AFTER) this.decide();
+      if (this.state === "run") {
+        if (this.hosting && this.clock < 1000 && now - this.sentAt > 500) this.sayGo(); // again: a message can get lost
+        for (const r of this.racers) { // their own state says it too
+          const p = r.u === this.link.me ? null : this.link.progress(r.u);
+          if (p?.result) this.heardTime(r.u, p.result);
+        }
+        if (this.firstAt && (now - this.firstAt > DECIDE_AFTER || this.settled())) this.decide();
+      }
     }
+  }
+
+  /** Can nobody still beat the best time? Everyone else is home, has given up or gone, or was still racing after it. */
+  private settled(): boolean {
+    const best = Math.min(...this.times.values());
+    return this.racers.every((r) => {
+      if (this.times.has(r.u) || this.quit.has(r.u)) return true;
+      if (r.u === this.link.me) return this.clock > best;
+      return !this.link.whereIs(r.u) || (this.link.progress(r.u)?.clock ?? 0) > best;
+    });
+  }
+
+  private heardTime(u: string, ms: number): void {
+    if (this.times.has(u) || !Number.isFinite(ms) || ms < FASTEST_MS || ms > this.clock + 2000) return;
+    this.times.set(u, Math.round(ms));
+    this.firstAt ||= this.link.now();
+    this.on.change();
   }
 
   /** The best time wins; the same for everyone, whatever order the messages came in. */
@@ -190,7 +247,7 @@ export class RaceRoom {
 
   receive(from: string, m: Record<string, unknown>): void {
     const id = str(m.id, 32), now = this.link.now();
-    if (!id) return;
+    if (!id || m.v !== VERSION) return;
     if (m.op === "offer") {
       const racers = cleanEntries(m.racers), stake = STAKES.includes(m.stake as number) ? (m.stake as number) : -1;
       const old = this.offers.get(id);
@@ -231,18 +288,27 @@ export class RaceRoom {
       if (this.hosting) this.offer();
       this.on.change();
     } else if (m.op === "go" && this.state === "open" && !this.hosting && this.link.whereIs(this.host) === from) {
-      const racers = cleanEntries(m.racers), seed = Number(m.seed);
+      const racers = cleanEntries(m.racers), seed = Number(m.seed), at = Number(m.at), said = Number(m.now);
+      if (!Number.isFinite(at) || !(at - said <= LEAD && at - said > -2000)) return;
       // Only for the stake this player agreed to, and only if they are in it.
       if (m.stake !== this.stake || !Number.isInteger(seed) || seed < 1 || racers.length < 2 || !racers.some((r) => r.u === this.link.me)) return;
       this.racers = racers;
       this.seed = seed;
-      this.begin();
+      this.begin(at - (this.sync ? (this.sync.lo + this.sync.hi) / 2 : said - now));
     } else if (m.op === "end" && this.state !== "open") {
-      const who = this.racers.find((r) => r.u !== this.link.me && this.link.whereIs(r.u) === from), ms = Number(m.ms);
-      if (!who || this.times.has(who.u) || !Number.isFinite(ms) || ms < FASTEST_MS || ms > now - this.startedAt + 3000) return;
-      this.times.set(who.u, Math.round(ms));
-      this.firstAt ||= now;
-      this.on.change();
+      const who = this.racers.find((r) => r.u !== this.link.me && this.link.whereIs(r.u) === from);
+      if (who) this.heardTime(who.u, Number(m.ms));
+    } else if (m.op === "ask" && this.hosting) {
+      this.say("tell", { to: str(m.me, 16), a: Number(m.a), b: now });
+    } else if (m.op === "tell" && m.to === this.link.me && !this.hosting && this.link.whereIs(this.host) === from) {
+      const a = Number(m.a), b = Number(m.b);
+      if (!(now - a >= 0 && now - a < 8000) || !Number.isFinite(b)) return;
+      // They answered after I asked, and before I heard it.
+      const lo = Math.max(b - now, this.sync?.lo ?? -Infinity), hi = Math.min(b - a, this.sync?.hi ?? Infinity);
+      this.sync = lo <= hi ? { lo, hi } : { lo: b - now, hi: b - a }; // no longer fits (a clock jumped): start again
+    } else if (m.op === "push" && this.state === "run") {
+      const by = this.racers.find((r) => r.u !== this.link.me && this.link.whereIs(r.u) === from), to = str(m.to, 16);
+      if (by && by.u !== to && this.racers.some((r) => r.u === to)) this.on.push(by.u, to, Number(m.way) < 0 ? -1 : 1);
     }
   }
 
@@ -251,12 +317,13 @@ export class RaceRoom {
     this.say("offer", { stake: this.stake, racers: this.racers });
   }
   private say(op: string, m: object): void {
-    this.link.send({ t: "race", op, id: this.id, ...m });
+    this.link.send({ t: "race", v: VERSION, op, id: this.id, ...m });
   }
   private reset(): void {
     this.state = "none";
     this.id = this.host = "";
-    this.stake = this.seed = this.firstAt = this.startedAt = this.endAt = this.mineAt = 0;
+    this.stake = this.seed = this.firstAt = this.startedAt = this.endAt = this.mineAt = this.asks = this.askedAt = 0;
+    this.sync = null;
     this.racers = [];
     this.winner = null;
     this.times.clear();

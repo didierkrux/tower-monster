@@ -15,6 +15,8 @@ import { box, keepMaterial, seeded, sign } from "./voxel";
 const TEAL = 0x3affd8, PINK = 0xff7ad8, GOLD = 0xffb52e, VIOLET = 0x5a3d9a, RED = 0xff4a4a;
 
 export interface RingActions {
+  /** what E does here */
+  prompt(): string;
   race(): void;
   leave(): void;
 }
@@ -155,7 +157,8 @@ export function buildRing(actions: RingActions): Area {
     },
     group, colliders, bound: TRACK_R + HALF_W, gravity: 0.7,
     interactables: [
-      { x: boss.x, z: boss.z, r: 2.6, get label() { return t("race.prompt"); }, action: actions.race },
+      // The race is one key away from anywhere on the ring.
+      { x: boss.x, z: boss.z, r: 60, get label() { return actions.prompt(); }, action: actions.race },
       { x: homeAt.x, z: homeAt.z, r: 1.1, get label() { return t("saturn.outside"); }, action: actions.leave, auto: true },
     ],
     spawn: new Vector3(spawn.x, 0, spawn.z), spawnYaw: spawn.yaw,
@@ -242,7 +245,8 @@ export class CourseView {
   update(dt: number, me: Racer): void {
     for (const it of this.items) {
       const { t, o } = it, ahead = t.s - me.s, age = me.woke.get(t) ?? -1;
-      o.visible = ahead > -14 && ahead < 95 && (!isSurprise(t.kind) || age >= 0 || t.kind === "walker");
+      // Tall things vanish once passed: they would stand between the camera and the racer.
+      o.visible = ahead > (t.h > 1 && !t.vx ? -0.8 : -14) && ahead < 95 && (!isSurprise(t.kind) || age >= 0 || t.kind === "walker");
       if (!o.visible) continue;
       if (it.alien) {
         // Across the track, to the racers' right is -X here.

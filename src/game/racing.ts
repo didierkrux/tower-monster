@@ -7,11 +7,12 @@ import type { Game } from "./game";
 import { getLang, t, tr } from "./i18n";
 import { iconUrl } from "./icons";
 import { disposeMerged } from "./merge";
-import { ALIEN_PRIZE, clock, FINISH, gridX, LAP, LAPS, makeCourse, MAX_RACERS, onTrack, Pilot, Racer, RideKind, RIDES, rideOf, STAKES } from "./race";
-import { RaceMsg, RaceRoom } from "./raceRoom";
+import { ALIEN_PRIZE, clock, FINISH, gridX, inReach, LAP, LAPS, makeCourse, MAX_RACERS, onTrack, Pilot, PUSH_EVERY, pushWay, Racer, RideKind, RIDES, rideOf, STAKES } from "./race";
+import { LEAD, RaceMsg, RaceRoom } from "./raceRoom";
 import { alienLift, rideModel } from "./rides";
 import { CourseView } from "./ring";
 import { Alien, Film } from "./saucer";
+import type { PlayerState } from "./remote";
 import { writeSave } from "./save";
 import type { Card } from "./ui";
 import { seeded } from "./voxel";
@@ -19,9 +20,9 @@ import { seeded } from "./voxel";
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 /** 1 -> "1er" / "1st" */
 const nth = (n: number) => (getLang() === "fr" ? `${n}${n === 1 ? "er" : "e"}` : `${n}${["th", "st", "nd", "rd"][n > 3 ? 0 : n]}`);
+/** "de Bo", "d'Ana" */
+const of = (name: string) => ({ name, de: /^[aeiouyhàâéèêëîïôû]/i.test(name) ? `d'${name}` : `de ${name}` });
 const youAre = (n: number) => (getLang() === "fr" ? `Tu es ${nth(n)} !` : `You are ${nth(n)}!`);
-/** Seconds from the lights to the start. */
-const COUNT = 3.4;
 const ALIENS = [
   { name: "Zip", ride: "skate", skin: 0x4ad8a0, suit: 0xd8508a, care: 0.72 },
   { name: "Bloup", ride: "bike", skin: 0xa8e84a, suit: 0x2a7ab8, care: 0.8 },
@@ -29,9 +30,12 @@ const ALIENS = [
 ] as const;
 
 interface Rival {
+  /** who, for the room ("" for an alien) */
+  u: string;
   name: string;
-  /** metres so far */
+  /** metres so far, and metres right of the middle */
   s: number;
+  x: number;
   ms: number;
 }
 
@@ -41,20 +45,26 @@ class RaceFilm implements Film {
   readonly done: Promise<void>;
   readonly me: Racer;
   readonly fov = 58;
-  /** seconds since the lights came on */
+  /** seconds since it opened: only for the camera */
   t = 0;
   private finish!: () => void;
   private readonly view: CourseView;
   private readonly bots: { racer: Racer; pilot: Pilot; alien: Alien; name: string; rig: Group }[] = [];
   private said = 4;
+  /** seconds before I can push again; before an alien pushes me */
+  private armIn = 0;
+  private alienIn = 6;
+  private target: Rival | null = null;
   private place = 0;
   private readonly look = new Vector3();
   private readonly eye = new Vector3();
-  private overFor = 0;
+  overFor = 0;
   private shake = 0;
 
   constructor(private readonly game: Game, ride: RideKind, seed: number, slot: number, of: number, aliens: boolean,
-    private readonly rivals: () => Rival[], private readonly onFinish: (ms: number) => void) {
+    /** the race's clock in ms (negative before the start) */
+    private readonly now: () => number,
+    private readonly rivals: () => Rival[], private readonly onFinish: (ms: number) => void, private readonly onPush: (r: Rival, way: number) => void) {
     this.done = new Promise((r) => (this.finish = r));
     const course = makeCourse(seed), group = game.area!.group;
     this.me = new Racer(rideOf(ride), gridX(slot, of), course);
@@ -78,21 +88,22 @@ class RaceFilm implements Film {
     this.pose();
     const back = onTrack(this.me.s - 7, this.me.x * 0.6);
     this.eye.set(back.x, 3.4, back.z);
-    game.ui.toast(t("race.ready"), t("race.how"), 2);
+    game.ui.toast(t("race.ready"), t(document.body.classList.contains("touch") ? "race.howTouch" : "race.how"), 1.9);
   }
 
   get running(): boolean {
-    return this.t > COUNT;
+    return this.now() >= 0;
   }
 
   step(dt: number): void {
     const g = this.game, input = g.input, me = this.me, p = g.player;
     this.t += dt;
-    if (!this.running) {
-      const n = Math.ceil(COUNT - this.t);
-      if (n < this.said && n <= 3 && n > 0) {
+    const clockNow = this.now() / 1000;
+    if (clockNow < 0) {
+      const n = Math.ceil(-clockNow);
+      if (n < this.said && n <= 3) {
         this.said = n;
-        if (n < 3) g.ui.toast(`${n}`, "", 0.8);
+        g.ui.toast(`${n}`, "", 0.8);
         audio.play("click");
       }
     } else {
@@ -102,8 +113,9 @@ class RaceFilm implements Film {
         audio.play("levelup");
       }
       const free = !g.ui.isPanelOpen && g.mode === "play", axes = free ? input.moveAxes() : { x: 0, z: 0 };
-      for (const e of me.step(dt, { x: axes.x, brake: axes.z > 0.7, jump: free && input.wasPressed("Space") })) this.event(e);
-      for (const b of this.bots) b.racer.step(dt, b.pilot.steer());
+      for (const e of me.advance(clockNow, { x: axes.x, brake: axes.z > 0.7, jump: free && input.wasPressed("Space") })) this.event(e);
+      for (const b of this.bots) b.racer.advance(clockNow, b.pilot.steer());
+      this.pushing(dt, free && (input.wasPressed("KeyE") || input.wasPressed("KeyJ") || input.wasClicked(0)));
     }
     p.ride?.update(dt, me.v, me.lean, me.y);
     this.shake = Math.max(0, this.shake - dt);
@@ -119,6 +131,39 @@ class RaceFilm implements Film {
     this.view.update(dt, me);
     this.hud();
     if (me.result) this.overFor += dt;
+  }
+
+  /** Shoving: me, whoever is in reach; and, now and then, an alien beside me. */
+  private pushing(dt: number, pressed: boolean): void {
+    const g = this.game, me = this.me;
+    this.armIn = Math.max(0, this.armIn - dt);
+    this.target = me.result || me.stun ? null
+      : this.all().filter((r) => !r.ms && inReach(me, r)).sort((a, b) => Math.hypot(a.s - me.s, a.x - me.x) - Math.hypot(b.s - me.s, b.x - me.x))[0] ?? null;
+    if (pressed && this.target && !this.armIn) {
+      const r = this.target, way = pushWay(me, r), bot = this.bots.find((b) => b.name === r.name && !r.u);
+      this.armIn = PUSH_EVERY;
+      g.player.ride?.shove(way);
+      audio.play("swing");
+      const at = onTrack(r.s, r.x);
+      if (bot ? bot.racer.shove(way) : true) {
+        g.effects.burst(new Vector3(at.x, 1, at.z), 0xffd23f, 10, 4, 0.1);
+        g.effects.text(new Vector3(at.x, 2.4, at.z), t("race.pushed"), "");
+      }
+      if (!bot) this.onPush(r, way);
+    }
+    if ((this.alienIn -= dt) > 0) return;
+    const bully = this.bots.find((b) => !b.racer.result && !b.racer.stun && inReach(b.racer, me));
+    this.alienIn = bully ? 5 + Math.random() * 6 : 0.4;
+    if (bully) this.shoved(bully.name, pushWay(bully.racer, me));
+  }
+
+  /** Somebody pushes me. */
+  shoved(by: string, way: number): void {
+    if (!this.running || !this.me.shove(way)) return;
+    const g = this.game;
+    this.shake = 0.3;
+    audio.play("hurt");
+    g.effects.text(g.player.position.clone().setY(g.player.position.y + 2.6), t("race.pushedBy", { name: by }), "");
   }
 
   private event(e: string): void {
@@ -139,7 +184,7 @@ class RaceFilm implements Film {
     else if (e === "finish") {
       audio.play("levelup");
       this.onFinish(this.me.result);
-      g.ui.toast(youAre(this.rank()), clock(this.me.result), 2.6);
+      g.ui.toast(this.bots.length ? youAre(this.rank()) : t("race.home"), clock(this.me.result), 2.6);
     }
   }
 
@@ -153,7 +198,7 @@ class RaceFilm implements Film {
   }
 
   all(): Rival[] {
-    return [...this.bots.map((b) => ({ name: b.name, s: b.racer.s, ms: b.racer.result })), ...this.rivals()];
+    return [...this.bots.map((b) => ({ u: "", name: b.name, s: b.racer.s, x: b.racer.x, ms: b.racer.result })), ...this.rivals()];
   }
   /** 1: in front. */
   rank(): number {
@@ -167,7 +212,10 @@ class RaceFilm implements Film {
       this.place = n;
       el.querySelector(".pos")!.innerHTML = `${nth(n)}<small>/${all.length + 1}</small>`;
     }
-    el.querySelector(".info")!.textContent = `${t("race.lap", { n: Math.min(LAPS, Math.floor(me.s / LAP) + 1), of: LAPS })} · ${clock(me.result || Math.max(0, me.time * 1000))}`;
+    el.querySelector(".info")!.textContent = `${t("race.lap", { n: Math.min(LAPS, Math.floor(me.s / LAP) + 1), of: LAPS })} · ${clock(me.result || Math.max(0, this.now()))}`;
+    const hint = el.querySelector<HTMLElement>(".push")!, can = !!this.target && !this.armIn;
+    document.body.classList.toggle("can-push", can);
+    if (can) hint.lastElementChild!.textContent = t("race.push", { name: this.target!.name });
     const bar = el.querySelector(".bar")!, dots = [...all.map((r) => ({ k: "", s: r.s })), { k: "me", s: me.s }];
     while (bar.children.length > dots.length) bar.lastChild!.remove();
     while (bar.children.length < dots.length) bar.appendChild(document.createElement("i"));
@@ -202,6 +250,7 @@ class RaceFilm implements Film {
     p.puppet = null;
     p.setRide(null);
     p.lean = 0;
+    document.body.classList.remove("can-push");
     this.view.dispose();
     for (const b of this.bots) {
       b.rig.removeFromParent();
@@ -228,6 +277,10 @@ export class Racing {
     this.room = new RaceRoom({
       me: this.me, name: () => game.playerName, now: () => performance.now(),
       whereIs: (u) => this.remote(u)?.id ?? "",
+      progress: (u) => {
+        const st = this.remote(u)?.state;
+        return st?.rt === undefined ? null : { clock: st.rt, result: st.rf ?? 0 };
+      },
       send: (m: RaceMsg) => game.mp.sendRace(m),
     }, {
       start: () => this.startRoom(),
@@ -237,6 +290,14 @@ export class Racing {
         this.redraw();
       },
       change: () => this.redraw(),
+      push: (by, to, way) => {
+        const from = this.remote(by), film = this.film;
+        from?.shove(way);
+        if (to !== this.me) return void this.remote(to);
+        // Only from someone who is really beside me (they may be drawn a little off).
+        const at = from?.track;
+        if (film && !this.solo && at && Math.abs(at.s - film.me.s) < 9) film.shoved(this.room.racers.find((x) => x.u === by)?.name ?? "?", way);
+      },
     });
     document.getElementById("race-quit")!.onclick = () => this.quit();
   }
@@ -246,10 +307,18 @@ export class Racing {
     return !!this.film;
   }
 
-  /** What the others need to know: who I am in races, how far, on what. */
-  state(): { rr: string; rp: number; rd: RideKind | "" } {
-    const on = this.game.area?.kind === "ring";
-    return { rr: on ? this.me : "", rp: Math.round((this.film?.me.s ?? 0) * 10) / 10, rd: this.film ? this.film.me.ride.id : "" };
+  /** Waiting for the start, or racing with players: talk to them more often. */
+  get busy(): boolean {
+    return this.room.state === "open" || this.room.state === "run";
+  }
+
+  /** What the others need to know: who I am in races, how far, how fast, at what time, on what. */
+  state(): Pick<PlayerState, "rr" | "rp" | "rd" | "rt" | "rv" | "rf"> {
+    const on = this.game.area?.kind === "ring", me = this.film?.me, room = this.room;
+    return {
+      rr: on ? this.me : "", rp: Math.round((me?.s ?? 0) * 10) / 10, rv: Math.round((me?.v ?? 0) * 10) / 10, rd: me ? me.ride.id : "",
+      ...(room.state === "run" || room.state === "over" ? { rt: Math.round(room.clock), rf: room.times.get(this.me) ?? 0 } : {}),
+    };
   }
 
   private remote(u: string) {
@@ -261,7 +330,17 @@ export class Racing {
   }
 
   update(): void {
-    if (this.game.area?.kind === "ring") this.room.update();
+    if (this.game.area?.kind !== "ring") return;
+    const room = this.room, film = this.film, racing = room.state === "run" || room.state === "over";
+    room.update();
+    for (const r of this.game.mp.remotes.values()) r.raceClock = racing && room.racers.some((x) => x.u === r.state?.rr) ? room.clock : null;
+    // A moment on the line, then the results, once they are sure.
+    if (!film || film.overFor < 2.6) return;
+    if (this.solo) this.endAliens();
+    else if (room.state === "over") {
+      this.stop();
+      this.show();
+    }
   }
 
   // ---- The race ------------------------------------------------------------
@@ -277,10 +356,8 @@ export class Racing {
 
   private startAliens(): void {
     this.solo = true;
-    const seed = 1 + Math.floor(Math.random() * 1e9);
-    this.begin(new RaceFilm(this.game, this.room.ride, seed, 0, 1 + ALIENS.length, true, () => [], () => {
-      setTimeout(() => this.solo && this.film && this.endAliens(), 2600);
-    }));
+    const seed = 1 + Math.floor(Math.random() * 1e9), at = performance.now() + LEAD;
+    this.begin(new RaceFilm(this.game, this.room.ride, seed, 0, 1 + ALIENS.length, true, () => performance.now() - at, () => [], () => {}, () => {}));
   }
 
   private startRoom(): void {
@@ -296,12 +373,12 @@ export class Racing {
     // The same places on the line for everybody.
     const order = room.racers.map((r) => r.u).sort();
     this.begin(new RaceFilm(g, room.ride, room.seed, order.indexOf(this.me), order.length, false,
-      () => room.racers.filter((r) => r.u !== this.me).map((r) => {
-        const st = this.remote(r.u)?.state;
-        return { name: r.name, s: room.times.has(r.u) ? FINISH : st?.rd ? st.rp ?? 0 : 0, ms: room.times.get(r.u) ?? 0 };
-      }), (ms) => {
-        room.finished(ms);
-        if (room.state === "over") setTimeout(() => this.showRoom(), 2600); // the winner is known already
+      () => room.clock,
+      () => room.racers.filter((r) => r.u !== this.me && !room.quit.has(r.u)).map((r) => {
+        const o = this.remote(r.u), st = o?.state, ms = room.times.get(r.u) ?? 0;
+        return { u: r.u, name: r.name, s: ms ? FINISH : st?.rd ? o!.track?.s ?? st.rp ?? 0 : 0, x: o?.track?.x ?? 0, ms };
+      }), (ms) => room.finished(ms), (r, way) => {
+        room.push(r.u, way);
       }));
   }
 
@@ -325,13 +402,6 @@ export class Racing {
     writeSave(s);
     if (won) audio.play("levelup");
     else if (room.winner && !mine) this.game.ui.toast(t("race.wonBy", { name: room.winner.name }), t("race.finishAnyway"), 2.6);
-    if (mine) setTimeout(() => this.showRoom(), 0);
-  }
-
-  private showRoom(): void {
-    if (!this.film || this.solo) return;
-    this.stop();
-    this.show();
   }
 
   private earn(n: number): void {
@@ -372,8 +442,24 @@ export class Racing {
 
   // ---- The window ------------------------------------------------------------
 
+  /** Only what changed is drawn again: a button never moves away under the finger. */
   private redraw(): void {
-    if (this.open) this.game.ui.redrawPanel();
+    const root = this.open ? document.querySelector<HTMLElement>("#panel .race") : null;
+    if (!root) return;
+    this.sections().forEach((html, i) => {
+      const el = root.children[i] as HTMLElement & { was?: string };
+      if (el.was === html) return;
+      el.was = html;
+      el.innerHTML = html;
+    });
+  }
+
+  /** What E does, anywhere on the ring. */
+  prompt(): string {
+    const room = this.room, offer = [...room.offers.values()][0];
+    if (room.state === "open") return t("race.promptBack", { n: room.racers.length });
+    if (!offer) return t("race.prompt");
+    return t("race.promptJoin", of(offer.racers[0].name));
   }
 
   show(): void {
@@ -382,6 +468,7 @@ export class Racing {
     g.mode = "busy";
     g.input.reset();
     this.open = true;
+    if (this.room.state === "none") this.room.ride = rideOf(g.save.ride ?? "").id;
     g.ui.panel(t("race.title"), t("race.sub"), () => [this.card()], () => {
       this.open = false;
       g.mode = "play";
@@ -392,28 +479,36 @@ export class Racing {
   }
 
   private card(): Card {
-    const room = this.room, over = room.state === "over" || !!this.last;
-    const html = over ? this.resultHtml() : `${this.ridesHtml()}${room.state === "open" ? this.lobbyHtml() : this.choiceHtml()}`;
-    return { title: "", actions: [], custom: { html: `<div class="race">${html}</div>`, bind: (el) => this.bind(el) } };
+    return { title: "", actions: [], custom: { html: `<div class="race"><div></div><div></div><div></div></div>`, bind: (el) => this.bind(el) } };
+  }
+
+  private sections(): string[] {
+    const room = this.room;
+    if (room.state === "over" || this.last) return ["", this.resultHtml(), ""];
+    return [this.ridesHtml(), room.state === "open" ? this.lobbyHtml() : this.offersHtml(), room.state === "open" ? "" : this.choiceHtml()];
   }
 
   private ridesHtml(): string {
     const top = { speed: 15.6, side: 9, jump: 8.8 }, low = { speed: 13.6, side: 4.5, jump: 4.4 };
     const bar = (k: "speed" | "side" | "jump", v: number) => `<span><em>${t(`race.${k}`)}</em><u><s style="width:${Math.round(((v - low[k]) / (top[k] - low[k])) * 100)}%"></s></u></span>`;
-    return `<h3 class="rides-title">${t("race.ride")}</h3><div class="rides">${RIDES.map((r) => `<button data-ride="${r.id}" class="${r.id === this.room.ride ? "on" : ""}" title="${esc(tr(r.desc))}">
+    return `<h3 class="step"><i>1</i>${t("race.ride")}</h3><div class="rides">${RIDES.map((r) => `<button data-ride="${r.id}" class="${r.id === this.room.ride ? "on" : ""}" title="${esc(tr(r.desc))}">
       <img alt="" src="${iconUrl(r.id)}" /><b>${esc(tr(r.name))}</b>${bar("speed", r.speed)}${bar("side", r.side)}${bar("jump", r.jump)}</button>`).join("")}</div>`;
   }
 
-  private choiceHtml(): string {
+  /** The races of others, waiting for players. */
+  private offersHtml(): string {
     const coins = this.game.save.coins, offers = [...this.room.offers.values()];
+    return `<h3 class="step"><i>2</i>${t("race.which")}</h3>${offers.map((o) => `<div class="offer"><div><b>${esc(t("race.of", of(o.racers[0].name)))}</b><small>${o.stake ? `<span class="coin"></span> ${t("race.stakeIs", { n: o.stake })}` : t("race.free")} · ${o.racers.map((r) => esc(r.name)).join(", ")}</small></div>
+      <button class="primary" data-join="${esc(o.id)}" ${o.stake > coins || o.racers.length >= MAX_RACERS ? "disabled" : ""}>${o.stake > coins ? t("race.poorShort") : t("race.join")}</button></div>`).join("")}`;
+  }
+
+  private choiceHtml(): string {
+    const coins = this.game.save.coins, offers = this.room.offers.size;
     if (!STAKES.includes(this.stake) || this.stake > coins) this.stake = [...STAKES].reverse().find((x) => x <= Math.min(coins, STAKES[1])) ?? 0;
     return `<div class="ways">
-      <section><h3>${t("race.friends")}</h3>
-        ${offers.map((o) => `<div class="offer"><div><b>${esc(t("race.of", { name: o.racers[0].name }))}</b><small>${o.stake ? `<span class="coin"></span> ${t("race.stakeIs", { n: o.stake })}` : t("race.free")} · ${t("race.count", { n: o.racers.length })}</small></div>
-          <button class="primary" data-join="${esc(o.id)}" ${o.stake > coins || o.racers.length >= MAX_RACERS ? "disabled" : ""}>${o.stake > coins ? t("race.poorShort") : t("race.join")}</button></div>`).join("")}
-        <p>${t("race.friendsText")}</p>
+      <section><h3>${t("race.friends")}</h3><p>${t("race.friendsText")}</p>
         <div class="stakes" role="group" aria-label="${t("race.stake")}">${STAKES.map((n) => `<button data-stake="${n}" class="${n === this.stake ? "on" : ""}" ${n > coins ? "disabled" : ""}>${n ? `<span class="coin"></span>${n}` : t("race.free")}</button>`).join("")}</div>
-        <button data-do="open" class="${offers.length ? "" : "primary"}">${t("race.create")}</button>
+        <button data-do="open" class="${offers ? "" : "primary"}">${t("race.create")}</button>
       </section>
       <section><h3>${t("race.aliens")}</h3><p>${t("race.aliensText", { n: ALIEN_PRIZE })}</p>
         <button data-do="aliens">${t("race.start")}</button></section></div>`;
@@ -422,9 +517,9 @@ export class Racing {
   private lobbyHtml(): string {
     const room = this.room, n = room.racers.length;
     const host = room.racers.find((r) => r.u === room.host)?.name ?? "?";
-    return `<h3>${t("race.on")} · ${room.stake ? `${t("race.pot")} <span class="coin"></span> ${room.pot}` : t("race.free")}</h3>
+    return `<h3>${esc(t("race.of", of(host)))} · ${room.stake ? `${t("race.pot")} <span class="coin"></span> ${room.pot}` : t("race.free")}</h3>
       <ul class="grid">${room.racers.map((r) => `<li class="${r.u === this.me ? "me" : ""}"><img alt="" src="${iconUrl(r.ride)}" />${esc(r.name)}</li>`).join("")}</ul>
-      <p>${room.hosting ? (n < 2 ? t("race.needTwo") : t("race.canGo")) : t("race.waiting", { name: esc(host) })}</p>
+      <p class="next">${room.hosting ? (n < 2 ? t("race.needTwo") : t("race.canGo")) : t("race.waiting", { name: esc(host) })}</p>
       <div class="row">${room.hosting ? `<button class="primary" data-do="go" ${n < 2 ? "disabled" : ""}>${t("race.start")}</button><button data-do="invite" class="${n < 2 ? "primary" : ""}">${t("race.invite")}</button>` : ""}
         <button data-do="leave">${t("race.leave")}</button></div>`;
   }
@@ -441,37 +536,38 @@ export class Racing {
   }
 
   private bind(el: HTMLElement): void {
-    const g = this.game, room = this.room, all = (q: string, f: (b: HTMLButtonElement) => void) => el.querySelectorAll<HTMLButtonElement>(q).forEach((b) => (b.onclick = () => (audio.play("click"), f(b))));
-    all("[data-ride]", (b) => {
-      room.setRide(b.dataset.ride as RideKind);
+    this.redraw();
+    // One listener for the whole window: what it holds can change at any time.
+    el.onclick = (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (!b || b.disabled) return;
+      audio.play("click");
+      this.press(b.dataset);
+      this.redraw();
+    };
+  }
+
+  private press(d: DOMStringMap): void {
+    const g = this.game, room = this.room;
+    if (d.ride) {
+      room.setRide(d.ride as RideKind);
       g.save.ride = room.ride;
       writeSave(g.save);
-      this.redraw();
-    });
-    all("[data-stake]", (b) => {
-      this.stake = Number(b.dataset.stake);
-      this.redraw();
-    });
-    all("[data-join]", (b) => {
-      const o = room.offers.get(b.dataset.join!);
+    } else if (d.stake) this.stake = Number(d.stake);
+    else if (d.join) {
+      const o = room.offers.get(d.join);
       if (o && o.stake <= g.save.coins) room.join(o.id);
-      this.redraw();
-    });
-    all("[data-do]", (b) => {
-      const what = b.dataset.do;
-      if (what === "aliens") return this.startAliens();
-      if (what === "go") return room.go();
-      if (what === "open") {
-        if (this.stake <= g.save.coins) room.open(this.stake);
-        this.invite(false);
-      } else if (what === "invite") this.invite(true);
-      else if (what === "leave") room.leave();
-      else if (what === "again") {
-        if (room.state === "over") room.leave();
-        this.last = null;
-      }
-      this.redraw();
-    });
+    } else if (d.do === "aliens") this.startAliens();
+    else if (d.do === "go") room.go();
+    else if (d.do === "open") {
+      if (this.stake <= g.save.coins) room.open(this.stake);
+      this.invite(false);
+    } else if (d.do === "invite") this.invite(true);
+    else if (d.do === "leave") room.leave();
+    else if (d.do === "again") {
+      if (room.state === "over") room.leave();
+      this.last = null;
+    }
   }
 
   /** Tell friends online, wherever they are. At most every 20 seconds. */

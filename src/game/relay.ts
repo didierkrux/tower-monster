@@ -105,7 +105,7 @@ export class RelayLink {
   }
 
   /** Ten times a second, with what the others should see. */
-  tick(state: NetMsg, peer: string): void {
+  tick(state: NetMsg, peer: string, quick = false): void {
     if (!this.opened || !this.hello) return;
     const now = performance.now(), area = String(state.area);
     if (area !== this.area || now - this.worldAt > WORLD_MS) {
@@ -121,7 +121,7 @@ export class RelayLink {
     }
     const { since: _, ...look } = state, shown = JSON.stringify(look);
     const greet = near.some((id) => this.fresh.has(id)) || this.helloAt === 0;
-    const wait = together ? FLOOR_MS : greet || shown !== this.shown || this.events.size ? MOVE_MS : STILL_MS;
+    const wait = together || quick ? FLOOR_MS : greet || shown !== this.shown || this.events.size ? MOVE_MS : STILL_MS;
     if (now - this.sentAt < wait) return;
     this.sentAt = now;
     this.shown = shown;

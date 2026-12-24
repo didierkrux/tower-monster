@@ -972,9 +972,18 @@ body.racing #race { display: flex; }
 #race-quit { min-height: 40px; padding: 4px 10px; font-size: 13px; }
 body.racing :is(#stats, #where, #slots, #top-buttons, #chat-log, #team, #prompt, #mouse-hint, #tip) { visibility: hidden; }
 body.touch.racing #touch { display: block; }
-body.racing #touch .tb:not(.jump) { display: none; }
+body.racing #touch .tb:not(.jump, .push) { display: none; }
+#touch .push { display: none; }
+body.racing #touch .push { display: grid; place-items: center; right: calc(var(--r) + 116px); bottom: var(--b); width: 88px; height: 88px; background: rgb(201 87 79 / 0.88); opacity: 0.45; }
+#touch .push .ic { width: 56px; height: 56px; }
+body.can-push #touch .push { opacity: 1; box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold); }
+#race .push { display: none; position: fixed; left: 50%; top: calc(100dvh - 92px); transform: translateX(-50%); padding: 9px 16px; border-radius: 6px; background: var(--slate-dark); box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--gold); font-weight: 800; font-size: 17px; white-space: nowrap; }
+body.can-push:not(.touch) #race .push { display: block; }
 body.racing #touch .jump { right: var(--r); bottom: var(--b); width: 104px; height: 104px; font-size: 46px; }
 .race { display: grid; gap: 12px; }
+.race > div { display: grid; gap: inherit; } .race > div:empty { display: none; }
+.race .step i { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 4px; background: var(--gold); color: #3a2205; font: 900 15px/1 var(--title); }
+.race .next { font-size: 15px; font-weight: 700; }
 .race h3 { margin: 0; font-size: 15px; color: var(--cream); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .race p { margin: 0; font-size: 14px; line-height: 1.35; }
 .race .rides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -1010,7 +1019,7 @@ body.racing #touch .jump { right: var(--r); bottom: var(--b); width: 104px; heig
 @media (max-width: 640px) { .race .rides, .race .ways { grid-template-columns: 1fr; } }
 @media (max-height: 480px) {
   .race { gap: 8px; } .race .rides button { padding: 6px 8px; } .race .rides img { width: 42px; height: 42px; } .race .rides b { font-size: 14px; } .race .rides span { grid-template-columns: 50px 1fr; } .race .ways section { padding: 8px 10px; gap: 7px; }
-  .race .rides-title { display: none; } .race .ways section button { min-height: 38px; } body.racing #toast { top: 36%; }
+  .race .step { display: none; } .race .ways section button { min-height: 38px; } body.racing #toast { top: 36%; }
   .race p { font-size: 13px; } #race { padding: 4px 10px; } #race .pos { font-size: 24px; min-width: 60px; }
   .race .won { font-size: 20px; } .race li { padding: 3px 9px; } .race li img { width: 26px; height: 26px; }
 }

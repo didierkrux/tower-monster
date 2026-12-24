@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.65.0 · Fairer races, with pushing
+
+_2026-12-24_
+
+- Push a rival beside you: the E key, or the hand button on a phone. The aliens push too!
+- No more false starts: everyone leaves at the same instant, even on a slow connection
+- The first over the line is the winner, on every screen
+- A slow phone rolls as fast as a computer
+- On the ring, E starts or joins a race from anywhere, and the window no longer jumps while you choose
+
 ## 0.64.0 · Races on Saturn's ring
 
 _2026-12-24_

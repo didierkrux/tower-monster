@@ -1088,10 +1088,10 @@ export class Game {
   goRing(): void {
     this.go(() => buildRing({
       race: () => this.racing.show(),
+      prompt: () => this.racing.prompt(),
       leave: () => (this.home === "saturn" ? this.goBase(new Vector3(RING_GATE.x - 6.2, 0, RING_GATE.z - 2.7), RING_GATE.yaw) : this.goOut()),
     }), () => {
       this.ui.toast(t("race.welcome"), t("race.welcome.sub"), 3);
-      setTimeout(() => this.area?.kind === "ring" && this.racing.show(), 1800);
     });
   }
 

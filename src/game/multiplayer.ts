@@ -372,7 +372,7 @@ export class Multiplayer {
         ...g.racing.state(),
         since: this.since, bf: g.unlockedFloors(), tf: teamLevel(g.unlockedFloors(), this.teamLevels()).floor,
       };
-      if (g.isPlaying()) this.relay.tick({ t: "state", ...s }, this.net.id);
+      if (g.isPlaying()) this.relay.tick({ t: "state", ...s }, this.net.id, g.racing.busy);
       // Ten times a second to the players in this place, once a second to the rest.
       if (this.sendAllIn <= 0) {
         this.sendAllIn = 1;

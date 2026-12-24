@@ -42,6 +42,10 @@ export interface PlayerState {
   rr?: string;
   rp?: number;
   rd?: RideKind | "";
+  /** the race's clock (ms) when they were at `rp`, their speed then, and their time once home */
+  rt?: number;
+  rv?: number;
+  rf?: number;
   /** the team's level, for older versions, which follow the first player's */
   tf: number;
 }
@@ -70,7 +74,9 @@ export class RemotePlayer {
   private ride: Ride | null = null;
   private lean = 0;
   /** in a race: metres along the track, and across it, as drawn */
-  private track: { s: number; x: number } | null = null;
+  track: { s: number; x: number } | null = null;
+  /** the clock of the race we are both in, in ms: shows them where they are now, not where they were when they said it */
+  raceClock: number | null = null;
   private standIn: StandIn | null = null;
   /** heard through the relays, less often: glide more slowly */
   relayed = false;
@@ -207,7 +213,7 @@ export class RemotePlayer {
       this.weaponKey = wk;
       this.parts.find((p) => p.userData.weapon)?.removeFromParent();
       const def = WEAPONS.find((w) => w.id === s.w);
-      if (def) {
+      if (def && !s.rd) { // hands free on wheels
         const mesh = buildWeapon(def);
         mesh.userData.weapon = true;
         m.rig.attach(mesh, "hand_r", new Vector3(-0.08, -0.02, 0.02));
@@ -225,6 +231,11 @@ export class RemotePlayer {
     m.update(dt);
   }
 
+  /** A shove, seen from here. */
+  shove(way: number): void {
+    this.ride?.shove(way);
+  }
+
   private speed = 0;
   /** In a race: they keep rolling between two messages, round the bend, instead of cutting across it. */
   private follow(dt: number, s: PlayerState): void {
@@ -235,7 +246,11 @@ export class RemotePlayer {
       if (gap < 3) this.speed += (Math.max(0, Math.min(24, (target.s - this.heard.s) / Math.max(0.05, gap))) - this.speed) * 0.4;
       this.heard = { s: target.s, at: performance.now() };
     } else if (age > 0.4 && !this.relayed) this.speed *= 1 - Math.min(1, dt * 4);
-    const ahead = target.s + this.speed * age;
+    let ahead = target.s + this.speed * age;
+    if (this.raceClock !== null && s.rt !== undefined) {
+      this.speed = s.rv ?? 0;
+      ahead = target.s + this.speed * MathUtils.clamp((this.raceClock - s.rt) / 1000, 0, 3);
+    }
     if (Math.abs(ahead - at.s) > LAP / 4) at.s = ahead;
     at.s += this.speed * dt + (ahead - at.s) * Math.min(1, dt * 5);
     const was = at.x;

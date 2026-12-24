@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.65.0", date: "2026-12-24", title: { fr: "Des courses plus justes, et on se pousse", en: "Fairer races, with pushing" }, items: [
+    { fr: "Pousse un adversaire à côté de toi : touche E, ou le bouton main sur téléphone. Les extraterrestres poussent aussi !", en: "Push a rival beside you: the E key, or the hand button on a phone. The aliens push too!" },
+    { fr: "Plus de faux départs : tout le monde part au même instant, même avec une connexion lente", en: "No more false starts: everyone leaves at the same instant, even on a slow connection" },
+    { fr: "Le premier qui passe la ligne est le vainqueur, sur tous les écrans", en: "The first over the line is the winner, on every screen" },
+    { fr: "Un téléphone lent roule aussi vite qu'un ordinateur", en: "A slow phone rolls as fast as a computer" },
+    { fr: "Sur l'anneau, E lance ou rejoint une course de n'importe où, et la fenêtre ne bouge plus quand tu choisis", en: "On the ring, E starts or joins a race from anywhere, and the window no longer jumps while you choose" },
+  ] },
   { version: "0.64.0", date: "2026-12-24", title: { fr: "Courses sur l'anneau de Saturne", en: "Races on Saturn's ring" }, items: [
     { fr: "Sur Saturne, le portail « Courses » mène à une piste de glace sur l'anneau : deux tours, jusqu'à 8 joueurs", en: "On Saturn, the “Races” portal leads to an ice track on the ring: two laps, up to 8 players" },
     { fr: "Choisis ton équipement : rollers (virages), vélo (vitesse) ou skate (sauts)", en: "Choose your ride: rollers (turns), bike (speed) or skateboard (jumps)" },

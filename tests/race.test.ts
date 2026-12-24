@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { clock, FINISH, gridX, HALF_W, isSurprise, LAP, LAPS, makeCourse, onTrack, Pilot, Racer, RIDES, WAKE_AT } from "../src/game/race";
+import { clock, FINISH, gridX, HALF_W, inReach, isSurprise, LAP, LAPS, makeCourse, onTrack, Pilot, pushWay, Racer, RIDES, WAKE_AT } from "../src/game/race";
 import { FASTEST_MS, RaceMsg, RaceRoom } from "../src/game/raceRoom";
 import { seeded } from "../src/game/voxel";
 
@@ -81,94 +81,169 @@ test("the track is a circle, ridden facing forward", () => {
   expect(clock(83456)).toBe("1:23.4");
 });
 
-/** Players on the ring, each seeing the others under ids of their own. */
+/** Players on the ring, each seeing the others under ids of their own, with their own clock and a slow link. */
 class World {
   t = 1000;
-  rooms: Record<string, { room: RaceRoom; log: string[]; here: boolean }> = {};
+  rooms: Record<string, { room: RaceRoom; log: string[]; here: boolean; skew: number; says: { clock: number; result: number } }> = {};
   drop = false;
-  constructor(names: string[]) {
-    for (const me of names) {
-      const log: string[] = [];
+  private post: { at: number; go: () => void }[] = [];
+  constructor(names: string[], private readonly delay: () => number = () => 0) {
+    names.forEach((me, i) => {
+      const log: string[] = [], skew = i * 71_234;
       const room = new RaceRoom({
-        me, name: () => me.toUpperCase(), now: () => this.t,
+        me, name: () => me.toUpperCase(), now: () => this.t + skew,
         whereIs: (u) => (this.rooms[u]?.here ? `net-${me}-${u}` : ""),
+        progress: (u) => this.rooms[u]?.says ?? null,
         send: (m: RaceMsg) => {
           if (this.drop) return;
           const copy = JSON.stringify(m);
-          for (const [other, r] of Object.entries(this.rooms)) if (other !== me && r.here && this.rooms[me].here) r.room.receive(`net-${other}-${me}`, JSON.parse(copy));
+          for (const [other, r] of Object.entries(this.rooms)) if (other !== me && r.here && this.rooms[me].here) {
+            const go = () => r.room.receive(`net-${other}-${me}`, JSON.parse(copy)), wait = this.delay();
+            if (wait) this.post.push({ at: this.t + wait, go });
+            else go();
+          }
         },
-      }, { start: () => log.push("start"), end: () => log.push("end"), gone: () => log.push("gone"), change: () => {} });
-      this.rooms[me] = { room, log, here: true };
-    }
+      }, { start: () => log.push("start"), end: () => log.push("end"), gone: () => log.push("gone"), change: () => {}, push: (by, to, way) => log.push(`push ${by} ${to} ${way}`) });
+      this.rooms[me] = { room, log, here: true, skew, says: { clock: 0, result: 0 } };
+    });
   }
   run(ms: number): void {
-    for (let i = 0; i < ms; i += 100) {
-      this.t += 100;
-      for (const r of Object.values(this.rooms)) if (r.here) r.room.update();
+    for (let i = 0; i < ms; i += 20) {
+      this.t += 20;
+      const due = this.post.filter((x) => x.at <= this.t);
+      this.post = this.post.filter((x) => x.at > this.t);
+      for (const x of due) x.go();
+      for (const [n, r] of Object.entries(this.rooms)) if (r.here) {
+        r.room.update();
+        // Twice a second, their state says how far the race is for them.
+        if (this.t % 500 < 20) r.says = { clock: ["run", "over"].includes(r.room.state) ? r.room.clock : 0, result: r.room.times.get(n) ?? 0 };
+      }
     }
+  }
+  /** Until the race's clock is at `ms` for `n`. */
+  until(n: string, ms: number): void {
+    while (this.of(n).clock < ms) this.run(20);
+  }
+  /** `n` crosses the line now. */
+  home(n: string): void {
+    this.of(n).finished(Math.round(this.of(n).clock));
   }
   of(n: string): RaceRoom {
     return this.rooms[n].room;
   }
+  logs(n: string, what: string): number {
+    return this.rooms[n].log.filter((x) => x === what).length;
+  }
 }
 
 describe("racing with friends", () => {
-  const started = (stake = 25) => {
-    const w = new World(["ana", "ben", "cleo"]);
+  const ALL = ["ana", "ben", "cleo"];
+  const started = (stake = 25, delay?: () => number) => {
+    const w = new World(ALL, delay);
     w.of("ana").ride = "bike";
     w.of("ana").open(stake);
+    w.run(2500);
     const id = w.of("ana").id;
     w.of("ben").join(id);
     w.of("cleo").join(id);
-    w.run(500);
+    w.run(4000);
     return w;
+  };
+  /** A slow, uneven link: 0.1 to 0.7 s each way. */
+  const slow = (seed: number) => {
+    const rand = seeded(seed);
+    return () => 100 + rand() * 600;
   };
   test("everyone sees who joined, and starts on the same course", () => {
     const w = started();
-    for (const n of ["ana", "ben", "cleo"]) expect(w.of(n).racers.map((r) => r.u).sort()).toEqual(["ana", "ben", "cleo"]);
+    for (const n of ALL) expect(w.of(n).racers.map((r) => r.u).sort()).toEqual(ALL);
     w.of("cleo").setRide("skate");
     expect(w.of("ana").racers.find((r) => r.u === "cleo")!.ride).toBe("skate");
     w.of("ben").go(); // not the one who opened it
     expect(w.of("ben").state).toBe("open");
     w.of("ana").go();
-    for (const n of ["ana", "ben", "cleo"]) {
+    for (const n of ALL) {
       expect(w.of(n).state).toBe("run");
       expect(w.of(n).seed).toBe(w.of("ana").seed);
       expect(w.of(n).pot).toBe(75);
     }
     expect(w.of("ana").offers.size + w.of("ben").offers.size).toBe(0);
   });
-  test("the best time takes the pot, on every screen", () => {
-    const w = started();
-    w.of("ana").go();
-    w.run(52_000);
-    w.of("ana").finished(52_000);
-    w.run(400);
-    w.of("ben").finished(51_900); // started a little later, was faster
-    w.run(4000);
-    for (const n of ["ana", "ben", "cleo"]) {
-      expect(w.of(n).winner?.u).toBe("ben");
-      expect(w.rooms[n].log.filter((x) => x === "end")).toHaveLength(1);
+  test("no false starts: everyone's clock says the same, whatever their device and their connection", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const w = started(10, slow(seed));
+      w.of("ana").go();
+      w.run(3500);
+      const clocks = ALL.map((n) => w.of(n).clock);
+      for (const n of ALL) expect(w.logs(n, "start")).toBe(1);
+      expect(Math.max(...clocks)).toBeLessThan(0); // nobody has left yet
+      expect(Math.max(...clocks) - Math.min(...clocks)).toBeLessThan(250);
     }
-    w.of("cleo").finished(56_000);
-    w.run(1500);
-    expect(w.of("ana").ranking().map((r) => r.u)).toEqual(["ben", "ana", "cleo"]);
   });
-  test("a time lost on the way is said again", () => {
+  test("the first over the line wins, on every screen, even on slow connections", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const w = started(25, slow(seed));
+      w.of("ana").go();
+      w.run(3000);
+      w.until("ana", 50_000);
+      w.home("cleo");
+      w.run(400);
+      w.home("ana");
+      w.run(900);
+      w.home("ben");
+      w.run(5000);
+      for (const n of ALL) {
+        expect(w.of(n).winner?.u).toBe("cleo");
+        expect(w.logs(n, "end")).toBe(1);
+        expect(w.of(n).ranking().map((r) => r.u)).toEqual(["cleo", "ana", "ben"]);
+      }
+    }
+  });
+  test("the winner is only named once nobody can have been faster", () => {
     const w = started();
     w.of("ana").go();
-    w.run(50_000);
-    w.drop = true;
-    w.of("cleo").finished(50_000);
-    w.run(1000);
+    w.until("ana", 52_000);
+    w.drop = true; // ben is home first, but nobody hears it yet
+    w.rooms.ben.says = { clock: 51_000, result: 0 };
+    const says = w.rooms.ben.says;
+    w.of("ben").finished(51_500);
+    w.of("ana").finished(52_000);
+    for (let i = 0; i < 100; i++) {
+      w.t += 20;
+      w.rooms.ben.says = says;
+      w.of("ana").update();
+    }
+    expect(w.of("ana").state).toBe("run");
     w.drop = false;
-    w.run(5000);
-    expect(w.of("ben").winner?.u).toBe("cleo");
+    w.run(2000);
+    for (const n of ALL) expect(w.of(n).winner?.u).toBe("ben");
+  });
+  test("someone who vanishes doesn't hold up the result", () => {
+    const w = started();
+    w.of("ana").go();
+    w.until("ana", 50_000);
+    w.rooms.cleo.here = false;
+    w.home("ana");
+    w.run(1500);
+    expect(w.of("ana").winner?.u).toBe("ana");
+    expect(w.of("ben").winner?.u).toBe("ana");
+  });
+  test("a start lost on the way is said again", () => {
+    const w = started();
+    w.drop = true;
+    w.of("ana").go();
+    w.run(1500);
+    expect(w.of("ben").state).toBe("open");
+    w.drop = false;
+    w.run(1000);
+    expect(w.of("ben").state).toBe("run");
+    expect(Math.abs(w.of("ben").clock - w.of("ana").clock)).toBeLessThan(5);
+    expect(w.logs("ben", "start")).toBe(1);
   });
   test("made-up times are ignored", () => {
     const w = started();
     w.of("ana").go();
-    w.run(10_000);
+    w.run(15_000);
     w.of("ben").finished(5000);
     w.of("cleo").finished(300_000);
     w.run(200);
@@ -176,14 +251,18 @@ describe("racing with friends", () => {
   });
   test("nobody can change the stake after someone joined, or start another player's race", () => {
     const w = started(10), ben = w.of("ben"), host = "net-ben-ana", id = ben.id, racers = ben.racers;
-    ben.receive(host, { t: "race", op: "go", id, seed: 5, stake: 50, racers });
+    const go = { t: "race", v: 2, op: "go", id, seed: 5, at: 5000, now: 0 };
+    ben.receive(host, { ...go, stake: 50, racers });
     expect(ben.state).toBe("open");
-    ben.receive("net-ben-cleo", { t: "race", op: "go", id, seed: 5, stake: 10, racers });
+    ben.receive("net-ben-cleo", { ...go, stake: 10, racers });
     expect(ben.state).toBe("open");
-    ben.receive(host, { t: "race", op: "go", id, seed: 5, stake: 10, racers: racers.filter((r) => r.u !== "ben") });
+    ben.receive(host, { ...go, stake: 10, racers: racers.filter((r) => r.u !== "ben") });
     expect(ben.state).toBe("open");
-    ben.receive(host, { t: "race", op: "offer", id: "x", stake: 999, racers });
-    expect(ben.offers.has("x")).toBe(false);
+    ben.receive(host, { ...go, stake: 10, racers, at: 9e9 });
+    expect(ben.state).toBe("open");
+    ben.receive(host, { t: "race", v: 2, op: "offer", id: "x", stake: 999, racers });
+    ben.receive(host, { t: "race", op: "offer", id: "y", stake: 10, racers }); // an older version of the game
+    expect(ben.offers.has("x") || ben.offers.has("y")).toBe(false);
   });
   test("if the one who opened it goes, it's called off and nothing is paid", () => {
     const w = started();
@@ -201,26 +280,56 @@ describe("racing with friends", () => {
     w.run(2000);
     expect(w.of("ben").racers).toHaveLength(2);
     w.of("ana").go();
+    w.run(6000);
     w.of("ben").leave();
-    w.run(50_000);
-    w.of("ana").finished(50_000);
-    w.run(4000);
+    expect(w.of("ana").quit.has("ben")).toBe(true);
+    w.until("ana", 50_000);
+    w.home("ana");
+    w.run(500);
     expect(w.of("ana").winner?.u).toBe("ana");
     expect(w.of("ana").pot).toBe(50);
+    expect(w.of("ana").ranking().map((r) => r.u)).toEqual(["ana", "ben"]);
+  });
+  test("a shove reaches everyone in the race, and only names racers", () => {
+    const w = started();
+    w.of("ana").push("ben", 1);
+    expect(w.logs("ben", "push ana ben 1")).toBe(0); // not before the race
+    w.of("ana").go();
+    w.of("ana").push("ben", 1);
+    w.of("ana").push("zoe", 1);
+    expect(w.rooms.ben.log.filter((x) => x.startsWith("push"))).toEqual(["push ana ben 1"]);
+    expect(w.logs("cleo", "push ana ben 1")).toBe(1);
   });
 });
 
-test("shows who gave up, last, and their stake stays in the pot", () => {
-  let now = 0;
-  const sent: any[] = [], room = new RaceRoom({ me: "me", name: () => "Me", now: () => now, send: (m) => sent.push(m), whereIs: (u) => (u === "me" ? "" : `net-${u}`) },
-    { start() {}, end() {}, gone() {}, change() {} });
-  room.open(25);
-  for (const u of ["a", "b"]) room.receive(`net-${u}`, { op: "join", id: room.id, me: { u, name: u, ride: "bike" } });
-  room.go();
-  room.receive("net-a", { op: "leave", id: room.id });
-  now = 60_000;
-  room.finished(55_000);
-  expect(room.pot).toBe(75);
-  expect(room.quit.has("a")).toBe(true);
-  expect(room.ranking().map((r) => r.u)).toEqual(["me", "b", "a"]);
+test("a shove moves a racer aside once, then not again for a moment", () => {
+  const r = new Racer(RIDES[0], 0, []), steer = { x: 0, brake: false, jump: false };
+  for (let i = 0; i < 120; i++) r.step(1 / 60, steer);
+  const v = r.v;
+  expect(r.shove(1)).toBe(true);
+  expect(r.shove(1)).toBe(false);
+  for (let i = 0; i < 60; i++) r.step(1 / 60, steer);
+  expect(r.x).toBeGreaterThan(1.8);
+  expect(r.x).toBeLessThan(3.2);
+  expect(r.v).toBeGreaterThan(v * 0.9); // back up to speed within a second
+  expect(pushWay({ x: 0 }, { x: 2 })).toBe(1);
+  expect(pushWay({ x: 3 }, { x: 3 })).toBe(-1); // from right behind: to the side with more room
+  expect(inReach({ s: 10, x: 0 }, { s: 12, x: 1 })).toBe(true);
+  expect(inReach({ s: 10, x: 0 }, { s: 16, x: 0 })).toBe(false);
+});
+
+test("a slow phone rolls exactly as far as a quick one in the same time", () => {
+  const far = (fps: number) => {
+    const r = new Racer(RIDES[1], 0, []);
+    for (let i = 1; i <= 20 * fps; i++) r.advance(i / fps, { x: 0, brake: false, jump: false });
+    return r;
+  };
+  const quick = far(60), slow = far(8);
+  expect(Math.abs(quick.s - slow.s)).toBeLessThan(1);
+  expect(slow.time).toBeCloseTo(20);
+  const hidden = new Racer(RIDES[1], 0, []);
+  hidden.advance(1, { x: 0, brake: false, jump: false });
+  hidden.advance(31, { x: 0, brake: false, jump: false });
+  expect(hidden.time).toBe(31);
+  expect(hidden.s).toBeLessThan(25); // the race went on without them
 });

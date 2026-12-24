@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.65.3", date: "2026-12-24", title: { fr: "Les vrais temps, et un bouton par planète", en: "Real times, and a button for each planet" }, items: [
+    { fr: "Course contre les extraterrestres : quand tu gagnes, leur temps s'affiche aussi", en: "Racing the aliens: when you win, their times are shown too" },
+    { fr: "Choisis ton niveau : chaque planète a son bouton « Y aller », juste à côté de son nom", en: "Pick your level: each planet has its own \"Go there\" button, right beside its name" },
+  ] },
   { version: "0.65.2", date: "2026-12-24", title: { fr: "Les extraterrestres repartent", en: "The aliens fly off again" }, items: [
     { fr: "Sur Saturne, après t'avoir déposé, les extraterrestres te saluent et repartent avec leur soucoupe", en: "On Saturn, once they have set you down, the aliens wave and fly off in their saucer" },
     { fr: "Pour retourner sur Mars, va sur leur piste et appuie sur E : ils reviennent te chercher", en: "To go back to Mars, stand on their landing place and press E: they come and fetch you" },

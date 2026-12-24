@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.65.3 · Real times, and a button for each planet
+
+_2026-12-24_
+
+- Racing the aliens: when you win, their times are shown too
+- Pick your level: each planet has its own "Go there" button, right beside its name
+
 ## 0.65.2 · The aliens fly off again
 
 _2026-12-24_

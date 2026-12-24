@@ -197,6 +197,14 @@ class RaceFilm implements Film {
     this.at.z = w.z;
   }
 
+  /** I'm home: the aliens still on the track ride to the line at once, out of sight, so that each has a real time. */
+  bringHome(): void {
+    for (const b of this.bots) {
+      const until = b.racer.time + 240;
+      while (!b.racer.result && b.racer.time < until) b.racer.advance(b.racer.time + 0.033, b.pilot.steer());
+    }
+  }
+
   all(): Rival[] {
     return [...this.bots.map((b) => ({ u: "", name: b.name, s: b.racer.s, x: b.racer.x, ms: b.racer.result })), ...this.rivals()];
   }
@@ -383,7 +391,9 @@ export class Racing {
   }
 
   private endAliens(): void {
-    const film = this.film!, ms = film.me.result, place = film.rank(), prize = place === 1 ? ALIEN_PRIZE : 0, s = this.game.save;
+    const film = this.film!;
+    film.bringHome();
+    const ms = film.me.result, place = film.rank(), prize = place === 1 ? ALIEN_PRIZE : 0, s = this.game.save;
     if (prize) this.earn(prize);
     s.races = { run: (s.races?.run ?? 0) + 1, won: (s.races?.won ?? 0) + (place === 1 ? 1 : 0), best: Math.min(s.races?.best || 1e9, ms) };
     writeSave(s);

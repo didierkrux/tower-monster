@@ -20,27 +20,8 @@ export function chooseFloor(game: Game): void {
   game.input.reset();
   game.player.frozen = true;
   let pick = 0, fly: Planet | null = null;
-  // The levels of every planet already visited, wherever the player is, and the way to the planets further on.
+  // The levels of every planet already visited, wherever the player is; each planet has its own way there.
   const open = visitedPlanets(n, { ...game.save, [game.home]: true });
-  const here = floorsOn(game.home)[0];
-  const away: Card[] = ([["saturn", "#e8b84a"], ["mars", "#d2592e"], ["moon", "#ff5fb0"]] as const).filter(([p]) => n >= floorsOn(p)[0] && here < floorsOn(p)[0]).map(([to, color]) => ({
-    title: t(`${to}.go`), desc: t(`${to}.card`), icon: color,
-    badge: planetOf(game.save.floor) === to ? t("levels.next") : undefined,
-    wide: !open.includes(to), thumb: iconUrl(to),
-    actions: [{ label: t("moon.start"), primary: !open.includes(to), onClick: () => {
-      fly = to;
-      game.ui.closePanel();
-    } }],
-  }));
-  if (game.home !== "earth") {
-    away.push({
-      title: t("prompt.earth"), desc: t("earth.card"), icon: "#4aa8ff", thumb: iconUrl("earth"),
-      actions: [{ label: t("earth.go"), onClick: () => {
-        fly = "earth";
-        game.ui.closePanel();
-      } }],
-    });
-  }
   const team = game.teamCards((f) => {
     const to = planetOf(f);
     if (n >= floorsOn(to)[0] && !open.includes(to)) fly = to; // the first trip isn't to be missed
@@ -73,20 +54,25 @@ export function chooseFloor(game: Game): void {
         const [first, last] = floorsOn(p), seen = open.includes(p), beaten = Math.max(0, Math.min(n, last + LEVEL_STEP) - first) / LEVEL_STEP;
         const count = (last - first) / LEVEL_STEP + 1;
         const state = seen ? t("map.done", { n: beaten, max: count }) : n >= first ? t("map.ready") : p === "earth" ? "" : `${icon("lock")}${t(`map.locked.${p}`)}`;
-        return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div><div class="dots">${Array.from({ length: count }, (_, i) => {
+        return `<section class="${p}${seen ? "" : " shut"}"><div class="globe"></div><div class="who"><b>${t(`planet.${p}`)}</b><small>${state}</small></div>${p === game.home ? `<span class="here">${t("map.here")}</span>` : n >= first ? `<button data-fly="${p}" class="go${seen ? "" : " primary"}" aria-label="${t(`planet.${p}`)} : ${t("map.go")}">${t(seen ? "map.go" : "moon.start")}</button>` : ""}<div class="dots">${Array.from({ length: count }, (_, i) => {
           const f = first + i * LEVEL_STEP, can = seen && f <= n;
           return `<button data-f="${f}" class="${f < n ? "won" : f === n ? "next" : ""}${f === chosen ? " on" : ""}${hasGuardian(f) ? " boss" : ""}" ${can ? "" : "disabled"} title="${game.floorTitle(f)}">${i + 1}</button>`;
         }).join("")}</div></section>`;
       }).join("")}</div>`,
-      bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => {
-        chosen = Number(b.dataset.f);
-        game.ui.redrawPanel();
-      })),
+      bind: (el) => {
+        el.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => (b.onclick = () => {
+          chosen = Number(b.dataset.f);
+          game.ui.redrawPanel();
+        }));
+        el.querySelectorAll<HTMLButtonElement>("[data-fly]").forEach((b) => (b.onclick = () => {
+          fly = b.dataset.fly as Planet;
+          game.ui.closePanel();
+        }));
+      },
     },
   });
   game.ui.panel(t("levels.title"), t("levels.sub"), () => [
-    // A planet just opened: the trip there comes before the levels already beaten.
-    ...team, map(), ...away.filter((c) => c.wide), { ...level(chosen), wide: true }, ...away.filter((c) => !c.wide),
+    ...team, map(), { ...level(chosen), wide: true },
   ], () => {
     game.player.frozen = false;
     game.mode = "play";

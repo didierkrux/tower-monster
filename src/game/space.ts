@@ -197,7 +197,7 @@ export class SpaceTrip {
   private readonly cubes = new Group();
 
   /** `flyer` (the player's Meebit) is lent for the trip; the game puts it back in its own scene after. */
-  constructor(to: "moon" | "earth", private readonly flyer: Object3D, private readonly height: number) {
+  constructor(to: Planet, private readonly flyer: Object3D, private readonly height: number) {
     this.done = new Promise((r) => (this.finish = r));
     this.scene.background = new Color(0x05020a);
     const sun = new DirectionalLight(0xfff0e0, 3);

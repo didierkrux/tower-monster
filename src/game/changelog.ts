@@ -5,6 +5,10 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.66.1", date: "2026-12-24", title: { fr: "Un portail pour toutes les planètes", en: "One portal for every planet" }, items: [
+    { fr: "Le portail bleu te laisse choisir : la Terre, la Lune, Mars, Saturne ou le Soleil, si tu y es déjà allé", en: "The blue portal lets you choose: Earth, the Moon, Mars, Saturn or the Sun, if you have already been there" },
+    { fr: "Sur le Soleil, la plateforme repart après t'avoir déposé : il y a plus de place", en: "On the Sun, the platform flies off once it has set you down: there is more room" },
+  ] },
   { version: "0.66.0", date: "2026-12-24", title: { fr: "Le Soleil !", en: "The Sun!" }, items: [
     { fr: "Après les 10 niveaux de Saturne, une nouvelle planète : le Soleil, tout jaune, avec ses rayons de lumière et ses arches de feu", en: "After Saturn's 10 levels, a new planet: the Sun, all yellow, with its rays of light and arches of fire" },
     { fr: "Une plateforme en métal entourée d'anneaux vient te chercher sur Saturne", en: "A metal platform with rings around it comes to fetch you on Saturn" },

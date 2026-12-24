@@ -18,14 +18,15 @@ import { box, isShared, seeded, sign, vary } from "./voxel";
 export interface SunActions {
   enterTower(): void;
   openShop(kind: ShopKind): void;
-  backToEarth(): void;
-  backToSaturn(): void;
+  /** the portal: any planet already visited */
+  choosePlanet(): void;
 }
 
 const RADIUS = 32;
 const LIGHT = 0xfff2a0, YELLOW = 0xffd21e, ORANGE = 0xff8a1a, RED = 0xe8481a, BROWN = 0x8a3410;
+/** Where the platform comes down; it flies off again. */
 const PAD = { x: 9, z: 18 };
-const EARTH_PORTAL = { x: -9, z: 18.5 };
+const PORTAL = { x: -9, z: 18.5 };
 
 export const SUN_SHOPS: BaseShop[] = [
   { kind: "armory", x: 18.5, z: -3, color: RED },
@@ -176,9 +177,6 @@ export function buildSun(actions: SunActions): Area {
   }
   colliders.push({ kind: "circle", x: 3, z: 23.6, r: 0.25 });
 
-  // Where the platform waits.
-  disc(PAD.x, 0.08, PAD.z, 2.9, BROWN, 0x5a1a04, 0.3);
-  colliders.push({ kind: "circle", x: PAD.x, z: PAD.z, r: 2.3 });
 
   for (const s of SUN_SHOPS) {
     module(group, s, SUNNY_BASE);
@@ -188,6 +186,7 @@ export function buildSun(actions: SunActions): Area {
   vivid(group);
 
   const platform = new Platform(group, PAD.x, PAD.z, Math.atan2(-PAD.x, 7 - PAD.z));
+  platform.away = true;
   const sparks = new Sparks(group);
   const whirls = [[-29, 2, 9, 2.2], [29, 4, 8, 2], [10, -31, 10, 2.4], [-13, 31, 7, 1.7]].map(([x, z, high, wide]) => {
     const w = new Whirl(group, high, wide, 80);
@@ -196,9 +195,9 @@ export function buildSun(actions: SunActions): Area {
   });
 
   const home = portal(0x2a8aff, 1.5);
-  home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
-  home.rotation.y = Math.atan2(-EARTH_PORTAL.x, 7 - EARTH_PORTAL.z);
-  const homeSign = sign(t("sign.earth"), 2.6, "#123a6a", "#d8ecff");
+  home.position.set(PORTAL.x, 0, PORTAL.z);
+  home.rotation.y = Math.atan2(-PORTAL.x, 7 - PORTAL.z);
+  const homeSign = sign(t("sign.planets"), 2.6, "#123a6a", "#d8ecff");
   homeSign.position.set(0, 4.7, 0);
   home.add(homeSign);
   group.add(home);
@@ -236,8 +235,7 @@ export function buildSun(actions: SunActions): Area {
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...SUN_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
-      at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
-      at(PAD.x, PAD.z, 3.7, () => t("sun.leave"), actions.backToSaturn, false),
+      at(PORTAL.x, PORTAL.z, 1.2, () => t("prompt.planets"), actions.choosePlanet),
     ],
     spawn: new Vector3(0, 0, 12),
     spawnYaw: Math.PI,

@@ -21,7 +21,8 @@ import { box, seeded, sign, vary } from "./voxel";
 export interface MarsActions {
   enterTower(): void;
   openShop(kind: ShopKind): void;
-  backToEarth(): void;
+  /** the portal: any planet already visited */
+  choosePlanet(): void;
   backToMoon(): void;
   /** the aliens, once their levels are reached: null before */
   toSaturn: (() => void) | null;
@@ -30,7 +31,7 @@ export interface MarsActions {
 const RADIUS = 32;
 const SAND = 0xb54f2c, RUST = 0x8f3d24, ORANGE = 0xff8a3a, ICE = 0x9fe8ff, WATER = 0x3f9fe0;
 const ROCKET = { x: 7, z: 18 };
-const EARTH_PORTAL = { x: -9, z: 18 };
+const PORTAL = { x: -9, z: 18 };
 /** where the aliens come down */
 const SAUCER = { x: 1, z: 19.6 };
 const GREENHOUSE = { x: -2.5, z: 26 };
@@ -322,9 +323,9 @@ export function buildMars(actions: MarsActions): Area {
   const saucer = actions.toSaturn ? new Saucer(group, SAUCER.x, SAUCER.z, Math.PI) : undefined;
 
   const home = portal(0x4aa8ff, 1.5);
-  home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
-  home.rotation.y = Math.atan2(-EARTH_PORTAL.x, 10 - EARTH_PORTAL.z);
-  const homeSign = sign(t("sign.earth"), 2.6, "#123a6a", "#d8ecff");
+  home.position.set(PORTAL.x, 0, PORTAL.z);
+  home.rotation.y = Math.atan2(-PORTAL.x, 10 - PORTAL.z);
+  const homeSign = sign(t("sign.planets"), 2.6, "#123a6a", "#d8ecff");
   homeSign.position.set(0, 4.7, 0);
   home.add(homeSign);
   group.add(home);
@@ -368,7 +369,7 @@ export function buildMars(actions: MarsActions): Area {
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...MARS_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
-      at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
+      at(PORTAL.x, PORTAL.z, 1.2, () => t("prompt.planets"), actions.choosePlanet),
       at(boarding.x, boarding.z, 1.5, () => t("mars.leave"), actions.backToMoon, false),
       ...(actions.toSaturn ? [at(SAUCER.x, SAUCER.z, 1.6, () => t("saturn.go"), actions.toSaturn, false)] : []),
     ],

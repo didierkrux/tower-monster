@@ -174,7 +174,7 @@ const v = new Vector3();
 
 /**
  * `leave`: it comes down, the Meebit steps on, and up. `arrive`: it lands; with `boots` (on the Sun), the
- * whirl of fire and the boots; anywhere else, it goes away again.
+ * whirl of fire and the boots; then it goes away again.
  */
 export class PlatformFilm implements Film {
   readonly done: Promise<void>;
@@ -293,11 +293,8 @@ export class PlatformFilm implements Film {
         if (!this.walk(this.spot(0, 0, 5.2), dt)) break;
         this.play("idle1");
         p.position.y = 0;
-        if (this.on.boots) this.finish();
-        else {
-          this.on.sound("saucer");
-          this.go("bye");
-        }
+        this.on.sound("saucer");
+        this.go("bye");
         break;
       case "bye":
         g.position.y = t * t * t * 2;
@@ -350,7 +347,7 @@ export class PlatformFilm implements Film {
   end(): void {
     if (this.leg === "arrive") this.give();
     this.p.puppet = null;
-    this.ship.away = this.leg === "arrive" && !this.on.boots;
+    this.ship.away = this.leg === "arrive";
     this.ship.group.position.y = 0;
     this.shards?.dispose();
   }

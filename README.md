@@ -37,7 +37,8 @@ ever seen, one floor of monsters at a time.
   and is meant to call them back later.
 - **The Sun**: beating Saturn 10 brings a round metal platform with rings turning round it (`platform.ts`). It lifts the Meebit to the Sun
   (`sun.ts`): boiling yellow ground, rays of light, arches of fire, the same shops, a look of fire for everything (`solar.ts`), 12 times stronger.
-  On landing, shards of fire whirl round the Meebit and leave the **Sun boots** on its feet, worn on the Sun from then on.
+  On landing, shards of fire whirl round the Meebit and leave the **Sun boots** on its feet, worn on the Sun from then on. The platform then flies off.
+- **The blue portal** outside on every planet but Earth leads to any planet already visited, through the vortex.
 - **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
   skateboard** (`rides.ts`), with obstacles to dodge or jump, surprises that appear in front of you, and
   rivals to push aside (E). Up to 8 players; everyone bets the same

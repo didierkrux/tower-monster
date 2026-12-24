@@ -1060,7 +1060,7 @@ export class Game {
     return buildMoon({
       openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
-      backToEarth: () => this.fly("earth"),
+      choosePlanet: () => travel.openPortal(this),
       toMars: () => this.fly("mars"),
       canGoToMars: () => this.unlockedFloors() >= MARS_FLOOR,
     }, launch);
@@ -1071,7 +1071,7 @@ export class Game {
     return buildMars({
       openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
-      backToEarth: () => this.fly("earth"),
+      choosePlanet: () => travel.openPortal(this),
       backToMoon: () => this.fly("moon"),
       toSaturn: this.unlockedFloors() >= SATURN_FLOOR ? () => this.fly("saturn") : null,
     });
@@ -1082,7 +1082,7 @@ export class Game {
     return buildSaturn({
       openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
-      backToEarth: () => this.fly("earth"),
+      choosePlanet: () => travel.openPortal(this),
       backToMars: () => this.fly("mars"),
       toRing: () => this.goRing(),
       toSun: this.unlockedFloors() >= SUN_FLOOR ? () => this.fly("sun") : null,
@@ -1094,8 +1094,7 @@ export class Game {
     return buildSun({
       openShop: (kind) => this.enterShop(kind),
       enterTower: () => this.go(() => this.makeLobby()),
-      backToEarth: () => this.fly("earth"),
-      backToSaturn: () => this.fly("saturn"),
+      choosePlanet: () => travel.openPortal(this),
     });
   }
 
@@ -1153,10 +1152,12 @@ export class Game {
   /** landing on the Sun, the boots not given yet */
   private barefoot = false;
 
-  /** Through the vortex to the moon (or back), then down from the sky. */
-  async fly(to: Planet): Promise<void> {
+  /** To another planet: through the vortex, then down from the sky (`portal`: always that way), or see ride(). */
+  async fly(to: Planet, portal = false): Promise<void> {
     if (this.mode !== "play") return;
-    if (to !== "earth" && (to !== "moon" || this.home === "mars")) return this.ride(to);
+    // Something waits to bring you back from Mars and from Saturn; from the Sun, only the portal.
+    const back = this.home === "sun" && to !== "sun";
+    if (!portal && !back && to !== "earth" && (to !== "moon" || this.home === "mars")) return this.ride(to);
     this.mode = "busy";
     this.input.reset();
     const p = this.player, body = document.body;
@@ -1185,14 +1186,12 @@ export class Game {
       trip.dispose();
       this.stage.scene.add(p.meebit.object);
       body.classList.remove("in-space");
-      this.setArea(to === "moon" ? this.makeMoon() : this.makeVillage());
-      this.camYaw = to === "moon" ? 0.2 : 0;
-      p.dropFrom(to === "moon" ? 38 : FALL_HEIGHT);
-      if (to === "moon") {
-        if (!this.save.moon) {
-          this.save.moon = true;
-          writeSave(this.save);
-        }
+      this.setArea(to === "earth" ? this.makeVillage() : to === "moon" ? this.makeMoon() : this.stop(to));
+      this.camYaw = to === "earth" ? 0 : 0.2;
+      p.dropFrom(to === "earth" ? FALL_HEIGHT : 38);
+      if (to !== "earth" && !this.save[to]) {
+        this.save[to] = true;
+        writeSave(this.save);
       }
     });
     this.mode = "play";
@@ -1243,7 +1242,7 @@ export class Game {
     await this.endFilm(skip);
     if (to === "saturn" && !back) await this.onSaturn();
     else if (!back) this.landed();
-    else this.ui.toast(t(`${to as "moon" | "mars" | "saturn"}.back`), "", 3);
+    else this.ui.toast(t(`${to as "moon" | "mars"}.back`), "", 3);
   }
 
   /** Where the rocket, the saucer or the platform stops. */

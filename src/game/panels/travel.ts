@@ -119,3 +119,26 @@ export function openTravel(game: Game): void {
     setTimeout(then, 0); // once game panel is done closing: it may open another one
   }, () => game.save.coins);
 }
+
+/** The portal outdoors: any planet already visited, through the vortex. */
+export function openPortal(game: Game): void {
+  if (game.mode !== "play" || game.player.dead) return;
+  const to = PLANETS.filter((p) => p !== game.home && visitedPlanets(game.unlockedFloors(), game.save).includes(p));
+  if (to.length < 2) return void game.fly("earth", true);
+  game.mode = "busy";
+  game.input.reset();
+  game.player.frozen = true;
+  let pick: Planet | null = null;
+  game.ui.panel(t("portal.title"), t("portal.sub"), () => [{ title: "", actions: [], custom: {
+    html: `<div class="places">${to.map((p) => `<button data-p="${p}"><img alt="" src="${iconUrl(p)}" />${t(`planet.${p}`)}</button>`).join("")}</div>`,
+    bind: (el) => el.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) => (b.onclick = () => {
+      pick = b.dataset.p as Planet;
+      game.ui.closePanel();
+    })),
+  } }], () => {
+    game.player.frozen = false;
+    game.mode = "play";
+    game.input.reset();
+    if (pick) void game.fly(pick, true);
+  }, () => game.save.coins);
+}

@@ -17,7 +17,8 @@ import { box, seeded, sign, vary } from "./voxel";
 export interface MoonActions {
   enterTower(): void;
   openShop(kind: ShopKind): void;
-  backToEarth(): void;
+  /** the portal: any planet already visited */
+  choosePlanet(): void;
   /** the rocket to Mars, once its levels are reached */
   toMars(): void;
   canGoToMars(): boolean;
@@ -27,7 +28,7 @@ export const MOON_RADIUS = 32;
 /** Where the player comes down, facing the tower. */
 export const MOON_LANDING = new Vector3(3, 0, 15);
 const DUST = 0x8a86a6, PINK = 0xff3f9f, ORANGE = 0xff7d1a;
-const EARTH_PORTAL = { x: -13, z: 9 };
+const PORTAL = { x: -13, z: 9 };
 
 /** The same shops as in the village, in the moon base's own buildings. Their doors face the tower. */
 export type BaseShop = { kind: ShopKind; x: number; z: number; color: number };
@@ -223,9 +224,9 @@ export function buildMoon(actions: MoonActions, launch = false): Area {
   const boarding = rocket.at(0, 0, 3.4);
 
   const home = portal(0x4aa8ff, 1.5);
-  home.position.set(EARTH_PORTAL.x, 0, EARTH_PORTAL.z);
-  home.rotation.y = Math.atan2(-EARTH_PORTAL.x, 14 - EARTH_PORTAL.z);
-  const homeSign = sign(t("sign.earth"), 2.6, "#123a6a", "#d8ecff");
+  home.position.set(PORTAL.x, 0, PORTAL.z);
+  home.rotation.y = Math.atan2(-PORTAL.x, 14 - PORTAL.z);
+  const homeSign = sign(t("sign.planets"), 2.6, "#123a6a", "#d8ecff");
   homeSign.position.set(0, 4.7, 0);
   home.add(homeSign);
   group.add(home);
@@ -259,7 +260,7 @@ export function buildMoon(actions: MoonActions, launch = false): Area {
     interactables: [
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...MOON_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
-      at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
+      at(PORTAL.x, PORTAL.z, 1.2, () => t("prompt.planets"), actions.choosePlanet),
       { x: boarding.x, z: boarding.z, r: 1.9, get label() { return t("mars.go"); }, action: actions.toMars, enabled: actions.canGoToMars },
     ],
     spawn: MOON_LANDING.clone(),

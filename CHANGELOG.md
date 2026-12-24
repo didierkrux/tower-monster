@@ -2,6 +2,13 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.66.1 · One portal for every planet
+
+_2026-12-24_
+
+- The blue portal lets you choose: Earth, the Moon, Mars, Saturn or the Sun, if you have already been there
+- On the Sun, the platform flies off once it has set you down: there is more room
+
 ## 0.66.0 · The Sun!
 
 _2026-12-24_

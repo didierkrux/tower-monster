@@ -7,6 +7,8 @@ import { collapse, limp } from "./dying";
 import { attachGear } from "./gear";
 import type { Planet } from "./catalog";
 import { look } from "./look";
+import { Ride } from "./rides";
+import type { RideKind } from "./race";
 import { buildWeapon } from "./weapons";
 
 const ARMS_DOWN = armsDownFrame();
@@ -91,6 +93,13 @@ export function rollOver(o: Object3D, yaw: number, t: number, height: number): v
   o.position.y -= height * 0.2 * Math.max(0, -Math.sin(angle));
 }
 
+const _axis = new Vector3();
+/** Tip a rider going towards `yaw` into a turn: `lean` 1 is a hard right. */
+export function leanOver(o: Object3D, yaw: number, lean: number): void {
+  _q.setFromAxisAngle(_axis.set(Math.sin(yaw), 0, Math.cos(yaw)), lean * 0.32);
+  o.quaternion.premultiply(_q);
+}
+
 /** The Meebit the player controls. Game rules (damage, mana costs) live in Game. */
 export class Player {
   meebit!: Meebit;
@@ -107,6 +116,10 @@ export class Player {
   /** a film moves the Meebit itself, with this motion (see rocket.ts) */
   puppet: MotionName | null = null;
   dead = false;
+  /** on wheels, for a race on Saturn's ring (see racing.ts) */
+  ride: Ride | null = null;
+  /** leaning into a turn, -1..1 */
+  lean = 0;
 
   private vy = 0;
   private motionName: MotionName | null = null;
@@ -250,11 +263,18 @@ export class Player {
     this.motionName = null; // replay at the new pace
   }
 
+  /** Onto wheels for a race (null: back on foot). The weapon is put away meanwhile. */
+  setRide(kind: RideKind | null): void {
+    this.ride?.dispose();
+    this.ride = kind ? new Ride(this.meebit, kind) : null;
+    if (this.weaponMesh) this.weaponMesh.visible = !kind;
+  }
+
   /** First person: nothing of the body, armour or weapon is drawn (see handview.ts), only the shadow. */
   setFirstPerson(on: boolean): void {
     this.meebit.setGhost(on);
     for (const g of this.gearParts) g.visible = !on;
-    if (this.weaponMesh) this.weaponMesh.visible = !on;
+    if (this.weaponMesh) this.weaponMesh.visible = !on && !this.ride;
   }
 
   /** 0..1 through the current attack or spell, or -1. */
@@ -499,6 +519,11 @@ export class Player {
     this.updateDance(dt);
     m.object.position.copy(this.position);
     m.object.rotation.y = this.yaw;
+    m.object.rotation.z = 0;
+    if (this.ride) {
+      m.object.position.y += this.ride.lift;
+      m.object.rotation.y += this.ride.turn;
+    }
     // Double jump: one forward somersault (the Meebit faces +Z, so a forward flip is +X rotation).
     let flip = 0;
     if (this.flipT >= 0) {
@@ -512,6 +537,7 @@ export class Player {
     if (this.dead) collapse(m.object, this.yaw, this.deadT, m.height);
     if (flip) tumble(m.object, this.yaw, flip, m.height * 0.5);
     if (this.rolling) rollOver(m.object, this.yaw, this.rollT, m.height);
+    if (this.ride) leanOver(m.object, this.yaw, this.lean);
     m.update(dt);
   }
 
@@ -560,6 +586,7 @@ export class Player {
 
   /** Procedural arms over the motion: star shape while falling, sword swing, casting. */
   private overlay(f: Frame): void {
+    if (this.ride) return this.ride.pose(f);
     if (this.falling) {
       for (const i of [...RIGHT_ARM, ...LEFT_ARM]) f.rot[i].slerp(_t.set(0, 0, 0, 1), 0.85);
       return;

@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.64.0 · Races on Saturn's ring
+
+_2026-12-24_
+
+- On Saturn, the “Races” portal leads to an ice track on the ring: two laps, up to 8 players
+- Choose your ride: rollers (turns), bike (speed) or skateboard (jumps)
+- Obstacles to dodge or jump, and surprises: meteors, crystals shooting up, aliens crossing
+- With friends, everyone bets 0, 10, 25 or 50 coins, and the winner takes it all
+- Nobody online? Three aliens are waiting: 15 coins if you win
+
 ## 0.63.0 · Off to Saturn
 
 _2026-12-24_

@@ -35,6 +35,10 @@ ever seen, one floor of monsters at a time.
   the beam, and fly it to Saturn (`saturn.ts`): golden clouds, floating islands, the great ring across the sky, the same shops, and an alien
   look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**: in trouble anywhere, whistle, and the saucer
   comes to heal you and zap the monsters around.
+- **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
+  skateboard** (`rides.ts`), with obstacles to dodge or jump and surprises that appear in front of you. Up to 8 players; everyone bets the same
+  coins (0, 10, 25 or 50) and the winner takes it all. No server: every game works out the same result from the times (`raceRoom.ts`), on the
+  same course (`race.ts`). Alone, three aliens are there to race. Friends online can be invited from wherever they are.
 - **Training rooms**: archery, sword hall and spear hall. Weapons are lent; the glowing circle starts a 30-second
   challenge that pays a few coins and keeps your record.
 
@@ -57,7 +61,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn, in the reception and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn and its ring, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.

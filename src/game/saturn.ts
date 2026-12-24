@@ -22,11 +22,15 @@ export interface SaturnActions {
   backToMars(): void;
   /** the aliens: about their whistle */
   talk(): void;
+  /** up to the race track, on the ring */
+  toRing(): void;
 }
 
 const RADIUS = 32;
 const CLOUD = 0xf7b23e, PALE = 0xffe39a, VIOLET = 0x5a3d9a, TEAL = 0x3affd8, PINK = 0xff7ad8;
 const SAUCER = { x: 8, z: 18 };
+/** The way up to the races on the ring. */
+export const RING_GATE = { x: 17.5, z: 17.5, yaw: -1.98 };
 const EARTH_PORTAL = { x: -7, z: 20 };
 
 export const SATURN_SHOPS: BaseShop[] = [
@@ -202,6 +206,14 @@ export function buildSaturn(actions: SaturnActions): Area {
   }
   group.add(sky);
 
+  const gate = portal(0xffb52e, 1.5);
+  gate.position.set(RING_GATE.x, 0, RING_GATE.z);
+  gate.rotation.y = RING_GATE.yaw;
+  const gateSign = sign(t("sign.race"), 3, "#24164a", "#ffeec0");
+  gateSign.position.set(0, 4.7, 0);
+  gate.add(gateSign);
+  group.add(gate);
+
   const suit = (rig: MeebitRig) => dressAsAstronaut(rig, "saturn");
   const npcs = CREW.map((c) => {
     colliders.push({ kind: "circle", x: c.x, z: c.z, r: 0.5 });
@@ -226,6 +238,7 @@ export function buildSaturn(actions: SaturnActions): Area {
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...SATURN_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
       at(EARTH_PORTAL.x, EARTH_PORTAL.z, 1.2, () => t("prompt.earth"), actions.backToEarth),
+      Object.assign(at(RING_GATE.x, RING_GATE.z, 1.2, () => t("race.goto"), actions.toRing), { goal: "ring" }),
       at(SAUCER.x, SAUCER.z, 1.7, () => t("saturn.leave"), actions.backToMars, false),
       ...LOCALS.slice(0, 2).map((a) => at(a.x, a.z, 1.4, () => t("saturn.talk"), actions.talk, false)),
     ],

@@ -164,6 +164,8 @@ export interface Film {
   /** what it turns round, for the light */
   readonly at: { x: number; z: number };
   readonly done: Promise<void>;
+  /** how wide the camera sees, in degrees (44 if not said) */
+  readonly fov?: number;
   step(dt: number): void;
   shoot(cam: PerspectiveCamera, dt: number): void;
   skip(): void;

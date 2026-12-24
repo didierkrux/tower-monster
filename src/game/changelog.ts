@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.64.0", date: "2026-12-24", title: { fr: "Courses sur l'anneau de Saturne", en: "Races on Saturn's ring" }, items: [
+    { fr: "Sur Saturne, le portail « Courses » mène à une piste de glace sur l'anneau : deux tours, jusqu'à 8 joueurs", en: "On Saturn, the “Races” portal leads to an ice track on the ring: two laps, up to 8 players" },
+    { fr: "Choisis ton équipement : rollers (virages), vélo (vitesse) ou skate (sauts)", en: "Choose your ride: rollers (turns), bike (speed) or skateboard (jumps)" },
+    { fr: "Obstacles à éviter ou à sauter, et des surprises : météores, cristaux qui jaillissent, extraterrestres qui traversent", en: "Obstacles to dodge or jump, and surprises: meteors, crystals shooting up, aliens crossing" },
+    { fr: "Entre amis, chacun mise 0, 10, 25 ou 50 pièces, et le gagnant prend tout", en: "With friends, everyone bets 0, 10, 25 or 50 coins, and the winner takes it all" },
+    { fr: "Personne en ligne ? Trois extraterrestres t'attendent : 15 pièces si tu gagnes", en: "Nobody online? Three aliens are waiting: 15 coins if you win" },
+  ] },
   { version: "0.63.0", date: "2026-12-24", title: { fr: "Cap sur Saturne", en: "Off to Saturn" }, items: [
     { fr: "Un nouveau monde après Mars : Saturne, ses nuages d'or, son grand anneau dans le ciel, et 10 niveaux", en: "A new world after Mars: Saturn, its golden clouds, its great ring across the sky, and 10 levels" },
     { fr: "Des extraterrestres viennent te chercher sur Mars en soucoupe volante", en: "Aliens come to fetch you on Mars in their flying saucer" },

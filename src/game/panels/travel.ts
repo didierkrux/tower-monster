@@ -114,6 +114,7 @@ export function openTravel(game: Game): void {
     ...(out ? [] : [card(base, iconUrl(h), () => game.goOut())]),
     ...shops.filter(([k]) => inside !== "shop" || k !== game.shopKind).map(([k, pic]) => card(game.shopInfo(k, false).title, pic, () => game.enterShop(k))),
     ...(h === "earth" ? ([["archery", "bow"], ["sword", "wood-sword"], ["spear", "spear"]] as const).map(([k, item]) => card(t(`train.${k}`), itemThumb(item), () => game.go(() => game.makeTraining(k)))) : []),
+    ...(inside !== "ring" && (game.save.saturn || h === "saturn" || Date.now() < game.racing.invitedUntil) ? [card(t("race.title"), iconUrl("rollers"), () => game.goRing())] : []),
     ...reached.map((p) => card(t(`planet.${p}`), iconUrl(p), () => void game.fly(p))),
   ];
   game.ui.panel(t("menu.travel"), t("go.sub"), () => [{ title: "", actions: [], custom: {

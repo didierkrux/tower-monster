@@ -5,7 +5,9 @@ import { WEAPONS } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { attachGear } from "./gear";
 import { look } from "./look";
-import { LEFT_ARM, RIGHT_ARM, ROLL_TIME, smooth, rollOver, swingArm, tuck } from "./player";
+import { LEFT_ARM, RIGHT_ARM, ROLL_TIME, smooth, rollOver, swingArm, tuck, leanOver } from "./player";
+import { LAP, RideKind, TRACK_R } from "./race";
+import { Ride } from "./rides";
 import { STANDIN_HEIGHT, StandIn } from "./standin";
 import { buildWeapon } from "./weapons";
 
@@ -36,6 +38,10 @@ export interface PlayerState {
   since: number;
   /** the next level they have to beat (0: an older version of the game) */
   bf: number;
+  /** on Saturn's ring: who they are in races, metres since the start, what they ride ("" on foot). Missing from older versions */
+  rr?: string;
+  rp?: number;
+  rd?: RideKind | "";
   /** the team's level, for older versions, which follow the first player's */
   tf: number;
 }
@@ -61,6 +67,10 @@ export class RemotePlayer {
   private atkT = -1;
   private castT = -1;
   private undress: (() => void) | null = null;
+  private ride: Ride | null = null;
+  private lean = 0;
+  /** in a race: metres along the track, and across it, as drawn */
+  private track: { s: number; x: number } | null = null;
   private standIn: StandIn | null = null;
   /** heard through the relays, less often: glide more slowly */
   relayed = false;
@@ -101,7 +111,9 @@ export class RemotePlayer {
       this.weaponKey = this.gearKey = "";
       this.parts = [];
       this.undress = null;
+      this.ride = null; // went with the old Meebit
       m.animator.overlay = (f) => {
+        if (this.ride) return this.ride.pose(f);
         if (this.deadT >= 0) return limp(f, this.deadT);
         if (this.rollT >= 0) tuck(f, this.rollT);
         if (this.atkT >= 0) {
@@ -150,7 +162,11 @@ export class RemotePlayer {
     // Glide to the latest position and heading.
     const pull = !this.relayed ? 12 : s.area.startsWith("floor") ? 7 : 3;
     const k = Math.min(1, dt * pull), goal = new Vector3(s.x, s.y, s.z), speed = this.pos.distanceTo(goal) * pull;
-    this.pos.lerp(goal, k);
+    if (s.rd) this.follow(dt, s);
+    else {
+      this.track = null;
+      this.pos.lerp(goal, k);
+    }
     this.yaw += (MathUtils.euclideanModulo(s.yaw - this.yaw + Math.PI, Math.PI * 2) - Math.PI) * k;
     this.tag.textContent = s.name;
     placeOnScreen(this.tag, this.pos.clone().setY(this.pos.y + (m?.height ?? STANDIN_HEIGHT) + 0.35), camera);
@@ -163,6 +179,17 @@ export class RemotePlayer {
     }
     m.object.position.copy(this.pos);
     m.object.rotation.set(0, this.yaw, 0);
+    if ((s.rd || "") !== (this.ride?.kind ?? "")) {
+      this.ride?.dispose();
+      this.ride = s.rd ? new Ride(m, s.rd) : null;
+      this.weaponKey = "";
+    }
+    if (this.ride) {
+      m.object.position.y += this.ride.lift;
+      m.object.rotation.y += this.ride.turn;
+      leanOver(m.object, this.yaw, this.lean);
+      this.ride.update(dt, this.speed, this.lean, this.pos.y);
+    }
     if (this.rollT >= 0 && (this.rollT += dt) >= ROLL_TIME) this.rollT = -1;
     if (this.rollT >= 0) rollOver(m.object, this.yaw, this.rollT, m.height);
     if (s.hp <= 0) {
@@ -175,7 +202,7 @@ export class RemotePlayer {
       void m.play(s.m, { fade: 0.2 });
     }
     // Their things take the look of the place, like yours.
-    const place = `@${look()}`, wk = s.w + place;
+    const place = `@${look()}`, wk = s.rd ? "riding" : s.w + place;
     if (wk !== this.weaponKey) {
       this.weaponKey = wk;
       this.parts.find((p) => p.userData.weapon)?.removeFromParent();
@@ -197,6 +224,27 @@ export class RemotePlayer {
     if (this.castT >= 0 && (this.castT += dt) > 0.45) this.castT = -1;
     m.update(dt);
   }
+
+  private speed = 0;
+  /** In a race: they keep rolling between two messages, round the bend, instead of cutting across it. */
+  private follow(dt: number, s: PlayerState): void {
+    const target = { s: s.rp ?? 0, x: Math.hypot(s.x, s.z) - TRACK_R }, at = (this.track ??= { ...target });
+    const age = Math.min(1.2, (performance.now() - this.lastSeen) / 1000);
+    if (target.s !== this.heard.s) {
+      const gap = (performance.now() - this.heard.at) / 1000;
+      if (gap < 3) this.speed += (Math.max(0, Math.min(24, (target.s - this.heard.s) / Math.max(0.05, gap))) - this.speed) * 0.4;
+      this.heard = { s: target.s, at: performance.now() };
+    } else if (age > 0.4 && !this.relayed) this.speed *= 1 - Math.min(1, dt * 4);
+    const ahead = target.s + this.speed * age;
+    if (Math.abs(ahead - at.s) > LAP / 4) at.s = ahead;
+    at.s += this.speed * dt + (ahead - at.s) * Math.min(1, dt * 5);
+    const was = at.x;
+    at.x += (target.x - at.x) * Math.min(1, dt * 8);
+    this.lean += (Math.max(-1, Math.min(1, (at.x - was) / Math.max(dt, 0.001) / 6)) - this.lean) * Math.min(1, dt * 8);
+    const a = at.s / TRACK_R;
+    this.pos.set(Math.sin(a) * (TRACK_R + at.x), MathUtils.lerp(this.pos.y, s.y, Math.min(1, dt * 14)), Math.cos(a) * (TRACK_R + at.x));
+  }
+  private heard = { s: -1, at: 0 };
 
   private revive(): void {
     this.deadT = -1;

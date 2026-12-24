@@ -67,6 +67,11 @@ export class Multiplayer {
     // Invitations, and asking to join: friends only.
     n.on("invite", (m) => this.fromFriend(m, (name, from) => this.game.invited("invite", name, cleanTeam(m.code), from)));
     n.on("ask", (m) => this.fromFriend(m, (name, from) => this.game.invited("ask", name, "", from)));
+    n.on("race", (m) => this.game.racing.room.receive(String(m.from), m));
+    n.on("raceinvite", (m) => {
+      const from = String(m.from), pk = n.accountOf(from);
+      if (n.isMate(from) || this.game.isFriend(pk)) this.game.invited("race", this.nameOf(m), "", pk || from);
+    });
     // "I sent you a friend request" (or answered yours): only a nudge, the signed note itself is on the relays.
     n.on("friend", (m) => n.accountOf(String(m.from)) && this.game.friendNews());
     n.on("chat", (m) => {
@@ -101,6 +106,23 @@ export class Multiplayer {
   private fromFriend(m: NetMsg, then: (name: string, from: string) => void): void {
     const pk = this.net.accountOf(String(m.from));
     if (this.game.isFriend(pk)) then(this.nameOf(m), pk);
+  }
+
+  /** About a race on the ring: to everyone there. */
+  sendRace(m: NetMsg): void {
+    this.net.sendTo(m, this.net.peersIn("ring"));
+  }
+
+  /** Tell friends online and teammates that a race is waiting for them. Returns how many. */
+  inviteToRace(): number {
+    const m = { t: "raceinvite", name: this.game.playerName }, ring = new Set(this.net.peersIn("ring")), done = new Set<string>();
+    for (const [pk, o] of this.online()) if (this.game.isFriend(pk) && o.area !== "ring") {
+      this.sendFriend(pk, m);
+      done.add(pk);
+    }
+    const mates = this.net.members.map((x) => x.id).filter((id) => id !== this.net.id && !ring.has(id) && !done.has(this.net.accountOf(id)));
+    if (mates.length) this.net.sendTo(m, mates);
+    return done.size + mates.length;
   }
 
   /** A line of chat to my teammates and my friends who are online. */
@@ -200,6 +222,7 @@ export class Multiplayer {
     else if (m.t === "chat") this.game.chatReceived(name, text(m.text, 140));
     else if (m.t === "invite") this.game.invited("invite", name, cleanTeam(m.code), pk);
     else if (m.t === "ask") this.game.invited("ask", name, "", pk);
+    else if (m.t === "raceinvite") this.game.invited("race", name, "", pk);
   }
 
   /** Open the friends' mailbox with the account's key. */
@@ -346,6 +369,7 @@ export class Multiplayer {
         area: this.areaKey(), x: +p.position.x.toFixed(2), y: +p.position.y.toFixed(2), z: +p.position.z.toFixed(2),
         yaw: +p.yaw.toFixed(2), m: p.motion, atk: p.attackCount, st: p.style, cast: p.castCount, cr: p.ducking, ro: p.rollCount,
         name: g.playerName, skin: g.save.skin, w: p.weaponId, g: p.gear, hp: Math.round(p.hp), mhp: g.maxHp,
+        ...g.racing.state(),
         since: this.since, bf: g.unlockedFloors(), tf: teamLevel(g.unlockedFloors(), this.teamLevels()).floor,
       };
       if (g.isPlaying()) this.relay.tick({ t: "state", ...s }, this.net.id);

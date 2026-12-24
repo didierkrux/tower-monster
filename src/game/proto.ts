@@ -3,6 +3,7 @@
 
 import { CLOTHES, GEAR, MonsterKind, WEAPONS } from "./catalog";
 import { MOTION_NAMES, MotionName } from "../meebits/names";
+import { FINISH, RideKind, RIDES } from "./race";
 import type { PlayerState } from "./remote";
 
 export type Raw = Record<string, unknown>;
@@ -20,6 +21,7 @@ export function text(v: unknown, max: number): string {
 const GEAR_IDS = new Set<string>([...GEAR, ...CLOTHES].map((g) => g.id));
 const WEAPON_IDS = new Set(WEAPONS.map((w) => w.id));
 const MOTIONS = new Set<string>(MOTION_NAMES);
+const RIDE_IDS = new Set<string>(RIDES.map((r) => r.id));
 const KINDS = new Set<string>(["slime", "goblin", "bat", "golem", "shaman"]);
 
 /** The level and the room (0: the first) in a place's name, "floor:6" or "floor:6/2". Level 0: not in the levels. */
@@ -39,6 +41,7 @@ export function cleanState(m: Raw): PlayerState {
     w: WEAPON_IDS.has(m.w as string) ? (m.w as string) : WEAPONS[0].id,
     g: Array.isArray(m.g) ? m.g.filter((x): x is string => GEAR_IDS.has(x)).slice(0, 14) : [],
     hp: num(m.hp, 0, 1000, 100), mhp: num(m.mhp, 1, 1000, 100),
+    rr: text(m.rr, 16), rp: num(m.rp, 0, FINISH + 50), rd: RIDE_IDS.has(m.rd as string) ? (m.rd as RideKind) : "",
     since: num(m.since, 0, 1e14), tf: Math.round(num(m.tf, 1, 9999, 1)), bf: Math.round(num(m.bf, 0, 9999)),
   };
 }

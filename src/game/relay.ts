@@ -20,7 +20,7 @@ const FAST = RELAYS.filter((r) => !r.includes("nostr.net"));
 /** How often to tell the whole world, to say again who I am, and to send moves: on a floor together, moving, standing still. */
 const WORLD_MS = 20_000, HELLO_MS = 5000, FLOOR_MS = 220, MOVE_MS = 700, STILL_MS = 3000;
 /** Messages anyone may read; the rest is encrypted for the player it's for. */
-const OPEN = new Set(["state", "hello", "mon", "hit", "kill", "hurt", "shot", "friend"]);
+const OPEN = new Set(["state", "hello", "mon", "hit", "kill", "hurt", "shot", "friend", "race"]);
 
 export const isPublic = (area: string) => !!area && !area.startsWith("floor");
 

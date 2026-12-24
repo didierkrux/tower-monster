@@ -1,6 +1,7 @@
 import { DANCE_LIST, dancesAt, floorId, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, SPELLS, upgradeCost, WEAPON_MAX_LEVEL, WEAPONS } from "./catalog";
 import { getCopy, putCopy } from "./cloud";
 import type { FriendLink } from "./cloud";
+import type { RideKind } from "./race";
 import { cleanTeam } from "./identity";
 import { Guard, limitOf, mergeSessions, runningSession, Session } from "./playtime";
 import type { WalletMeebits } from "./wallet";
@@ -45,6 +46,9 @@ export interface SaveData {
   floor: number;
   bestFloor: number;
   seenWelcome: boolean;
+  /** what the player rides in the ring races, and how they went (`best`: ms) */
+  ride?: RideKind;
+  races?: { run: number; won: number; best: number };
   /** the first-steps advice already given */
   tips?: string[];
   /** has been to the moon */

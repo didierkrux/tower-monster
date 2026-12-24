@@ -43,7 +43,9 @@ import { DEATH_TIME, Soul } from "./dying";
 import { currentSeason } from "./season";
 import { baseShopDoor, buildMoon, MOON_SHOPS } from "./moon";
 import { buildMars, MARS_SHOPS } from "./mars";
-import { buildSaturn, SATURN_SHOPS } from "./saturn";
+import { Racing } from "./racing";
+import { buildRing } from "./ring";
+import { RING_GATE, buildSaturn, SATURN_SHOPS } from "./saturn";
 import { Saucer, SaucerFilm, type Film } from "./saucer";
 import { RocketFilm, Flight } from "./rocket";
 import { SpaceTrip } from "./space";
@@ -65,7 +67,7 @@ const VIEW_CFG: Record<View, { village: [number, number]; tower: [number, number
 };
 /** as low as the camera goes: just above the ground */
 const LOW_PITCH = 0.08;
-const OUTDOORS = ["village", "moon", "mars", "saturn"];
+const OUTDOORS = ["village", "moon", "mars", "saturn", "ring"];
 /** How close the camera starts behind a player who has just come out of a door. */
 const DOORWAY_DIST = 3;
 const FALL_CFG: [number, number] = [15, 0.2];
@@ -141,13 +143,14 @@ export class Game {
   private floor = 0;
   private cleared = false;
   readonly mp: Multiplayer;
+  readonly racing: Racing;
   /** seconds since dying */
   private deadFor = 0;
   private soul: Soul | null = null;
   private readonly timer = new Timer();
   private readonly camLook = new Vector3();
   /** camera position round the player (radians, 0 = on the +Z side), steered by the mouse */
-  private camYaw = LANDING_CAM_YAW;
+  camYaw = LANDING_CAM_YAW;
   private camDist = FALL_CFG[0];
   private camPitch = FALL_CFG[1];
   /** the player's own tilt (mouse up/down) and zoom (wheel) on top of the view */
@@ -197,6 +200,7 @@ export class Game {
     this.ui.onAccountButton(() => void this.switchAccount());
     setFaceMaker(drawFace);
     this.mp = new Multiplayer(this);
+    this.racing = new Racing(this);
     this.ui.onSoundButtons(() => (audio.setMusic(!audio.musicOn), this.settingLabels()), () => (audio.setSfx(!audio.sfxOn), this.settingLabels()));
     this.openChat = this.ui.onChat((text) => {
       if (!this.mp.canChat) {
@@ -806,7 +810,7 @@ export class Game {
   }
 
   /** Invitations and friend requests, waiting for the player to be free (not in a menu or a shop). */
-  private readonly pending: { kind: "invite" | "friend"; name: string; code: string; from: string; until: number }[] = [];
+  private readonly pending: { kind: "invite" | "friend" | "race"; name: string; code: string; from: string; until: number }[] = [];
   /** the friend (account) this player is joining */
   private joining: { id: string; name: string } | null = null;
 
@@ -823,11 +827,18 @@ export class Game {
   }
 
   /** A friend invites this player into their team, or is joining this player's (friends need no permission). */
-  invited(kind: "invite" | "ask", name: string, code: string, from: string): void {
+  invited(kind: "invite" | "ask" | "race", name: string, code: string, from: string): void {
     if (kind === "ask") {
       const already = this.mp.online().get(from)?.mate;
       this.mp.sendFriend(from, { t: "invite", code: this.mp.net.team || this.mp.createTeam(), name: this.playerName });
       if (!already) this.ui.toast(t("fr.joinedYou", { name }), t("team.joined.sub2"), 3);
+      return;
+    }
+    if (kind === "race") {
+      this.racing.invitedUntil = Date.now() + 180_000;
+      // Never in the middle of a fight or a race: the way there is in the Travel window.
+      if (this.area?.kind === "floor" || this.racing.running) return this.ui.toast(t("race.inviteTitle", { name }), t("race.inviteLater"), 4);
+      if (this.area?.kind !== "ring" && !this.pending.some((p) => p.kind === "race")) this.pending.push({ kind: "race", name, code: "", from, until: Date.now() + 60_000 });
       return;
     }
     if (!code) return;
@@ -843,18 +854,19 @@ export class Game {
   }
 
   private async showPending(): Promise<void> {
-    const p = this.pending.shift()!;
+    const p = this.pending.shift()!, race = p.kind === "race";
     this.ui.noBack();
     const friend = p.kind === "friend";
-    if (Date.now() > p.until || (friend && this.isFriend(p.from))) return;
+    if (Date.now() > p.until || (friend && this.isFriend(p.from)) || (race && (this.area?.kind === "ring" || this.area?.kind === "floor"))) return;
     this.mode = "busy";
     this.input.reset();
-    const yes = (await this.ui.dialog(t(friend ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t(friend ? "fr.askText" : "fr.inviteText")],
+    const yes = (await this.ui.dialog(t(race ? "race.inviteTitle" : friend ? "fr.askTitle" : "fr.inviteTitle", { name: p.name }), [t(race ? "race.inviteText" : friend ? "fr.askText" : "fr.inviteText")],
       [t(friend ? "fr.accept" : "fr.inviteYes"), t(friend ? "fr.later" : "fr.inviteNo")], undefined, "", { careful: true })) === 0;
     this.mode = "play";
     this.input.reset();
     if (!yes) return;
-    if (friend) void this.changeFriend(p.from, "request", p.name);
+    if (race) this.goRing();
+    else if (friend) void this.changeFriend(p.from, "request", p.name);
     else this.joinTeam(p.code, p.name);
   }
 
@@ -951,6 +963,7 @@ export class Game {
 
   private setArea(area: Area): void {
     this.mp?.arrived();
+    this.racing?.left();
     this.area?.dispose();
     this.area = area;
     this.ui.reward(null);
@@ -1067,7 +1080,25 @@ export class Game {
       backToEarth: () => this.fly("earth"),
       backToMars: () => this.fly("mars"),
       talk: () => void this.meetAliens(),
+      toRing: () => this.goRing(),
     });
+  }
+
+  /** Up to the race track, on Saturn's ring. A friend's invitation leads there even before reaching Saturn. */
+  goRing(): void {
+    this.go(() => buildRing({
+      race: () => this.racing.show(),
+      leave: () => (this.home === "saturn" ? this.goBase(new Vector3(RING_GATE.x - 6.2, 0, RING_GATE.z - 2.7), RING_GATE.yaw) : this.goOut()),
+    }), () => {
+      this.ui.toast(t("race.welcome"), t("race.welcome.sub"), 3);
+      setTimeout(() => this.area?.kind === "ring" && this.racing.show(), 1800);
+    });
+  }
+
+  /** A race moves the player and the camera (null: over). */
+  setFilm(film: Film | null): void {
+    this.film?.end();
+    this.film = film;
   }
 
   /** What the aliens have to say; the first time, they give their whistle. */
@@ -2547,7 +2578,8 @@ export class Game {
 
     if (p) {
       this.playerSounds(p);
-      const playing = this.mode === "play" && !this.ui.isPanelOpen && !this.timeUp;
+      const riding = this.racing.running; // on the ring: the race reads the keys itself
+      const playing = this.mode === "play" && !this.ui.isPanelOpen && !this.timeUp && !riding;
       const input = this.input;
       p.frozen = !playing || p.dead;
       if (playing && !p.falling && !p.dead) {
@@ -2665,6 +2697,7 @@ export class Game {
       this.updateSpellEffects(dt);
       this.updateRescue(dt);
       this.mp.update(dt);
+      this.racing.update();
       // The team moves on together: when one goes through the gate, everybody follows.
       if (playing && !p.dead && area.kind === "floor" && this.mp.mateRoom(this.floor) > this.room) this.enterRoom(this.room + 1);
 
@@ -2811,7 +2844,7 @@ export class Game {
     const area = this.area!;
     if (this.film) {
       this.film.shoot(cam, dt);
-      this.setFov(cam.aspect < 1 ? 58 : 44);
+      this.setFov(this.film.fov ?? (cam.aspect < 1 ? 58 : 44));
       this.stage.followWithSun(this.film.at.x, this.film.at.z);
       this.placeNameTag();
       return;

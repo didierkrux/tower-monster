@@ -23,7 +23,7 @@ const WORLD = import.meta.env.DEV ? "world-dev" : "world-v1";
 /** Messages only a team needs: sent to teammates alone, and only believed from teammates. */
 const TEAM_ONLY = new Set(["mon", "hit", "kill", "hurt", "shot"]);
 /** Everything another player may send. */
-const ALLOWED = new Set([...TEAM_ONLY, "state", "hello", "chat", "invite", "ask", "friend"]);
+const ALLOWED = new Set([...TEAM_ONLY, "state", "hello", "chat", "invite", "ask", "friend", "race", "raceinvite"]);
 
 export interface NetMsg {
   t: string;

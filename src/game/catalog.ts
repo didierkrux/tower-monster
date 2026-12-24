@@ -79,7 +79,7 @@ export function weaponTier(w: WeaponDef): Tier {
   return steps.find(([max]) => w.price <= max)?.[1] ?? "divine";
 }
 
-export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor" | "call";
+export type SpellKind = "projectile" | "nova" | "heal" | "shield" | "blink" | "meteor";
 
 export interface SpellDef {
   id: string;
@@ -118,12 +118,15 @@ export interface SpellDef {
   bolts?: boolean;
   /** blink: metres jumped forward (with `block`: a bubble goes up on arrival) */
   distance?: number;
-  /** not for sale: given during the story */
-  gift?: boolean;
 }
 
 /** The aliens' present, on arriving on Saturn. */
-export const WHISTLE = "whistle";
+export const WHISTLE = {
+  name: { fr: "Sifflet à antennes", en: "Whistle with antennas" } as Text,
+  desc: { fr: "Le cadeau des extraterrestres : siffle, et leur soucoupe vient te soigner et frapper les monstres un par un.", en: "The aliens' present: whistle, and their saucer comes to heal you and strike the monsters one by one." } as Text,
+  /** seconds between two calls, beams of the saucer, damage of each on Earth, health given back */
+  cooldown: 30, zaps: 6, damage: 60, heal: 60, color: 0x3affd8,
+};
 
 export const SPELLS: SpellDef[] = [
   { id: "fireball", icon: "fireball", name: { fr: "Boule de feu", en: "Fireball" }, desc: { fr: "Le sort de départ. Une boule de feu droit devant.", en: "Your first spell. A ball of fire straight ahead." }, price: 0,
@@ -157,9 +160,6 @@ export const SPELLS: SpellDef[] = [
     kind: "nova", mana: 45, cooldown: 5, damage: 65, color: 0xfff27a, radius: 7, push: 13, bolts: true },
   { id: "magic-blink", icon: "portal", name: { fr: "Téléportation magique", en: "Magic blink" }, desc: { fr: "Téléportation + bouclier : tu bondis, et une bulle arrête 50 % des dégâts pendant 5 secondes.", en: "Blink + shield: you leap, and a bubble stops 50% of damage for 5 seconds." }, price: 650,
     kind: "blink", mana: 35, cooldown: 8, damage: 0, color: 0xb07aff, distance: 6, duration: 5, block: 0.5 },
-  // Always last: it has no stand in the shop.
-  { id: WHISTLE, icon: "whistle", gift: true, name: { fr: "Sifflet à antennes", en: "Whistle with antennas" }, desc: { fr: "Le cadeau des extraterrestres : siffle, et leur soucoupe vient t'aider. Son rayon frappe les monstres un par un, puis te soigne.", en: "The aliens' present: whistle, and their saucer comes to help. Its beam strikes the monsters one by one, then heals you." }, price: 900,
-    kind: "call", mana: 40, cooldown: 30, damage: 60, color: 0x3affd8, count: 6, heal: 60 },
 ];
 
 /** How many spells can be on number keys (1-9); the rest stay in the bag. */

@@ -57,6 +57,8 @@ export interface SaveData {
   mars?: boolean;
   /** has been to Saturn */
   saturn?: boolean;
+  /** the aliens' whistle, their present on Saturn */
+  whistle?: boolean;
   /** best scores in the training rooms */
   training?: { archery?: number; sword?: number; spear?: number };
   /** the Meebits of the player's own wallet, wearable for free (null: disconnected) */
@@ -229,6 +231,15 @@ export function loadSave(id = current): SaveData {
     for (let l = WEAPON_MAX_LEVEL; l < level; l++) lastRefund += w ? upgradeCost(w.price, l) : 0;
     data.weapons[wid] = WEAPON_MAX_LEVEL;
   }
+  // The aliens' whistle was a spell at first; it's an object now. Its upgrades are paid back, once.
+  if (data.spells.whistle) {
+    if (!data.whistle) for (let l = 1; l < data.spells.whistle; l++) lastRefund += upgradeCost(900, l);
+    data.whistle = true;
+    data.spells = { ...data.spells };
+    delete data.spells.whistle;
+  }
+  data.spellSlots = data.spellSlots.filter((s) => s !== "whistle");
+  if (data.spell === "whistle") data.spell = data.spellSlots[0] ?? "fireball";
   // Spells too: up to 10 before, 5 now (the magic shop prices upgrades from at least 60).
   for (const [sid, level] of Object.entries(data.spells)) {
     if (level <= SPELL_MAX_LEVEL) continue;
@@ -358,6 +369,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     ...(newer.play || older.play ? { play: mergeSessions(newer.play, older.play) } : {}),
     ...(newer.tips || older.tips ? { tips: union(newer.tips, older.tips) } : {}),
     seenWelcome: !!(newer.seenWelcome || older.seenWelcome),
+    ...(newer.whistle || older.whistle ? { whistle: true } : {}),
     ...(newer.moon || older.moon ? { moon: true } : {}),
     ...(newer.mars || older.mars ? { mars: true } : {}),
     ...(newer.saturn || older.saturn ? { saturn: true } : {}),

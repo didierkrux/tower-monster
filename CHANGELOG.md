@@ -2,6 +2,14 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.65.1 · The whistle is an object
+
+_2026-12-24_
+
+- The aliens' whistle is no longer a spell: it's among the items in your bag and has its own slot at the bottom
+- Press U (or its slot) to whistle, without spending mana
+- If you had upgraded the whistle, your coins are given back
+
 ## 0.65.0 · Fairer races, with pushing
 
 _2026-12-24_

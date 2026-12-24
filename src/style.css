@@ -905,6 +905,10 @@ body.touch #slots { gap: 9px; }
 #touch .use { right: calc(var(--r) + 100px); bottom: calc(var(--b) + 148px); width: 68px; height: 68px; }
 #touch .dance { right: calc(var(--r) + 174px); bottom: calc(var(--b) + 80px); width: 56px; height: 56px; }
 @media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(6)) { gap: 5px; left: calc(50% - 20px); } }
+/* Everything in the bag, whistle included: seven slots, clear of the buttons on the right. */
+body.touch #slots:has(.slot:nth-child(7)) { gap: 6px; left: calc(50% - 20px); } body.touch #slots:has(.slot:nth-child(7)) .slot { width: 46px; }
+@media (max-width: 700px) { body.touch #slots:has(.slot:nth-child(7)) { gap: 4px; left: calc(50% - 42px); } }
+@media (max-width: 620px) { body.touch #slots:has(.slot:nth-child(7)) { left: calc(50% - 68px); } body.touch #slots:has(.slot:nth-child(7)) .slot { width: 40px; } }
 
 /* Climbing the stairs: the dark wipes down from the top, then leaves by the bottom. */
 #fade.up { opacity: 1; transform: translateY(-101%); transition: transform 0.33s ease-in; }

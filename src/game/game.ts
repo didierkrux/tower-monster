@@ -1046,6 +1046,11 @@ export class Game {
   private weaponHit(w: WeaponDef, level: number): number {
     return weaponDamage(w, level) * this.power;
   }
+  /** What each beam of the called saucer takes from a monster. */
+  get whistleHit(): number {
+    return WHISTLE.damage * this.power;
+  }
+
   spellHit(s: SpellDef, level: number): number {
     return spellDamage(s, level) * this.power;
   }
@@ -1103,12 +1108,10 @@ export class Game {
 
   /** What the aliens have to say; the first time, they give their whistle. */
   private async meetAliens(): Promise<void> {
-    const s = this.save, first = !s.spells[WHISTLE];
+    const s = this.save, first = !s.whistle;
     this.input.reset();
     if (first) {
-      s.spells[WHISTLE] = 1;
-      if (!s.spellSlots.includes(WHISTLE)) s.spellSlots.push(WHISTLE);
-      s.spell = WHISTLE;
+      s.whistle = true;
       writeSave(s);
       audio.play("whistle");
     }
@@ -1240,7 +1243,7 @@ export class Game {
 
   /** Just out of the saucer. */
   private async onSaturn(): Promise<void> {
-    if (!this.save.spells[WHISTLE]) await this.meetAliens();
+    if (!this.save.whistle) await this.meetAliens();
     this.landed();
   }
 
@@ -1872,7 +1875,7 @@ export class Game {
 
   private releaseSpell(): void {
     const spell = SPELLS.find((s) => s.id === this.save.spell)!;
-    audio.play(spell.kind === "call" ? "whistle" : "cast");
+    audio.play("cast");
     const level = this.save.spells[spell.id] ?? 1;
     const me = this.player.position;
     switch (spell.kind) {
@@ -1926,9 +1929,6 @@ export class Game {
         }
         break;
       }
-      case "call":
-        this.callAliens(spell, level);
-        break;
       case "heal": {
         const heal = Math.round(spell.heal! * spellPower(level));
         this.player.hp = Math.min(this.maxHp, this.player.hp + heal);
@@ -1944,12 +1944,21 @@ export class Game {
   /** The aliens, called with their whistle: the saucer above the player, how long it has been there, beams left. */
   private rescue: { ship: Saucer; area: Area; t: number; zaps: number; next: number; damage: number; heal: number; color: number; target: Monster | null } | null = null;
 
-  private callAliens(spell: SpellDef, level: number): void {
+  /** The aliens' whistle: an object, not a spell. No mana, but they need a while before coming back. */
+  whistle(): void {
+    const p = this.player;
+    if (!this.save.whistle || p.falling || p.dead || (this.cooldowns.whistle ?? 0) > 0) return;
+    this.cooldowns.whistle = WHISTLE.cooldown;
+    audio.play("whistle");
+    this.callAliens();
+  }
+
+  private callAliens(): void {
     this.rescue?.ship.group.removeFromParent();
     const ship = new Saucer(this.area!.group, 0, 0, this.camYaw, 30);
     ship.led = true;
     ship.group.scale.setScalar(0.5);
-    this.rescue = { ship, area: this.area!, t: 0, zaps: spell.count!, next: 1.1, damage: this.spellHit(spell, level), heal: Math.round(spell.heal! * spellPower(level)), color: spell.color, target: null };
+    this.rescue = { ship, area: this.area!, t: 0, zaps: WHISTLE.zaps, next: 1.1, damage: this.whistleHit, heal: WHISTLE.heal, color: WHISTLE.color, target: null };
     audio.play("saucer", 0.6);
   }
 
@@ -2599,6 +2608,7 @@ export class Game {
         if (input.wasPressed("KeyG")) this.danceNext();
         if (input.wasPressed("KeyB")) this.throwBomb();
         if (input.wasPressed("KeyN")) this.throwBomb("nuke");
+        if (input.wasPressed("KeyU")) this.whistle();
         if (input.wasPressed("KeyI")) this.openInventory();
         if (input.wasPressed("KeyP")) void this.openFriends();
         if (input.wasPressed("Enter")) this.openChat();
@@ -2771,6 +2781,7 @@ export class Game {
     if (s.potions.mana) slots.push({ key: "T", label: t("slot.mana"), color: "#5a8aff", thumb: itemThumb("mana-potion"), count: s.potions.mana });
     if (s.bombs) slots.push({ key: "B", label: t("slot.bomb"), color: "#ffb347", thumb: itemThumb("bomb"), count: s.bombs });
     if (s.nukes) slots.push({ key: "N", label: t("slot.nuke"), color: "#8aff3a", thumb: itemThumb("nuke"), count: s.nukes });
+    if (s.whistle) slots.push({ key: "U", label: t("slot.whistle"), color: hex(WHISTLE.color), thumb: iconUrl("whistle"), cooldown: (this.cooldowns.whistle ?? 0) / WHISTLE.cooldown });
     this.ui.setSlots(slots);
   }
 

@@ -232,7 +232,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
 
   // The goods.
   const interactables: Interactable[] = [];
-  const count = { armory: WEAPONS.length, magic: SPELLS.filter((s) => !s.gift).length, heal: ITEMS.length, skins: SKINS_ON_SHOW, gear: GEAR.length, clothes: CLOTHES.length }[kind];
+  const count = { armory: WEAPONS.length, magic: SPELLS.length, heal: ITEMS.length, skins: SKINS_ON_SHOW, gear: GEAR.length, clothes: CLOTHES.length }[kind];
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;

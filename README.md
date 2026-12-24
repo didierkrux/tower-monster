@@ -33,7 +33,7 @@ ever seen, one floor of monsters at a time.
   marked NASA, a little rain, the same shops, and a Martian look for everything (`martian.ts`, chosen by `look.ts`), 6 times stronger.
 - **Saturn**: beating Mars 10 brings the aliens (`saucer.ts`): their flying saucer comes down in front of the Tower, they wave the Meebit into
   the beam, and fly it to Saturn (`saturn.ts`): golden clouds, floating islands, the great ring across the sky, the same shops, and an alien
-  look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**: in trouble anywhere, whistle, and the saucer
+  look for everything (`saturnian.ts`), 9 times stronger. They give a **whistle with antennas**, an object kept in the bag: in trouble anywhere, whistle (U), and the saucer
   comes to heal you and zap the monsters around.
 - **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
   skateboard** (`rides.ts`), with obstacles to dodge or jump, surprises that appear in front of you, and
@@ -51,7 +51,7 @@ with the best buy for your coins (or the next one to save up for), and says how 
 | Shop | What it sells |
 |---|---|
 | Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Upgraded up to three stars |
-| Spells | 15 spells, four of them mixes of two others, plus the aliens' whistle, a gift from Saturn. Upgraded up to five stars |
+| Spells | 15 spells, four of them mixes of two others. Upgraded up to five stars |
 | Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
 | Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |
 | Clothes | cap, beanie, t-shirt, summer shirt, sweater, shorts, ripped jeans, high-tops. They fit any Meebit (`clothes.ts`); armour under them still protects |

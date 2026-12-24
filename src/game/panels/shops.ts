@@ -1,7 +1,7 @@
 import { hex } from "../hex";
 import { iconUrl } from "../icons";
 import { checkToken } from "../../meebits";
-import { skinPrice, DANCE_LIST, danceLevel, wornArmor, GEAR, WEAPON_MAX_LEVEL, ITEMS, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, blinkDistance, spellPower, SPELLS, stars, upgradeCost, WEAPONS, weaponTier, skinLabel, CLOTHES } from "../catalog";
+import { skinPrice, DANCE_LIST, danceLevel, wornArmor, GEAR, WEAPON_MAX_LEVEL, ITEMS, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, blinkDistance, spellPower, SPELLS, stars, upgradeCost, WEAPONS, weaponTier, skinLabel, CLOTHES, WHISTLE } from "../catalog";
 import { meebitType, TYPE_COUNT, TYPE_TIER } from "../meebitTypes";
 import { writeSave } from "../save";
 import { itemThumb, meebitThumb } from "../thumbs";
@@ -56,8 +56,7 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
         const owned = level !== undefined;
         const cost = owned ? upgradeCost(sp.price || 60, level) : sp.price;
         const actions: Card["actions"] = [];
-        if (!owned && sp.gift) actions.push({ label: t("shop.gift"), disabled: true, onClick: () => {} });
-        else if (!owned) {
+        if (!owned) {
           actions.push({ label: game.priceLabel(t("shop.learn"), sp.price), primary: true, disabled: s.coins < sp.price, onClick: () => {
             if (!game.spend(sp.price)) return;
             s.spells[sp.id] = 1;
@@ -82,13 +81,12 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
           ? [t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) }), ...(sp.regen ? [t("stat.regen", { n: Math.round(sp.regen * spellPower(level ?? 1)), s: sp.duration ?? 5 })] : [])]
           : sp.kind === "shield" ? [t("stat.shield", { n: Math.round((sp.block ?? 0.7) * 100), s: sp.duration ?? 5 })]
           : sp.kind === "blink" ? [t("stat.blink", { n: +blinkDistance(sp, level ?? 1).toFixed(1) }), ...(sp.block ? [t("stat.shield", { n: Math.round(sp.block * 100), s: sp.duration ?? 5 })] : [])]
-          : sp.kind === "call" ? [t("stat.zaps", { n: sp.count!, dmg: game.spellHit(sp, level ?? 1) }), t("stat.heals", { n: Math.round(sp.heal! * spellPower(level ?? 1)) })]
           : [t("stat.damage", { n: game.spellHit(sp, level ?? 1) + (sp.count && sp.count > 1 ? ` ×${sp.count}` : "") })];
         stats.push(t("stat.mana", { n: sp.mana }), t("stat.cooldown", { n: sp.cooldown }));
         const slot = s.spellSlots.indexOf(sp.id);
         return {
           title: tr(sp.name), desc: tr(sp.desc), icon: hex(sp.color), thumb: images ? itemThumb(sp.id) : undefined, stats, actions,
-          cost: level === SPELL_MAX_LEVEL || (sp.gift && !owned) ? undefined : cost, gain: owned || sp.gift ? undefined : sp.price,
+          cost: level === SPELL_MAX_LEVEL ? undefined : cost, gain: owned ? undefined : sp.price,
           badge: owned ? `${stars(level, SPELL_MAX_LEVEL)} · ${game.spellKey(slot)}${s.spell === sp.id ? t("shop.selected") : ""}` : undefined,
         };
       }) };
@@ -234,6 +232,8 @@ export function openInventory(game: Game): void {
         actions: [{ label: t("inv.drink"), primary: true, disabled: !s.potions.mana || game.player.mana >= game.player.maxMana, onClick: () => game.usePotion("mana") }] },
       { tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "bomb")!.name), thumb: itemThumb("bomb"), icon: "#1d1a26", badge: `×${s.bombs}`, desc: t("inv.bombHint"), actions: [] },
       ...(s.nukes ? [{ tab: t("inv.items"), title: tr(GEAR.find((g) => g.id === "nuke")!.name), thumb: itemThumb("nuke"), icon: "#6a9a3a", badge: `×${s.nukes}`, desc: t("inv.nukeHint"), actions: [] }] : []),
+      ...(s.whistle ? [{ tab: t("inv.items"), title: tr(WHISTLE.name), thumb: iconUrl("whistle"), icon: hex(WHISTLE.color), badge: t("inv.gift"), desc: `${tr(WHISTLE.desc)} ${t("inv.whistleHint")}`,
+        stats: [t("stat.heals", { n: WHISTLE.heal }), t("stat.zaps", { n: WHISTLE.zaps, dmg: game.whistleHit }), t("stat.cooldown", { n: WHISTLE.cooldown })], actions: [] }] : []),
     );
     const worn = wornArmor(s.gear);
     for (const g of GEAR.filter((g) => g.kind !== "bomb" && s.gear.includes(g.id))) {

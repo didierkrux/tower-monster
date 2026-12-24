@@ -58,3 +58,19 @@ test("each account keeps its own team, until it leaves", () => {
   deleteAccount(a.id);
   expect(loadTeam(a.id)).toBeNull();
 });
+
+test("the whistle, once a spell, becomes an object: upgrades paid back once", () => {
+  const a = createAccount("Zed");
+  if (typeof a === "string") throw new Error(a);
+  useAccount(a.id);
+  const old = { ...newSave(), coins: 100, spells: { fireball: 2, whistle: 3 }, spellSlots: ["fireball", "whistle"], spell: "whistle" };
+  writeSave(old);
+  const now = loadSave();
+  expect(now).toMatchObject({ whistle: true, spells: { fireball: 2 }, spellSlots: ["fireball"], spell: "fireball" });
+  expect(now.spells).not.toHaveProperty("whistle");
+  expect(now.coins).toBeGreaterThan(100);
+  // Another device still has the old game: the whistle stays an object, and nothing is paid twice.
+  writeSave(mergeSaves(now, old));
+  expect(loadSave()).toMatchObject({ whistle: true, coins: now.coins, spellSlots: ["fireball"] });
+  expect(loadSave().spells).not.toHaveProperty("whistle");
+});

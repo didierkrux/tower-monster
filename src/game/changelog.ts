@@ -5,6 +5,11 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.65.1", date: "2026-12-24", title: { fr: "Le sifflet est un objet", en: "The whistle is an object" }, items: [
+    { fr: "Le sifflet des extraterrestres n'est plus un sort : il est dans les objets de ton sac et a sa propre case en bas", en: "The aliens' whistle is no longer a spell: it's among the items in your bag and has its own slot at the bottom" },
+    { fr: "Touche U (ou sa case) pour siffler, sans dépenser de mana", en: "Press U (or its slot) to whistle, without spending mana" },
+    { fr: "Si tu avais amélioré le sifflet, tes pièces te sont rendues", en: "If you had upgraded the whistle, your coins are given back" },
+  ] },
   { version: "0.65.0", date: "2026-12-24", title: { fr: "Des courses plus justes, et on se pousse", en: "Fairer races, with pushing" }, items: [
     { fr: "Pousse un adversaire à côté de toi : touche E, ou le bouton main sur téléphone. Les extraterrestres poussent aussi !", en: "Push a rival beside you: the E key, or the hand button on a phone. The aliens push too!" },
     { fr: "Plus de faux départs : tout le monde part au même instant, même avec une connexion lente", en: "No more false starts: everyone leaves at the same instant, even on a slow connection" },

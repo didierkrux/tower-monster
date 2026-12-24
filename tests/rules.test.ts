@@ -162,8 +162,7 @@ test("a place in the levels says which level and which room", async () => {
   for (const a of ["village", "floor:", "floor:6/22", "floor:x"]) expect(floorIn(a)).toEqual({ floor: 0, room: 0 });
 });
 
-test("the aliens' whistle is a present: last of the spells, never on sale", async () => {
-  const { SPELLS, WHISTLE } = await import("../src/game/catalog");
-  expect(SPELLS.filter((s) => s.gift).map((s) => s.id)).toEqual([WHISTLE]);
-  expect(SPELLS[SPELLS.length - 1].id).toBe(WHISTLE);
+test("the aliens' whistle is an object, not a spell", async () => {
+  const { SPELLS } = await import("../src/game/catalog");
+  expect(SPELLS.some((s) => s.id === "whistle")).toBe(false);
 });

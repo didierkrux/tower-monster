@@ -19,6 +19,7 @@ import { look } from "./look";
 import { lunarItem } from "./lunar";
 import { martianItem } from "./martian";
 import { saturnianItem } from "./saturnian";
+import { meteoricItem } from "./meteoric";
 import { solarItem } from "./solar";
 import { buildWeapon } from "./weapons";
 
@@ -33,7 +34,7 @@ export interface ShopRoomActions {
 }
 
 /** On the moon, wood and iron become a space base's white panels, and lamps burn cold; on Mars, clay and copper;
- * on Saturn, gold and violet; on the Sun, white gold and fire. */
+ * on Saturn, gold and violet; on the Sun, white gold and fire; on the Meteorite, black rock and lava. */
 const CLAY: Record<number, number> = {
   0x8a5a30: 0xd98a5a, 0x5a3a20: 0x6a3022, 0x6b4a2b: 0xe8b88a, 0x8a6538: 0xf6d8b0, 0x7a5530: 0xd98a5a, 0x4a3020: 0x8a4a34,
   0x3a3a42: 0x8a4a34, 0x2a2a32: 0x5a2a1e, 0xd8c8a0: 0xf6d8b0,
@@ -46,12 +47,16 @@ const SUNLIT: Record<number, number> = {
   0x8a5a30: 0xffc83a, 0x5a3a20: 0x8a3410, 0x6b4a2b: 0xffe9a8, 0x8a6538: 0xfff4d0, 0x7a5530: 0xffc83a, 0x4a3020: 0xa8481a,
   0x3a3a42: 0xa8481a, 0x2a2a32: 0x5a1e08, 0xffe9a8: 0xffffff, 0xd8c8a0: 0xfff4d0,
 };
+const CHARRED: Record<number, number> = {
+  0x8a5a30: 0x6e6976, 0x5a3a20: 0x26222b, 0x6b4a2b: 0x5c5764, 0x8a6538: 0xa8a3ae, 0x7a5530: 0x5c5764, 0x4a3020: 0x37323d,
+  0x3a3a42: 0x37323d, 0x2a2a32: 0x15121a, 0xffe9a8: 0xffa040, 0xd8c8a0: 0xa8a3ae,
+};
 const BASE: Record<number, number> = {
   0x8a5a30: 0xc4c9d8, 0x5a3a20: 0x7d84a0, 0x6b4a2b: 0xd8dbe4, 0x8a6538: 0xf2f4f8, 0x7a5530: 0xd8dbe4, 0x4a3020: 0x9aa0b4,
   0x3a3a42: 0x9aa0b4, 0x2a2a32: 0x6a7084, 0xffe9a8: 0xdff6ff, 0xd8c8a0: 0xf2f4f8,
 };
 const box: typeof plainBox = (parent, w, h, d, color, x, y, z, opts) => {
-  if (look() !== "moon") return plainBox(parent, w, h, d, { earth: undefined, mars: CLAY, saturn: GILT, sun: SUNLIT }[look() as "mars"]?.[color] ?? color, x, y, z, opts);
+  if (look() !== "moon") return plainBox(parent, w, h, d, { earth: undefined, mars: CLAY, saturn: GILT, sun: SUNLIT, meteor: CHARRED }[look() as "mars"]?.[color] ?? color, x, y, z, opts);
   return plainBox(parent, w, h, d, BASE[color] ?? color, x, y, z, color === 0xffe9a8 ? { ...opts, emissive: 0x8fd8ff } : opts);
 };
 
@@ -141,14 +146,14 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
 }
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
-  const place = look(), moon = place === "moon", mars = place === "mars", saturn = place === "saturn", sun = place === "sun";
+  const place = look(), moon = place === "moon", mars = place === "mars", saturn = place === "saturn", sun = place === "sun", meteor = place === "meteor";
   [W, D] = kind === "armory" ? [32.2, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : kind === "skins" || kind === "magic" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "gear" ? gridSlots() : SLOTS;
   const group = new Group();
   const keep = new Set<Object3D>();
   // On the moon: the base's dark violet walls, and a shopkeeper in a space suit.
-  const theme = moon ? { ...THEMES[kind], wall: 0x5a5488, floor: 0x3a3658 } : mars ? { ...THEMES[kind], wall: 0xa85c40, floor: 0x5e2c20 } : saturn ? { ...THEMES[kind], wall: 0x6a5aa8, floor: 0x3a2f68 } : sun ? { ...THEMES[kind], wall: 0xd8742a, floor: 0x6a2c10 } : THEMES[kind];
+  const theme = moon ? { ...THEMES[kind], wall: 0x5a5488, floor: 0x3a3658 } : mars ? { ...THEMES[kind], wall: 0xa85c40, floor: 0x5e2c20 } : saturn ? { ...THEMES[kind], wall: 0x6a5aa8, floor: 0x3a2f68 } : sun ? { ...THEMES[kind], wall: 0xd8742a, floor: 0x6a2c10 } : meteor ? { ...THEMES[kind], wall: 0x4a4552, floor: 0x26222b } : THEMES[kind];
   const rand = seeded(kind.length * 17 + 3);
   const colliders: Collider[] = [];
   const npcs: Npc[] = [];
@@ -203,7 +208,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   );
 
   // Counter and shopkeeper.
-  box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : mars ? 0xd98a5a : saturn ? 0xe8c078 : sun ? 0xffd86a : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
+  box(group, 5, 1.1, 1, vary(moon ? 0xd8dbe4 : mars ? 0xd98a5a : saturn ? 0xe8c078 : sun ? 0xffd86a : meteor ? 0x6e6976 : 0x6b4a2b, 0.1, rand), 0, 0.55, counterZ);
   box(group, 5.2, 0.12, 1.2, 0x8a6538, 0, 1.16, counterZ);
   if (moon) for (const [x, y, z] of [[1.75, 1.31, 0.1], [2.05, 1.31, 0], [1.9, 1.48, 0.05]]) box(group, 0.19, 0.19, 0.19, 0xe4e2f2, x, y, counterZ + z, { emissive: 0x8a86b0, glow: 0.5 }); // little moons
   else box(group, 0.3, 0.3, 0.3, 0xffd23f, 1.9, 1.37, counterZ, { emissive: 0xc98a00, glow: 0.6 }); // a little pile of coins
@@ -384,7 +389,7 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
     case "heal": {
       const id = ITEMS[i].id;
       if (look() !== "earth") {
-        g.add({ moon: lunarItem, mars: martianItem, saturn: saturnianItem, sun: solarItem }[look() as "moon"](id));
+        g.add({ moon: lunarItem, mars: martianItem, saturn: saturnianItem, sun: solarItem, meteor: meteoricItem }[look() as "moon"](id));
         break;
       }
       if (id === "heart") {
@@ -413,6 +418,7 @@ const ALTAR_STYLE: Record<Planet, { foot: number; block: number; light: number; 
   mars: { foot: 0x43201a, block: 0xa8482a, light: 0xff5a2a, low: 0x8a3f2a, mid: 0xc4552c, crown: 0x8a3f2a, tip: 0xff5a2a, drape: 0x5e1c14, disc: 0xd8603a, spots: 0x8a3f2a },
   saturn: { foot: 0x231a45, block: 0x5a3d9a, light: 0x3affd8, low: 0xe8b84a, mid: 0x5a3d9a, crown: 0xe8b84a, tip: 0x3affd8, drape: 0x2f2360, disc: 0xf0d090, spots: 0xc89a50 },
   sun: { foot: 0x5a1e08, block: 0xe8641a, light: 0xffd23a, low: 0x8a2f10, mid: 0xff8a1a, crown: 0xffc02a, tip: 0xfff06a, drape: 0x8a2410, disc: 0xffc02a, spots: 0xffee9a },
+  meteor: { foot: 0x15121a, block: 0x37323d, light: 0xff5a10, low: 0x26222b, mid: 0x5c5764, crown: 0x26222b, tip: 0xffc020, drape: 0x4a1408, disc: 0x4a4552, spots: 0xff5a10 },
 };
 
 /** The altar of a planet's strongest weapon: a glowing block of that planet, four pillars leaning in over the weapon, and the planet on the wall. */
@@ -425,13 +431,13 @@ function altar(group: Group, planet: Planet, z: number): void {
     box(group, 1.84, 0.05, 0.06, c.light, x, 0.4, z + s * 0.91, light); // streams of light at the foot
     box(group, 0.06, 0.05, 1.84, c.light, x + s * 0.91, 0.4, z, light);
   }
-  // Pillars: trees on Earth, masts on the Moon, rocks full of lava on Mars, ringed columns on Saturn, torches on the Sun.
+  // Pillars: trees on Earth, masts on the Moon, rocks full of lava on Mars, ringed columns on Saturn, torches on the Sun, black rocks on fire on the Meteorite.
   const leafy = planet === "earth" || planet === "sun", tip = planet === "earth" ? { shadow: false } : { emissive: c.tip, glow: 0.9, shadow: false };
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     box(group, 0.32, 1.5, 0.32, c.low, x + sx * 0.95, 0.75, z + sz * 0.95);
     box(group, 0.26, 1.1, 0.26, c.mid, x + sx * 0.88, 2.0, z + sz * 0.88);
     if (planet === "saturn") box(group, 0.62, 0.07, 0.62, c.crown, x + sx * 0.88, 2.1, z + sz * 0.88);
-    if (planet === "mars") box(group, 0.34, 0.1, 0.34, c.light, x + sx * 0.88, 1.75, z + sz * 0.88, light);
+    if (planet === "mars" || planet === "meteor") box(group, 0.34, 0.1, 0.34, c.light, x + sx * 0.88, 1.75, z + sz * 0.88, light);
     box(group, leafy ? 0.6 : 0.34, leafy ? 0.55 : 0.7, leafy ? 0.6 : 0.34, c.crown, x + sx * 0.74, 2.9, z + sz * 0.74);
     box(group, leafy ? 0.36 : 0.2, 0.34, leafy ? 0.36 : 0.2, c.tip, x + sx * 0.66, 3.36, z + sz * 0.66, tip);
   }
@@ -463,9 +469,9 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
       }
       for (const a of ALTARS) altar(group, a.look, a.z);
-      // Anvil and barrel in the back corners, out of the aisles.
-      box(group, 1.0, 0.5, 0.6, 0x3a3a42, W / 2 - 1.6, 0.65, back + 1.2);
-      box(group, 0.6, 0.4, 0.4, 0x2a2a32, W / 2 - 1.6, 0.2, back + 1.2);
+      // Anvil and barrel in the back left corner, out of the aisles.
+      box(group, 1.0, 0.5, 0.6, 0x3a3a42, -W / 2 + 3.6, 0.65, back + 1.2);
+      box(group, 0.6, 0.4, 0.4, 0x2a2a32, -W / 2 + 3.6, 0.2, back + 1.2);
       box(group, 0.8, 1.0, 0.8, 0x7a5530, -W / 2 + 1.6, 0.5, back + 1.2);
       break;
     case "magic":

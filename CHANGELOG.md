@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.68.0 · The Meteorite!
+
+_2026-12-25_
+
+- After the Sun's 10 levels, a giant meteorite arrives, destroys the Sun and takes its place
+- The blast throws you above the Tower, and you fall back onto a new black and grey world, full of lava and volcanoes
+- 10 new levels, all the shops, and a look of rock and lava for your things
+- The Meteorite sword, 5% stronger than the Solar hammer, has its altar in the armory
+- On the Sun, the great rays in the sky can be seen at last
+
 ## 0.67.0 · A weapon for each planet, and stronger monsters
 
 _2026-12-25_

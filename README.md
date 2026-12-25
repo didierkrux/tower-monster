@@ -24,7 +24,7 @@ ever seen, one floor of monsters at a time.
   with its own big attacks (ground slam, charge, barrage) announced by a red shape on the ground. If you die, you lose nothing: the
   game says what beat you and how to beat it, and after three defeats in a row on a level it helps a little.
 - **First steps**: a green arrow leads new players to the Tower, then to the armory; short tips come up when they are useful.
-- **Levels** are picked on a map of the five planets, each with a button to go there, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, Mars 1 to 10, Saturn 1 to 10, then the Sun 1 to 10. Beating Sun 10 ends the Tower for now ("the next planet is coming soon"). Each
+- **Levels** are picked on a map of the six planets, each with a button to go there, and shown as a planet and a number (`levels.ts`): Earth 1 to 10, the Moon 1 to 10, Mars 1 to 10, Saturn 1 to 10, the Sun 1 to 10, then the Meteorite 1 to 10. Beating Meteorite 10 ends the Tower for now ("the next planet is coming soon"). Each
   has its own theme: a name, colours, scenery and something in the air (`themes.ts`, drawn by `scenery.ts`).
 - **The Moon**: after Earth's 10 levels, the portal flies you through a vortex (`space.ts`, `moon.ts`) to low gravity, space versions of
   everything you own that hit 3 times harder (`lunar.ts`), a base with the same shops, and a lunar Tower.
@@ -38,6 +38,9 @@ ever seen, one floor of monsters at a time.
 - **The Sun**: beating Saturn 10 brings a round metal platform with rings turning round it (`platform.ts`). It lifts the Meebit to the Sun
   (`sun.ts`): boiling yellow ground, rays of light, arches of fire, the same shops, a look of fire for everything (`solar.ts`), 12 times stronger.
   On landing, shards of fire whirl round the Meebit and leave the **Sun boots** on its feet, worn on the Sun from then on. The platform then flies off.
+- **The Meteorite**: beating Sun 10 brings a giant meteorite (`impact.ts`): it strikes the Sun, the blast throws the Meebit higher than the Tower,
+  the Sun bursts and the rock takes its place, then the Meebit falls onto it (`meteor.ts`): black and grey rock, streaks of lava, volcanoes, the
+  same shops, a look of rock and lava for everything (`meteoric.ts`), 15 times stronger. The burning stone on the Sun plays the trip again.
 - **The blue portal** outside on every planet but Earth leads to any planet already visited, through the vortex.
 - **Races on Saturn's ring** (`ring.ts`, `racing.ts`): through the golden "Races" portal. Two laps on an ice track, on **rollers, a bike or a
   skateboard** (`rides.ts`), with obstacles to dodge or jump, surprises that appear in front of you, and
@@ -54,7 +57,7 @@ with the best buy for your coins (or the next one to save up for), and says how 
 
 | Shop | What it sells |
 |---|---|
-| Armory | 20 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, then the Sword of the Earth and one weapon unlocked by each planet reached, 5% stronger than the one before. Upgraded up to three stars |
+| Armory | 21 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, then the Sword of the Earth and one weapon unlocked by each planet reached, 5% stronger than the one before. Upgraded up to three stars |
 | Spells | 15 spells, four of them mixes of two others. Upgraded up to five stars |
 | Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
 | Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |
@@ -66,7 +69,7 @@ Skins and weapons have a rank, from Common to Divine. Meebit types come from the
 
 ### Playing together
 
-- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn and its ring, on the Sun, in the reception and in the shops. On the floors, only your team: you
+- **Everyone sees everyone** in the village, on the Moon, on Mars, on Saturn and its ring, on the Sun, on the Meteorite, in the reception and in the shops. On the floors, only your team: you
   fight the same monsters, and each one beaten pays everybody.
 - **Teams**: the **Play together** button (top of the screen, key P, also first in the menu) is the one place for it: send an invitation link (a team is made by itself), press the button on a friend's card, or all type the same **team name**. Any
   number of players. Each account stays in its team on that device until it leaves.

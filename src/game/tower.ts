@@ -32,6 +32,7 @@ const VIEWS: Record<Planet, Omit<View, "height">> = {
   mars: { sky: 0xe0a070, ground: 0xa5472a },
   saturn: { sky: 0x5a62b8, ground: 0xe0b060, stars: true },
   sun: { sky: 0xffd86a, ground: 0xff9a1a },
+  meteor: { sky: 0x3a1a18, ground: 0x37323d, stars: true },
 };
 const viewFrom = (planet: Planet, height: number): View => ({ ...VIEWS[planet], height });
 

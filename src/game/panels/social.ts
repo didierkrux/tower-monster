@@ -45,7 +45,7 @@ export async function openFriends(game: Game): Promise<void> {
       return at ? t("fr.lastSeen", { when: ago(at, getLang()) }) : t("fr.offline");
     }
     const a = r.area;
-    return t("fr.online", { where: a.startsWith("floor:") ? game.floorTitle(floorIn(a).floor) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : a === "saturn" ? t("saturn.name") : a === "sun" ? t("sun.name") : a === "ring" ? t("race.place") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
+    return t("fr.online", { where: a.startsWith("floor:") ? game.floorTitle(floorIn(a).floor) : a.startsWith("shop") ? t("fr.inShop") : a === "lobby" ? t("lobby.name") : a === "moon" ? t("moon.name") : a === "mars" ? t("mars.name") : a === "saturn" ? t("saturn.name") : a === "sun" ? t("sun.name") : a === "meteor" ? t("meteor.name") : a === "ring" ? t("race.place") : t("village.name") }) + (r.cutOff ? ` ${t("fr.far")}` : "");
   };
   const myCode = friendCode(game.myId);
   const cards = (): Card[] => {

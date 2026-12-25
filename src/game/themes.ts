@@ -4,7 +4,7 @@ import type { Text } from "./i18n";
 import type { Air, Prop } from "./scenery";
 
 /** The planets, in the order they are reached. */
-export const PLANETS = ["earth", "moon", "mars", "saturn", "sun"] as const;
+export const PLANETS = ["earth", "moon", "mars", "saturn", "sun", "meteor"] as const;
 export type Planet = (typeof PLANETS)[number];
 export interface Theme { name: Text; stands: Prop; edges: Prop; air: Air; floor: number; wall: number; accent: number; tint: number }
 
@@ -69,9 +69,21 @@ La Pluie d'étoiles|The Star Rain|crystal|neon|rain|5a2a4a|3e1a38|ffe45a|ffb8e0
 L'Aurore|The Aurora|ice|cloud|sprinkle|f0b8a0|c87a8a|fff0b0|ffd8e0
 La Couronne du Soleil|The Sun's Crown|chess|candle|sprinkle|d89a2a|9a3a1a|fff4d0|ffe07a`;
 
+const METEOR = `
+La Plaine de cendres|The Ash Plain|spire|bones|dust|3f3a46|2a2630|ff6a1a|5c5764
+Les Fissures de lave|The Lava Cracks|pillar|crystal|ember|2e282e|1e1a20|ff4a10|6a3a30
+Le Cimetière des comètes|The Comet Graveyard|ice|ruin|snow|4a5060|2a2e3a|8ad8ff|c8e0f0
+La Carrière de fer cosmique|The Cosmic Iron Quarry|drill|barrels|dust|5a4a40|3a2c28|ffb02a|8a7a70
+La Forge noire|The Black Forge|gears|pipes|ember|332c34|221c24|ff8a1a|7a7480
+La Forêt calcinée|The Burnt Forest|bare|mushroom|ember|3a2e2e|241c1e|ff7a2a|2a2228
+La Vallée des dinosaures|The Valley of the Dinosaurs|bones|jungle|fly|5a5a3a|3e3a2a|ffd84a|e8dcc0
+L'Averse de feu|The Shower of Fire|crystal|rocket|rain|2c2434|1c1626|ff5a3a|ff9a3a
+Le Lac de magma|The Magma Lake|totem|candle|sprinkle|5a2418|2c1412|ffc83a|3f3a46
+Le Cœur de la météorite|The Heart of the Meteorite|knight|lantern|ember|2a2228|18141c|ff4a10|4a4552`;
+
 const parse = (rows: string): Theme[] => rows.trim().split("\n").map((row) => {
   const [fr, en, stands, edges, air, ...colors] = row.split("|"), [floor, wall, accent, tint] = colors.map((c) => parseInt(c, 16));
   return { name: { fr, en }, stands: stands as Prop, edges: edges as Prop, air: air as Air, floor, wall, accent, tint };
 });
 
-export const THEMES: Record<Planet, Theme[]> = { earth: parse(EARTH), moon: parse(MOON), mars: parse(MARS), saturn: parse(SATURN), sun: parse(SUN) };
+export const THEMES: Record<Planet, Theme[]> = { earth: parse(EARTH), moon: parse(MOON), mars: parse(MARS), saturn: parse(SATURN), sun: parse(SUN), meteor: parse(METEOR) };

@@ -20,6 +20,8 @@ export interface SunActions {
   openShop(kind: ShopKind): void;
   /** the portal: any planet already visited */
   choosePlanet(): void;
+  /** the meteorite (null: not yet) */
+  toMeteor: (() => void) | null;
 }
 
 const RADIUS = 32;
@@ -27,6 +29,8 @@ const LIGHT = 0xfff2a0, YELLOW = 0xffd21e, ORANGE = 0xff8a1a, RED = 0xe8481a, BR
 /** Where the platform comes down; it flies off again. */
 const PAD = { x: 9, z: 18 };
 const PORTAL = { x: -9, z: 18.5 };
+/** A piece of the meteorite, fallen ahead of it. */
+const STONE = { x: 16.5, z: 18 };
 
 export const SUN_SHOPS: BaseShop[] = [
   { kind: "armory", x: 18.5, z: -3, color: RED },
@@ -46,7 +50,7 @@ const CREW: { token: number; x: number; z: number; yaw: number; motion: MotionNa
 
 /** The sky: light everywhere, and long rays turning slowly from behind the Tower. */
 function sunSky(): Mesh<SphereGeometry, ShaderMaterial> {
-  const m = new Mesh(new SphereGeometry(420, 32, 20), new ShaderMaterial({
+  const m = new Mesh(new SphereGeometry(180, 32, 20), new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false, uniforms: { t: { value: 0 } },
     vertexShader: "varying vec3 d; void main() { d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `varying vec3 d; uniform float t;
@@ -66,21 +70,29 @@ function sunSky(): Mesh<SphereGeometry, ShaderMaterial> {
 
 /**
  * The game's film-like colours turn bright yellow into beige: here the scenery keeps its colours pure. Its
- * materials are shared with the rest of the game, so it gets its own.
+ * materials are shared with the rest of the game, so it gets its own. With `fire`, only what glows is changed, and
+ * glows by that much of what it did (the colours no longer soften the light).
  */
-function vivid(group: Group): void {
+export function vivid(group: Group, fire?: number): void {
   const own = new Map<Material, Material>();
   group.traverse((o) => {
     const m = o as Mesh<BufferGeometry, Material>;
     if (!m.isMesh) return;
+    const lit = m.material as MeshStandardMaterial;
+    if (fire && !(lit.emissive?.getHex() && lit.emissiveIntensity > 0)) return;
     if (!isShared(m.material)) {
       m.material.toneMapped = false;
+      if (fire && !own.has(m.material)) {
+        own.set(m.material, m.material);
+        lit.emissiveIntensity *= fire;
+      }
       return;
     }
     let c = own.get(m.material);
     if (!c) {
       own.set(m.material, (c = m.material.clone()));
       c.toneMapped = false;
+      if (fire) (c as MeshStandardMaterial).emissiveIntensity *= fire;
     }
     m.material = c;
   });
@@ -177,6 +189,15 @@ export function buildSun(actions: SunActions): Area {
   }
   colliders.push({ kind: "circle", x: 3, z: 23.6, r: 0.25 });
 
+  if (actions.toMeteor) {
+    disc(STONE.x, 0.09, STONE.z, 1.9, BROWN, 0x3a1204, 0.4);
+    for (let i = 0; i < 7; i++) {
+      const c = [0x26222b, 0x3f3a46, 0x5c5764][i % 3], s = 0.7 + rand() * 0.7;
+      box(group, s, s * 1.2, s, c, STONE.x + (rand() - 0.5) * 1.1, 0.35 + rand() * 0.6, STONE.z + (rand() - 0.5) * 1.1).rotation.set(rand(), rand() * 3, rand());
+    }
+    for (let i = 0; i < 4; i++) box(group, 0.13, 1.1 + rand() * 0.7, 0.13, i % 2 ? RED : ORANGE, STONE.x + (rand() - 0.5) * 1.3, 0.75, STONE.z + (rand() - 0.5) * 1.3, { emissive: 0xff4a10, glow: 1, shadow: false }).rotation.set(rand() - 0.5, rand() * 3, rand() - 0.5);
+    colliders.push({ kind: "circle", x: STONE.x, z: STONE.z, r: 1.1 });
+  }
 
   for (const s of SUN_SHOPS) {
     module(group, s, SUNNY_BASE);
@@ -236,6 +257,7 @@ export function buildSun(actions: SunActions): Area {
       at(0, TOWER_RADIUS + 1.3, 1.1, () => t("prompt.tower"), actions.enterTower),
       ...SUN_SHOPS.map((s) => Object.assign(at(s.x + Math.sin(shopYaw(s)) * 3.3, s.z + Math.cos(shopYaw(s)) * 3.3, 1, () => t(`prompt.${s.kind}` as Key), () => actions.openShop(s.kind)), { goal: s.kind })),
       at(PORTAL.x, PORTAL.z, 1.2, () => t("prompt.planets"), actions.choosePlanet),
+      ...(actions.toMeteor ? [at(STONE.x, STONE.z, 2.7, () => t("meteor.stone"), actions.toMeteor, false)] : []),
     ],
     spawn: new Vector3(0, 0, 12),
     spawnYaw: Math.PI,

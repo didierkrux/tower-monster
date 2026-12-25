@@ -86,6 +86,8 @@ export const WEAPONS: WeaponDef[] = [
     damage: 95 * STEP ** 3, range: 2.7, arc: 1.7, cooldown: 0.4, knockback: 4.5, style: "axe", color: 0xffd98a, handle: 0x5a3d9a, glow: true, planet: "saturn" },
   { id: "sun-hammer", name: { fr: "Marteau solaire", en: "Solar hammer" }, desc: { fr: "5 % plus fort que la hache saturnienne, et il garde ses étoiles.", en: "5% stronger than the Saturnian axe, and it keeps its stars." }, price: 12000,
     damage: 95 * STEP ** 4, range: 2.8, arc: 2.3, cooldown: 0.4, knockback: 6, style: "hammer", color: 0xfff06a, handle: 0x5a1e08, glow: true, planet: "sun" },
+  { id: "meteor-sword", name: { fr: "Épée météorite", en: "Meteorite sword" }, desc: { fr: "5 % plus forte que le marteau solaire, et elle garde ses étoiles.", en: "5% stronger than the Solar hammer, and it keeps its stars." }, price: 15000,
+    damage: 95 * STEP ** 5, range: 2.9, arc: 2, cooldown: 0.4, knockback: 4.5, style: "sword", color: 0xff5a10, handle: 0x26222b, glow: true, planet: "meteor" },
 ];
 
 /** Can it be bought yet? A planet's weapon comes out when you reach that planet. */
@@ -172,7 +174,7 @@ export const SPELLS: SpellDef[] = [
     kind: "nova", mana: 28, cooldown: 3.5, damage: 15, color: 0xd8f0ff, radius: 6, push: 14 },
   { id: "drain", icon: "drain", name: { fr: "Vol de vie", en: "Life drain" }, desc: { fr: "Un rayon qui te soigne de la moitié des dégâts qu'il fait.", en: "A bolt that heals you for half the damage it deals." }, price: 450,
     kind: "projectile", mana: 18, cooldown: 0.8, damage: 26, color: 0xff3a7a, speed: 20, lifesteal: 0.5 },
-  { id: "meteor", icon: "meteor", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
+  { id: "meteor", icon: "meteor-spell", name: { fr: "Pluie de météores", en: "Meteor shower" }, desc: { fr: "Des météores tombent du ciel sur les monstres.", en: "Meteors fall from the sky onto the monsters." }, price: 800,
     kind: "meteor", mana: 40, cooldown: 5, damage: 40, color: 0xff8a2a, radius: 1.8, count: 6 },
   // Mixes of two spells.
   { id: "frost-storm", icon: "blizzard", name: { fr: "Tempête givrée", en: "Frost storm" }, desc: { fr: "Tempête + givre : une explosion glacée qui ralentit tous les monstres autour de toi.", en: "Storm + frost: an icy explosion that slows every monster around you." }, price: 900,
@@ -351,14 +353,14 @@ export function skinLabel(token: number): `type.${MeebitType | "girl" | "boy"}` 
 export type MonsterKind = "slime" | "goblin" | "bat" | "golem" | "shaman";
 
 /**
- * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, Mars, Saturn, then the Sun. There used to be five times
+ * Players see a planet and a level on it: Earth 1 to 10, the Moon 1 to 10, Mars, Saturn, the Sun, then the Meteorite. There used to be five times
  * as many levels, and games saved then (here, online, on the leaderboard) still count that way. So the number
  * stored and shared, the "floor", goes up five at a time: 1, 6, 11… Any number in between means the same level.
  */
 export const LEVEL_STEP = 5;
 const LEVELS_PER_PLANET = 10;
 const startOf = (planet: Planet): number => PLANETS.indexOf(planet) * LEVELS_PER_PLANET * LEVEL_STEP + 1;
-export const MOON_FLOOR = startOf("moon"), MARS_FLOOR = startOf("mars"), SATURN_FLOOR = startOf("saturn"), SUN_FLOOR = startOf("sun");
+export const MOON_FLOOR = startOf("moon"), MARS_FLOOR = startOf("mars"), SATURN_FLOOR = startOf("saturn"), SUN_FLOOR = startOf("sun"), METEOR_FLOOR = startOf("meteor");
 /** The number kept by whoever has beaten every level there is, for now, and the last of these levels. */
 export const END_FLOOR = PLANETS.length * LEVELS_PER_PLANET * LEVEL_STEP + 1, LAST_FLOOR = END_FLOOR - LEVEL_STEP;
 /** A guardian waits every so many levels. */
@@ -409,7 +411,7 @@ export function hasGuardian(floor: number): boolean {
   return worldOf(floor) % GUARDIAN_EVERY === 0;
 }
 
-/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21, Saturn at 31, the Sun at 41). */
+/** A level's number counted from the very first one on Earth (the Moon starts at 11, Mars at 21, Saturn at 31, the Sun at 41, the Meteorite at 51). */
 export function worldOf(floor: number): number {
   return Math.floor((floor - 1) / LEVEL_STEP) + 1;
 }
@@ -417,10 +419,10 @@ export function worldOf(floor: number): number {
 export function floorId(floor: number): number {
   return Math.min(END_FLOOR, (worldOf(Math.max(1, floor)) - 1) * LEVEL_STEP + 1);
 }
-/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, Mars, Saturn and the Sun). */
+/** Which of the monsters' colours a level uses (the sixth set is the moon's, then come Earth's levels 6 to 10, Mars, Saturn, the Sun and the Meteorite). */
 export function paletteOf(world: number): number {
   const planet = planetOf((world - 1) * LEVEL_STEP + 1);
-  return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12, sun: 13 }[planet];
+  return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12, sun: 13, meteor: 14 }[planet];
 }
 /**
  * How much tougher monsters are on a floor (their health). Earth's ten levels follow what a player can have bought by
@@ -429,7 +431,7 @@ export function paletteOf(world: number): number {
 const TOUGHNESS = [1, 1.7, 2.7, 4, 5.6, 7.5, 9.5, 11, 12.5, 14];
 export function difficulty(floor: number): number {
   const w = worldOf(floor), planet = PLANETS.indexOf(planetOf(floor));
-  return TOUGHNESS[w - 1] ?? POWER[planetOf(floor)] * (10 + 0.5 * planet + 0.4 * (levelOn(floor) - 1));
+  return TOUGHNESS[w - 1] ?? POWER[planetOf(floor)] * (10 + 0.5 * Math.min(planet, 4) + 0.1 * Math.max(0, planet - 4) + 0.4 * (levelOn(floor) - 1));
 }
 /** What a level pays follows its number, not the monsters' health: coins would lose their worth. */
 export function pay(floor: number): number {
@@ -466,7 +468,7 @@ export function nextUnlocked(unlocked: number, floor: number): number {
 }
 
 /** How much harder things hit on each planet, where monsters have more and more health. */
-export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6, saturn: 9, sun: 12 };
+export const POWER: Record<Planet, number> = { earth: 1, moon: 3, mars: 6, saturn: 9, sun: 12, meteor: 15 };
 
 /** Weapons go up to level 3; each level adds 30% damage (so level 3 hits 60% harder). */
 export const WEAPON_MAX_LEVEL = 3;

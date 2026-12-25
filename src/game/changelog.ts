@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.68.0", date: "2026-12-25", title: { fr: "La Météorite !", en: "The Meteorite!" }, items: [
+    { fr: "Après les 10 niveaux du Soleil, une météorite géante arrive, détruit le Soleil et prend sa place", en: "After the Sun's 10 levels, a giant meteorite arrives, destroys the Sun and takes its place" },
+    { fr: "Le choc te propulse au-dessus de la Tour, et tu retombes sur un nouveau monde noir et gris, plein de lave et de volcans", en: "The blast throws you above the Tower, and you fall back onto a new black and grey world, full of lava and volcanoes" },
+    { fr: "10 nouveaux niveaux, toutes les boutiques, et un look de roche et de lave pour tes affaires", en: "10 new levels, all the shops, and a look of rock and lava for your things" },
+    { fr: "L'épée météorite, 5 % plus forte que le marteau solaire, a son autel dans l'armurerie", en: "The Meteorite sword, 5% stronger than the Solar hammer, has its altar in the armory" },
+    { fr: "Sur le Soleil, on voit enfin les grands rayons dans le ciel", en: "On the Sun, the great rays in the sky can be seen at last" },
+  ] },
   { version: "0.67.0", date: "2026-12-25", title: { fr: "Une arme par planète, et des monstres plus forts", en: "A weapon for each planet, and stronger monsters" }, items: [
     { fr: "L'épée du Néant devient l'épée de la Terre, verte et bleue. Aussi forte qu'avant, et tu la gardes si tu l'avais", en: "The Sword of the Void becomes the Sword of the Earth, green and blue. As strong as before, and yours still if you had it" },
     { fr: "Chaque planète débloque une arme 5 % plus forte que la précédente : la lance lunaire, l'arc martien, la hache saturnienne et le marteau solaire", en: "Each planet unlocks a weapon 5% stronger than the one before: the Lunar spear, the Martian bow, the Saturnian axe and the Solar hammer" },

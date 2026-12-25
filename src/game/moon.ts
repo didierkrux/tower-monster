@@ -62,6 +62,7 @@ const SUITS = {
   mars: [0xffc890, 0xe9ecf2, 0xc4552c, 0xf2cfa4, ORANGE, 0x43201a],
   saturn: [0xd8c8ff, 0xffe9b8, 0x5a3d9a, 0xe8b84a, 0x3affd8, 0x231a45],
   sun: [0xffe08a, 0xfff4d8, 0xff8a1a, 0xd8481a, 0xffffff, 0x5a1e08],
+  meteor: [0xffb070, 0xa8a3ae, 0x4a4552, 0x26222b, 0xff5a10, 0x15121a],
 };
 /** A space suit with a round glass helmet and a pack on the back. */
 export function dressAsAstronaut(rig: MeebitRig, place: keyof typeof SUITS = "moon"): void {

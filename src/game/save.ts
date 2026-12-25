@@ -59,6 +59,8 @@ export interface SaveData {
   saturn?: boolean;
   /** has been to the Sun */
   sun?: boolean;
+  /** has been to the Meteorite */
+  meteor?: boolean;
   /** the boots given there, to walk on it */
   sunBoots?: boolean;
   /** the aliens' whistle, their present on Saturn */
@@ -378,6 +380,7 @@ export function mergeSaves(newer: SaveData, older: SaveData, common: Counts | nu
     ...(newer.mars || older.mars ? { mars: true } : {}),
     ...(newer.saturn || older.saturn ? { saturn: true } : {}),
     ...(newer.sun || older.sun ? { sun: true } : {}),
+    ...(newer.meteor || older.meteor ? { meteor: true } : {}),
     ...(newer.sunBoots || older.sunBoots ? { sunBoots: true } : {}),
     training: best(newer.training as Record<string, number>, older.training as Record<string, number>),
   } as SaveData;

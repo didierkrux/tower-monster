@@ -30,7 +30,7 @@ export interface Training {
 
 /** A place the player can be: the village, the tower's hall, or a tower floor. */
 export interface Area {
-  readonly kind: "village" | "moon" | "mars" | "saturn" | "sun" | "ring" | "lobby" | "floor" | "shop" | "training";
+  readonly kind: "village" | "moon" | "mars" | "saturn" | "sun" | "meteor" | "ring" | "lobby" | "floor" | "shop" | "training";
   /** a training room's targets */
   readonly training?: Training;
   /** the aliens' saucer, where it waits */

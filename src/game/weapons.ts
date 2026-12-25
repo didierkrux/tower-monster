@@ -4,6 +4,7 @@ import { look } from "./look";
 import { lunarWeapon } from "./lunar";
 import { martianWeapon } from "./martian";
 import { saturnianWeapon } from "./saturnian";
+import { meteoricWeapon } from "./meteoric";
 import { solarWeapon } from "./solar";
 import { box } from "./voxel";
 
@@ -20,7 +21,7 @@ export function buildWeapon(w: WeaponDef): Group {
   // The Sword of the Earth and the planets' own weapons keep their look everywhere.
   const place = w.style === "earth" ? "earth" : w.planet ?? look();
   if (place !== "earth") {
-    const g = { moon: lunarWeapon, mars: martianWeapon, saturn: saturnianWeapon, sun: solarWeapon }[place](w);
+    const g = { moon: lunarWeapon, mars: martianWeapon, saturn: saturnianWeapon, sun: solarWeapon, meteor: meteoricWeapon }[place](w);
     if (w.planet) emblem(g, w);
     return g;
   }

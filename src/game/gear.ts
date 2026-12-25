@@ -6,6 +6,7 @@ import { look } from "./look";
 import { lunarGear } from "./lunar";
 import { martianGear } from "./martian";
 import { saturnianGear } from "./saturnian";
+import { meteoricGear } from "./meteoric";
 import { solarGear } from "./solar";
 import { putOnSunBoots, SUN_BOOTS } from "./platform";
 import { box } from "./voxel";
@@ -17,7 +18,7 @@ const VEST = 0x4a5a3a, STRAP = 0x2a2a22, STEEL = 0xb8c0c8, GOLD = 0xffc93a, RED 
 const SHINE = { emissive: 0x3ab8e8, glow: 0.7 };
 
 export function buildGear(id: GearId): Group {
-  if (look() !== "earth") return { moon: lunarGear, mars: martianGear, saturn: saturnianGear, sun: solarGear }[look() as "moon"](id);
+  if (look() !== "earth") return { moon: lunarGear, mars: martianGear, saturn: saturnianGear, sun: solarGear, meteor: meteoricGear }[look() as "moon"](id);
   const g = new Group();
   switch (id) {
     case "vest":

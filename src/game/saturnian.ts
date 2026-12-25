@@ -4,11 +4,11 @@ import type { ClothesId, GearId, WeaponDef } from "./catalog";
 import { glass } from "./lunar";
 import { box } from "./voxel";
 
-const GOLD = 0xe8b84a, CREAM = 0xffe9b8, VIOLET = 0x5a3d9a, NIGHT = 0x231a45, TEAL = 0x3affd8, ROSE = 0xff7ad8, SUN = 0xffc030, RED = 0xff1a3a;
+const GOLD = 0xe8b84a, CREAM = 0xffe9b8, VIOLET = 0x5a3d9a, NIGHT = 0x231a45, TEAL = 0x3affd8, ROSE = 0xff7ad8, SUN = 0xffc030;
 const lit = (color: number, glow = 1.1) => ({ emissive: color, glow });
 
 /** Turquoise for the plain one, sunlight for iron and steel, rose for crystal. */
-const heartOf = (w: WeaponDef): number => (w.id.includes("crystal") || w.style === "crystal" ? ROSE : /iron|steel/.test(w.id) ? SUN : TEAL);
+const heartOf = (w: WeaponDef): number => (w.planet ? w.color : w.id.includes("crystal") || w.style === "crystal" ? ROSE : /iron|steel/.test(w.id) ? SUN : TEAL);
 
 /** A ring of eight small blocks round the z axis (a blade, a shaft) or the y axis (a pot, a helmet). */
 function halo(g: Group, r: number, at: number, color: number, axis: "y" | "z", size = 0.06, y = 0): void {
@@ -36,15 +36,6 @@ export function saturnianWeapon(w: WeaponDef): Group {
       box(g, 0.05, 0.05, 0.76, c, 0, 0, 0.55, glow);
       halo(g, 0.17, 0.27, w.style === "crystal" ? ROSE : VIOLET, "z");
       if (w.style === "crystal") halo(g, 0.13, 0.5, TEAL, "z", 0.045);
-      break;
-    case "void":
-      box(g, 0.07, 0.07, 0.28, 0x0c0a10, 0, 0, -0.03);
-      box(g, 0.3, 0.1, 0.1, NIGHT, 0, 0, 0.13);
-      for (const s of [-1, 1]) box(g, 0.07, 0.05, 0.94, 0x120c1c, s * 0.07, 0, 0.65);
-      box(g, 0.075, 0.06, 1.06, RED, 0, 0, 0.72, lit(RED, 1.5));
-      halo(g, 0.22, 0.3, RED, "z", 0.07);
-      halo(g, 0.17, 0.62, 0x120c1c, "z", 0.06);
-      halo(g, 0.13, 0.92, RED, "z", 0.045);
       break;
     case "spear":
       box(g, 0.05, 0.05, 1.7, VIOLET, 0, 0, 0.45);

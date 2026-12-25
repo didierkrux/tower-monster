@@ -2,6 +2,16 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.67.0 · A weapon for each planet, and stronger monsters
+
+_2026-12-25_
+
+- The Sword of the Void becomes the Sword of the Earth, green and blue. As strong as before, and yours still if you had it
+- Each planet unlocks a weapon 5% stronger than the one before: the Lunar spear, the Martian bow, the Saturnian axe and the Solar hammer
+- They keep the stars of your best weapon in that line
+- The armory is wider, with an altar for each of them, all in a line on the right
+- Monsters are much tougher, above all from the Moon on
+
 ## 0.66.1 · One portal for every planet
 
 _2026-12-24_

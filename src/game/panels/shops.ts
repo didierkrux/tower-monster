@@ -1,7 +1,7 @@
 import { hex } from "../hex";
 import { iconUrl } from "../icons";
 import { checkToken } from "../../meebits";
-import { skinPrice, DANCE_LIST, danceLevel, wornArmor, GEAR, WEAPON_MAX_LEVEL, ITEMS, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, blinkDistance, spellPower, SPELLS, stars, upgradeCost, WEAPONS, weaponTier, skinLabel, CLOTHES, WHISTLE } from "../catalog";
+import { skinPrice, DANCE_LIST, danceLevel, wornArmor, GEAR, WEAPON_MAX_LEVEL, ITEMS, heartPrice, MAX_HEARTS, SKINS, SPELL_MAX_LEVEL, blinkDistance, spellPower, SPELLS, stars, upgradeCost, WEAPONS, weaponTier, forged, boughtLevel, skinLabel, CLOTHES, WHISTLE } from "../catalog";
 import { meebitType, TYPE_COUNT, TYPE_TIER } from "../meebitTypes";
 import { writeSave } from "../save";
 import { itemThumb, meebitThumb } from "../thumbs";
@@ -15,14 +15,15 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
   switch (kind) {
     case "armory":
       return { title: t("armory.title"), sub: t("armory.sub"), cards: () => WEAPONS.map((w): Card => {
-        const level = s.weapons[w.id];
-        const owned = level !== undefined;
+        const level = s.weapons[w.id], first = boughtLevel(w, s.weapons);
+        const owned = level !== undefined, open = owned || forged(w, game.unlockedFloors());
         const cost = owned ? upgradeCost(w.price, level) : w.price;
         const actions: Card["actions"] = [];
-        if (!owned) {
+        if (!open) actions.push({ label: t(`shop.reach.${w.planet as "moon"}`), disabled: true, onClick: () => {} });
+        else if (!owned) {
           actions.push({ label: game.priceLabel(t("shop.buy"), w.price), primary: true, disabled: s.coins < w.price, onClick: () => {
             if (!game.spend(w.price)) return;
-            s.weapons[w.id] = 1;
+            s.weapons[w.id] = first;
             s.weapon = w.id;
             game.player.setWeapon(w);
             writeSave(s);
@@ -44,9 +45,10 @@ export function shopInfo(game: Game, kind: ShopKind, images = true): { title: st
         return {
           title: tr(w.name), desc: tr(w.desc), icon: hex(w.color), thumb: images ? itemThumb(w.id) : undefined,
           badge: owned ? stars(level, WEAPON_MAX_LEVEL) + (s.weapon === w.id ? " · " + t("shop.equipped") : "") : undefined,
-          tier: game.tierTag(weaponTier(w)), bars: game.weaponBars(w, level ?? 1, owned), more: game.weaponStats(w, level ?? 1),
-          cost: level === WEAPON_MAX_LEVEL ? undefined : cost,
-          gain: game.dps(w, owned ? Math.min(level + 1, WEAPON_MAX_LEVEL) : 1), beats: Math.max(...WEAPONS.map((x) => (s.weapons[x.id] === undefined ? 0 : game.dps(x, s.weapons[x.id])))),
+          tier: game.tierTag(weaponTier(w)), bars: game.weaponBars(w, level ?? first, owned), more: game.weaponStats(w, level ?? first),
+          state: open ? undefined : "locked",
+          cost: !open || level === WEAPON_MAX_LEVEL ? undefined : cost,
+          gain: game.dps(w, owned ? Math.min(level + 1, WEAPON_MAX_LEVEL) : first), beats: Math.max(...WEAPONS.map((x) => (s.weapons[x.id] === undefined ? 0 : game.dps(x, s.weapons[x.id])))),
           actions,
         };
       }) };

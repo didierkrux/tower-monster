@@ -1,8 +1,9 @@
+import { hex } from "./hex";
 import {
   CircleGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, RingGeometry, Vector3,
 } from "three";
 import type { Area, Interactable } from "./area";
-import { CLOTHES, GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier } from "./catalog";
+import { CLOTHES, GEAR, ITEMS, skinLabel, SKINS, SKINS_ON_SHOW, SPELLS, WEAPONS, weaponTier, type Planet } from "./catalog";
 import { TIER_COLOR } from "./meebitTypes";
 import { buildClothes, dress } from "./clothes";
 import { buildGear } from "./gear";
@@ -97,8 +98,9 @@ const ARMORY_AISLES: { x: number; family: "swords" | "bows" | "spears" | "axes" 
   { x: -13.4, family: "swords" }, { x: -9.2, family: "bows" }, { x: 5, family: "spears" },
   { x: -5, family: "axes" }, { x: 9.2, family: "hammers" },
 ];
-/** Where the dark altar stands: the right-hand outer aisle, which has no other weapons. */
-const ALTAR_X = 13.2, ALTAR_Z = -1.6;
+/** The strongest weapons stand on altars, in a line along the right-hand wall, from the door: the Sword of the Earth, then each planet's. */
+const ALTAR_X = 14.3;
+const ALTARS = WEAPONS.filter((w) => w.style === "earth" || w.planet).map((w, i) => ({ id: w.id, look: w.planet ?? ("earth" as const), z: 7.4 - i * 3.1 }));
 const ARMORY_ROWS = [1.2, -1.6, -4.4];
 const rowsFor = (_x: number) => ARMORY_ROWS;
 
@@ -107,8 +109,8 @@ function bigSlots(): Slot[] {
   for (const { x } of ARMORY_AISLES) {
     for (const z of rowsFor(x)) out.push({ at: [x, z], use: [x + (x > 0 ? -1.4 : 1.4), z] });
   }
-  // The Sword of the Void, last in the catalog, floats over the dark altar.
-  out.push({ at: [ALTAR_X, ALTAR_Z], use: [ALTAR_X - 1.75, ALTAR_Z] });
+  // Then the altars (their weapons come last in the catalog).
+  for (const { z } of ALTARS) out.push({ at: [ALTAR_X, z], use: [ALTAR_X - 1.75, z] });
   return out;
 }
 
@@ -140,7 +142,7 @@ function goldStand(group: Group, x: number, z: number, glow: string): number {
 
 export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomActions): Area {
   const place = look(), moon = place === "moon", mars = place === "mars", saturn = place === "saturn", sun = place === "sun";
-  [W, D] = kind === "armory" ? [30, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
+  [W, D] = kind === "armory" ? [32.2, 21] : kind === "skins" || kind === "magic" ? [22, 18] : kind === "gear" ? [22, 15] : [14, 11];
   const counterZ = -D / 2 + 2.2;
   const slots = kind === "armory" ? bigSlots() : kind === "skins" || kind === "magic" ? gridSlots([3.9, 1.1, -1.7, -4.5]) : kind === "gear" ? gridSlots() : SLOTS;
   const group = new Group();
@@ -213,7 +215,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   group.add(banner);
   // Lamps.
   const lamps = kind === "armory"
-    ? [[-11.3, -3], [-7.1, 1], [7.1, -3], [11.3, 1], [0, -4], [0, 3]]
+    ? [[-11.3, -3], [-7.1, 1], [7.1, -3], [11.7, 5.8], [11.7, -0.4], [0, -4], [0, 3]]
     : [[-3.4, -1], [3.4, -1], [-3.4, 3], [3.4, 3]]; // never in front of the sign, seen from the door
   for (const [x, z] of lamps) {
     box(group, 0.08, 0.8, 0.08, 0x3a3a3a, x, H - 0.2, z, { shadow: false });
@@ -221,7 +223,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   }
   decorate(group, kind, rand);
   if (kind === "armory") {
-    colliders.push({ kind: "box", minX: ALTAR_X - 1.1, maxX: ALTAR_X + 1.1, minZ: ALTAR_Z - 1.1, maxZ: ALTAR_Z + 1.1 });
+    for (const { z } of ALTARS) colliders.push({ kind: "box", minX: ALTAR_X - 1.1, maxX: ALTAR_X + 1.1, minZ: z - 1.1, maxZ: z + 1.1 });
     // A golden sign at the back of each aisle.
     for (const { x, family } of ARMORY_AISLES) {
       // Side aisles: sign at the back. The hammers' (middle) aisle: at the front, facing the door, so it
@@ -241,7 +243,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
   for (let i = 0; i < Math.min(count, slots.length); i++) {
     const [x, z] = slots[i].at;
     let ped = kind === "skins" ? 0.35 : 1.0;
-    const altar = kind === "armory" && WEAPONS[i].style === "void";
+    const altar = kind === "armory" && ALTARS.some((a) => a.id === WEAPONS[i].id);
     if (altar) ped = 0.95;
     else if (kind === "armory") ped = goldStand(group, x, z, TIER_COLOR[weaponTier(WEAPONS[i])]) - 0.12;
     else {
@@ -250,7 +252,7 @@ export function buildShopRoom(kind: ShopKind, title: string, actions: ShopRoomAc
     }
     if (!altar) colliders.push({ kind: "circle", x, z, r: 0.75 });
     const name = itemName(kind, i);
-    const tag = altar ? sign(name, 3, "#0c0a10", "#ff3a4a") : sign(name, 1.8, "#1d1a26", "#ffe9b3");
+    const tag = altar ? sign(name, 3, "#14182c", hex(WEAPONS[i].color)) : sign(name, 1.8, "#1d1a26", "#ffe9b3");
     const aisles = kind === "armory" || kind === "magic" || kind === "skins" || kind === "gear";
     const face = aisles ? (x > 0 ? -1 : 1) : Math.sign(-x) || 1;
     // Middle rows: label faces the door; the armory's aisles: the side you buy from.
@@ -345,7 +347,7 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
       const w = buildWeapon(WEAPONS[i]);
       w.rotation.x = -Math.PI / 2; // blade up
       w.position.y = 0.25;
-      w.scale.setScalar(WEAPONS[i].style === "spear" ? 0.75 : WEAPONS[i].style === "void" ? 1.35 : 1.1);
+      w.scale.setScalar(WEAPONS[i].style === "spear" ? 0.75 : WEAPONS[i].style === "earth" ? 1.35 : 1.1);
       g.add(w);
       break;
     }
@@ -404,31 +406,49 @@ export function showpiece(kind: ShopKind, i: number): Object3D {
   return g;
 }
 
-/** The altar of the Sword of the Void: black stone cracked with red light, claws closing over the sword. */
-function darkAltar(group: Group): void {
-  const x = ALTAR_X, z = ALTAR_Z, BLACK = 0x14101a, STONE = 0x241c2a;
-  const red = { emissive: 0xe00010, glow: 0.3, shadow: false };
-  box(group, 2.2, 0.35, 2.2, STONE, x, 0.17, z);
-  box(group, 1.8, 0.6, 1.8, BLACK, x, 0.6, z);
-  box(group, 1.0, 0.07, 1.0, 0x9a0008, x, 0.93, z, red);
+/** What each altar is made of: foot, block, light, the four pillars from bottom to top, the drape and the planet on the wall. */
+const ALTAR_STYLE: Record<Planet, { foot: number; block: number; light: number; low: number; mid: number; crown: number; tip: number; drape: number; disc: number; spots: number }> = {
+  earth: { foot: 0x6b4a2b, block: 0x3f9a45, light: 0x2f8af0, low: 0x6b4a2b, mid: 0x6b4a2b, crown: 0x3f9a45, tip: 0x5fc24a, drape: 0x1c5a9a, disc: 0x2f8af0, spots: 0x5fc24a },
+  moon: { foot: 0x7c7a90, block: 0xc8c6d6, light: 0xb490ff, low: 0xa9a7b8, mid: 0xf2f4f8, crown: 0x7c7a90, tip: 0xc9b0ff, drape: 0x3a3658, disc: 0xe4e2f2, spots: 0xa9a7b8 },
+  mars: { foot: 0x43201a, block: 0xa8482a, light: 0xff5a2a, low: 0x8a3f2a, mid: 0xc4552c, crown: 0x8a3f2a, tip: 0xff5a2a, drape: 0x5e1c14, disc: 0xd8603a, spots: 0x8a3f2a },
+  saturn: { foot: 0x231a45, block: 0x5a3d9a, light: 0x3affd8, low: 0xe8b84a, mid: 0x5a3d9a, crown: 0xe8b84a, tip: 0x3affd8, drape: 0x2f2360, disc: 0xf0d090, spots: 0xc89a50 },
+  sun: { foot: 0x5a1e08, block: 0xe8641a, light: 0xffd23a, low: 0x8a2f10, mid: 0xff8a1a, crown: 0xffc02a, tip: 0xfff06a, drape: 0x8a2410, disc: 0xffc02a, spots: 0xffee9a },
+};
+
+/** The altar of a planet's strongest weapon: a glowing block of that planet, four pillars leaning in over the weapon, and the planet on the wall. */
+function altar(group: Group, planet: Planet, z: number): void {
+  const x = ALTAR_X, c = ALTAR_STYLE[planet], light = { emissive: c.light, glow: 0.8, shadow: false };
+  box(group, 2.2, 0.35, 2.2, c.foot, x, 0.17, z);
+  box(group, 1.8, 0.6, 1.8, c.block, x, 0.6, z);
+  box(group, 1.0, 0.07, 1.0, c.light, x, 0.93, z, light);
   for (const s of [-1, 1]) {
-    box(group, 1.84, 0.05, 0.06, 0x9a0008, x, 0.4, z + s * 0.91, red); // cracks of light at the foot
-    box(group, 0.06, 0.05, 1.84, 0x9a0008, x + s * 0.91, 0.4, z, red);
+    box(group, 1.84, 0.05, 0.06, c.light, x, 0.4, z + s * 0.91, light); // streams of light at the foot
+    box(group, 0.06, 0.05, 1.84, c.light, x + s * 0.91, 0.4, z, light);
   }
+  // Pillars: trees on Earth, masts on the Moon, rocks full of lava on Mars, ringed columns on Saturn, torches on the Sun.
+  const leafy = planet === "earth" || planet === "sun", tip = planet === "earth" ? { shadow: false } : { emissive: c.tip, glow: 0.9, shadow: false };
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    // Claws: three blocks each, leaning in over the sword.
-    box(group, 0.32, 1.5, 0.32, BLACK, x + sx * 0.95, 0.75, z + sz * 0.95);
-    box(group, 0.26, 1.1, 0.26, STONE, x + sx * 0.88, 2.0, z + sz * 0.88);
-    box(group, 0.2, 0.8, 0.2, BLACK, x + sx * 0.72, 2.9, z + sz * 0.72);
-    box(group, 0.12, 0.3, 0.12, 0x9a0008, x + sx * 0.6, 3.4, z + sz * 0.6, red);
+    box(group, 0.32, 1.5, 0.32, c.low, x + sx * 0.95, 0.75, z + sz * 0.95);
+    box(group, 0.26, 1.1, 0.26, c.mid, x + sx * 0.88, 2.0, z + sz * 0.88);
+    if (planet === "saturn") box(group, 0.62, 0.07, 0.62, c.crown, x + sx * 0.88, 2.1, z + sz * 0.88);
+    if (planet === "mars") box(group, 0.34, 0.1, 0.34, c.light, x + sx * 0.88, 1.75, z + sz * 0.88, light);
+    box(group, leafy ? 0.6 : 0.34, leafy ? 0.55 : 0.7, leafy ? 0.6 : 0.34, c.crown, x + sx * 0.74, 2.9, z + sz * 0.74);
+    box(group, leafy ? 0.36 : 0.2, 0.34, leafy ? 0.36 : 0.2, c.tip, x + sx * 0.66, 3.36, z + sz * 0.66, tip);
   }
-  // Black drapes and a red eye on the wall behind.
-  box(group, 0.1, 3.4, 3.2, 0x4a0810, W / 2 - 0.12, 2.2, z);
-  box(group, 0.1, 0.5, 1.4, 0x9a0008, W / 2 - 0.2, 3.0, z, red);
-  box(group, 0.12, 0.5, 0.22, 0x0c0a10, W / 2 - 0.24, 3.0, z);
-  const halo = new Mesh(new RingGeometry(1.7, 2.0, 40), new MeshBasicMaterial({ color: 0xff1a2a, transparent: true, opacity: 0.6, depthWrite: false }));
+  // The planet, on a drape on the wall behind.
+  const w = W / 2, disc = { emissive: c.disc, glow: 0.35, shadow: false };
+  box(group, 0.1, 3.4, 2.7, c.drape, w - 0.12, 2.2, z);
+  box(group, 0.1, 0.9, 1.3, c.disc, w - 0.2, 3.0, z, disc);
+  box(group, 0.1, 1.3, 0.9, c.disc, w - 0.21, 3.0, z, disc);
+  for (const [y, dz, h, l] of [[3.2, -0.25, 0.5, 0.5], [2.8, 0.3, 0.5, 0.4], [3.4, 0.3, 0.25, 0.3]]) box(group, 0.12, h, l, c.spots, w - 0.26, y, z + dz, { shadow: false });
+  if (planet === "saturn") box(group, 0.08, 0.14, 2.3, c.light, w - 0.34, 3.0, z, light).rotation.x = 0.35;
+  if (planet === "sun") for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.39;
+    box(group, 0.07, 0.12, 0.3, c.light, w - 0.19, 3.0 + Math.sin(a) * 0.92, z + Math.cos(a) * 0.92, light).rotation.x = -a;
+  }
+  const halo = new Mesh(new RingGeometry(1.3, 1.5, 40), new MeshBasicMaterial({ color: c.light, transparent: true, opacity: 0.6, depthWrite: false }));
   halo.rotation.x = -Math.PI / 2;
-  halo.position.set(x, 0.03, z);
+  halo.position.set(x - 0.35, 0.03, z);
   group.add(halo);
 }
 
@@ -442,7 +462,7 @@ function decorate(group: Group, kind: ShopKind, rand: () => number): void {
         box(group, 0.9, 1.1, 0.1, c, x, 2.4, back);
         box(group, 0.3, 0.3, 0.12, 0xc9d0d8, x, 2.45, back + 0.02);
       }
-      darkAltar(group);
+      for (const a of ALTARS) altar(group, a.look, a.z);
       // Anvil and barrel in the back corners, out of the aisles.
       box(group, 1.0, 0.5, 0.6, 0x3a3a42, W / 2 - 1.6, 0.65, back + 1.2);
       box(group, 0.6, 0.4, 0.4, 0x2a2a32, W / 2 - 1.6, 0.2, back + 1.2);

@@ -4,7 +4,7 @@ import { Group, MathUtils, Mesh, MeshBasicMaterial, Object3D, SphereGeometry, Ti
 import { loadMotion, Meebit, MotionName } from "../meebits";
 import type { Area, Interactable } from "./area";
 import { controlsHtml } from "./controls";
-import { DANCE_LIST, dancesFor, trainingCoins, wornArmor, difficulty, GEAR, WEAPON_MAX_LEVEL, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, MAX_HEARTS, SKINS, SPELL_KEYS, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef, spellDamage, WeaponDef, WEAPONS, weaponDamage, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MARS_FLOOR, SATURN_FLOOR, SUN_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, Planet, PLANETS, POWER, THROW_POWER, changeClothes, ClothesDef } from "./catalog";
+import { DANCE_LIST, dancesFor, trainingCoins, wornArmor, pay, GEAR, WEAPON_MAX_LEVEL, GUARDIAN_EVERY, guardianMoves, helpAfter, LEVEL_STEP, floorId, MAX_HEARTS, SKINS, SPELL_KEYS, blinkDistance, nextUnlocked, spellPower, SPELLS, SpellDef, spellDamage, WeaponDef, WEAPONS, weaponDamage, worldOf, levelOn, themeOf, monsterKinds, hasGuardian, MARS_FLOOR, SATURN_FLOOR, SUN_FLOOR, LAST_FLOOR, END_FLOOR, floorsOn, planetOf, startPlanet, Planet, PLANETS, POWER, THROW_POWER, changeClothes, ClothesDef } from "./catalog";
 import { Effects } from "./effects";
 import { Input } from "./input";
 import { type Tier, TIER_COLOR } from "./meebitTypes";
@@ -1806,7 +1806,7 @@ export class Game {
     if (floor === this.lostOn) this.losses = 0;
     noteWin(floor);
     const was = this.unlockedFloors(), isNew = this.unlockAfter(floor);
-    const bonus = isNew ? firstWinCoins(floor, monsterKinds(floor)) : Math.round(10 * difficulty(floor));
+    const bonus = isNew ? firstWinCoins(floor, monsterKinds(floor)) : Math.round(10 * pay(floor));
     this.save.coins += bonus;
     writeSave(this.save);
     this.healPlayer(this.maxHp - this.player.hp); // level won: all your health back

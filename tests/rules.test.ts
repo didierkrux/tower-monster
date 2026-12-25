@@ -1,6 +1,6 @@
 import { PROPS } from "../src/game/scenery";
 import { describe, expect, test } from "vitest";
-import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, trainingCoins, wornArmor, nextUnlocked, SPELLS, WEAPONS } from "../src/game/catalog";
+import { DANCE_LIST, damageScale, difficulty, MAX_HEARTS, GEAR, trainingCoins, wornArmor, nextUnlocked, SPELLS, WEAPONS, boughtLevel, floorsOn, forged, weaponDamage } from "../src/game/catalog";
 import { leap, type Collider } from "../src/game/physics";
 import { MOTION_NAMES } from "../src/meebits/names";
 
@@ -9,10 +9,10 @@ describe("balance", () => {
     const hp = 100 + 20 * MAX_HEARTS;
     const armor = wornArmor(GEAR.map((g) => g.id)).reduce((a, g) => a + g.armor!, 0);
     expect(armor).toBeCloseTo(0.6);
-    for (let f = 1; f <= 200; f++) expect(22 * 1.6 * damageScale(f) * (1 - armor)).toBeLessThan(hp);
+    for (let f = 1; f <= 250; f++) expect(22 * 1.6 * damageScale(f) * (1 - armor)).toBeLessThan(hp);
   });
   test("each level is harder than the last", () => {
-    for (let f = 1; f <= 195; f++) expect(difficulty(f + 5)).toBeGreaterThan(difficulty(f));
+    for (let f = 1; f <= 241; f++) expect(difficulty(f + 5)).toBeGreaterThan(difficulty(f));
   });
   test("ids are unique and every dance has its motion", () => {
     for (const list of [WEAPONS, SPELLS, GEAR, DANCE_LIST]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
@@ -87,8 +87,23 @@ test("weapons: every rank is used, and within a family a stronger weapon ranks h
   const { TIER_COLOR } = await import("../src/game/meebitTypes");
   const order = Object.keys(TIER_COLOR);
   expect(new Set(WEAPONS.map(weaponTier)).size).toBe(order.length);
-  for (let i = 1; i < WEAPONS.length; i++) {
+  for (let i = 1; i < 15; i++) {
     if (i % 3) expect(order.indexOf(weaponTier(WEAPONS[i]))).toBeGreaterThan(order.indexOf(weaponTier(WEAPONS[i - 1])));
+  }
+});
+
+test("each planet's weapon is 5% stronger than the one before, comes out on arrival and keeps the stars", () => {
+  const line = WEAPONS.filter((w) => w.style === "earth" || w.planet);
+  expect(line.map((w) => w.id)).toEqual(["void-sword", "moon-spear", "mars-bow", "saturn-axe", "sun-hammer"]);
+  for (let i = 1; i < line.length; i++) {
+    const [was, w] = [line[i - 1], line[i]], from = floorsOn(w.planet!)[0];
+    expect(w.damage / was.damage).toBeCloseTo(1.05);
+    expect(w.cooldown).toBe(was.cooldown);
+    expect(w.price).toBeGreaterThan(was.price);
+    for (const l of [1, 2, 3]) expect(weaponDamage(w, l)).toBeGreaterThan(weaponDamage(was, l));
+    expect([forged(w, from - 5), forged(w, from)]).toEqual([false, true]);
+    expect(boughtLevel(w, { [was.id]: 3 })).toBe(3);
+    expect(boughtLevel(w, { "wood-sword": 3 })).toBe(1);
   }
 });
 
@@ -113,11 +128,13 @@ test("ten levels on Earth, on the Moon, on Mars, on Saturn, then on the Sun", as
     if (i) expect(x.stands).not.toBe(themes[i - 1].stands);
   });
   expect(themeOf(500)).toBeDefined();
-  // Things hit harder in step with the monsters' health: arriving on Mars is about as hard as arriving on the moon.
+  // Things hit harder in step with the monsters' health: arriving on a planet is somewhat harder than arriving on the one before.
   const { difficulty } = await import("../src/game/catalog");
+  // … and a little harder each time, on every planet.
   const hits = (f: number) => difficulty(f) / POWER[planetOf(f)];
-  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeGreaterThan(0.8);
-  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeLessThan(1.1);
+  for (const f of [MOON_FLOOR, MARS_FLOOR, SATURN_FLOOR, SUN_FLOOR]) expect(hits(f + 45)).toBeGreaterThan(hits(f - 5));
+  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeGreaterThan(1);
+  expect(hits(MARS_FLOOR) / hits(MOON_FLOOR)).toBeLessThan(1.3);
   expect(hits(SATURN_FLOOR) / hits(MARS_FLOOR)).toBeGreaterThan(0.8);
   expect(hits(SATURN_FLOOR) / hits(MARS_FLOOR)).toBeLessThan(1.2);
   expect(hits(SUN_FLOOR) / hits(SATURN_FLOOR)).toBeGreaterThan(0.8);

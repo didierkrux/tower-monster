@@ -7,9 +7,23 @@ import { saturnianWeapon } from "./saturnian";
 import { solarWeapon } from "./solar";
 import { box } from "./voxel";
 
+/** The little planet that marks a weapon forged there: at the end of the handle, or in front of a bow's grip. */
+function emblem(g: Group, w: WeaponDef): void {
+  const [y, z] = w.style === "bow" ? [-0.17, 0] : [0, w.style === "spear" ? -0.5 : -0.28];
+  const glow = { emissive: w.color, glow: 0.7 };
+  for (const [a, b, c] of [[0.18, 0.11, 0.115], [0.112, 0.18, 0.108], [0.106, 0.114, 0.18]]) box(g, a, b, c, w.color, 0, y, z, glow);
+  if (w.planet === "saturn") box(g, 0.32, 0.02, 0.32, 0xb48cff, 0, y, z, { emissive: 0xb48cff, glow: 0.7 }); // its ring
+}
+
 /** A blocky weapon, held at the origin with its business end along +Z. */
 export function buildWeapon(w: WeaponDef): Group {
-  if (look() !== "earth") return { moon: lunarWeapon, mars: martianWeapon, saturn: saturnianWeapon, sun: solarWeapon }[look() as "moon"](w);
+  // The Sword of the Earth and the planets' own weapons keep their look everywhere.
+  const place = w.style === "earth" ? "earth" : w.planet ?? look();
+  if (place !== "earth") {
+    const g = { moon: lunarWeapon, mars: martianWeapon, saturn: saturnianWeapon, sun: solarWeapon }[place](w);
+    if (w.planet) emblem(g, w);
+    return g;
+  }
   const g = new Group();
   const glow = w.glow ? { emissive: w.color, glow: 0.8 } : {};
   switch (w.style) {
@@ -21,21 +35,26 @@ export function buildWeapon(w: WeaponDef): Group {
       box(g, 0.1, 0.03, 0.78, w.color, 0, 0, 0.53, glow);
       box(g, 0.05, 0.03, 0.08, w.color, 0, 0, 0.96, glow);
       break;
-    case "void": {
-      // A jagged black blade with a burning red heart.
-      const red = { emissive: 0xe00010, glow: 0.3 }, BLACK = 0x0c0a10, IRON = 0x241a24;
-      box(g, 0.055, 0.055, 0.26, w.handle, 0, 0, -0.03);
-      box(g, 0.06, 0.06, 0.03, 0x9a0008, 0, 0, -0.03, red);
-      box(g, 0.1, 0.1, 0.08, IRON, 0, 0, -0.19);
-      box(g, 0.05, 0.12, 0.05, 0x9a0008, 0, 0, -0.19, red);
-      box(g, 0.38, 0.08, 0.08, IRON, 0, 0, 0.12);
-      box(g, 0.1, 0.1, 0.1, 0x9a0008, 0, 0, 0.12, red);
-      for (const s of [-1, 1]) box(g, 0.05, 0.07, 0.18, IRON, s * 0.18, 0, 0.2); // horns
-      box(g, 0.16, 0.035, 0.88, BLACK, 0, 0, 0.59);
-      box(g, 0.045, 0.045, 0.8, 0x9a0008, 0, 0, 0.57, red);
-      for (const [x, z] of [[0.1, 0.34], [-0.1, 0.5], [0.1, 0.68], [-0.1, 0.84]]) box(g, 0.08, 0.03, 0.1, BLACK, x, 0, z); // teeth
-      box(g, 0.1, 0.03, 0.12, BLACK, 0, 0, 1.08);
-      box(g, 0.04, 0.035, 0.1, 0x9a0008, 0, 0, 1.17, red);
+    case "earth": {
+      // An ocean-blue blade with a heart of light, land along its edges, a little Earth in the guard and leaves at the hilt.
+      const GREEN = 0x2fbf5a, LEAF = 0x7be04a, SEA = 0x1f6fe0, SKY = 0x6fe0ff, DEEP = 0x174a9a;
+      const lit = (c: number, k = 0.5) => ({ emissive: c, glow: k });
+      box(g, 0.055, 0.055, 0.26, DEEP, 0, 0, -0.03);
+      for (const z of [-0.1, -0.02, 0.05]) box(g, 0.066, 0.066, 0.025, GREEN, 0, 0, z);
+      box(g, 0.1, 0.1, 0.08, SEA, 0, 0, -0.19, lit(SEA));
+      box(g, 0.05, 0.12, 0.05, LEAF, 0, 0, -0.19, lit(LEAF));
+      box(g, 0.17, 0.15, 0.16, SEA, 0, 0, 0.14, lit(SEA)); // the planet
+      box(g, 0.08, 0.17, 0.09, GREEN, -0.03, 0, 0.16, lit(GREEN));
+      box(g, 0.19, 0.06, 0.07, GREEN, 0, 0.02, 0.11, lit(GREEN));
+      for (const s of [-1, 1]) {
+        box(g, 0.13, 0.06, 0.07, GREEN, s * 0.15, 0, 0.13);
+        box(g, 0.06, 0.05, 0.17, LEAF, s * 0.22, 0, 0.21, lit(LEAF, 0.4)); // leaves
+      }
+      box(g, 0.15, 0.035, 0.84, SEA, 0, 0, 0.62, lit(SEA, 0.6));
+      box(g, 0.045, 0.05, 0.78, SKY, 0, 0, 0.6, lit(SKY, 1));
+      for (const [x, z, l] of [[0.085, 0.36, 0.16], [-0.085, 0.5, 0.2], [0.085, 0.68, 0.18], [-0.085, 0.84, 0.14]]) box(g, 0.06, 0.042, l, GREEN, x, 0, z, lit(GREEN, 0.6)); // coasts
+      box(g, 0.1, 0.03, 0.12, SEA, 0, 0, 1.09, lit(SEA, 0.6));
+      box(g, 0.05, 0.02, 0.1, SKY, 0, 0, 1.19, lit(SKY, 1));
       break;
     }
     case "spear":

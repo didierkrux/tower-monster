@@ -54,7 +54,7 @@ with the best buy for your coins (or the next one to save up for), and says how 
 
 | Shop | What it sells |
 |---|---|
-| Armory | 16 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, and the Sword of the Void. Upgraded up to three stars |
+| Armory | 20 weapons: swords, bows, spears, axes and Titan's hammers, up to crystal, then the Sword of the Earth and one weapon unlocked by each planet reached, 5% stronger than the one before. Upgraded up to three stars |
 | Spells | 15 spells, four of them mixes of two others. Upgraded up to five stars |
 | Healing | health and mana potions, giant's hearts (+20 max health, up to 200) |
 | Gear | vest, helmet and shield (plain or crystal, really worn), running boots, lucky clover, bombs and nuclear bombs |

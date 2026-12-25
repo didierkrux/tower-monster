@@ -1,5 +1,5 @@
 import { Camera, CircleGeometry, DoubleSide, Group, MathUtils, Material, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Vector3 } from "three";
-import { damageScale, difficulty, GUARDIAN_MOVES, GuardianMove, guardianMoves, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
+import { damageScale, difficulty, pay, GUARDIAN_MOVES, GuardianMove, guardianMoves, hasGuardian, MonsterKind, paletteOf, worldOf } from "./catalog";
 import { placeOnScreen } from "./effects";
 import { t, Text, tr } from "./i18n";
 import { Bound, Collider, resolve } from "./physics";
@@ -596,7 +596,7 @@ export function firstWinCoins(floor: number, kinds: MonsterKind[]): number {
   // A level used to be a single fight, worth `once` monsters. The ones added since pay on their own: take them off
   // the bonus, so a level still pays the same.
   const once = hasGuardian(floor) ? 3 : Math.min(8, 3 + Math.floor(worldOf(floor) / 2));
-  return Math.round(each * Math.max(4, 16 + 5 * once - monsterCount(floor)) + 40 * difficulty(floor));
+  return Math.round(each * Math.max(4, 16 + 5 * once - monsterCount(floor)) + 40 * pay(floor));
 }
 
 /** The monsters of one room of a level. */

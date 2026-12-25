@@ -8,7 +8,7 @@ const RUST = 0xc4552c, DARK = 0x43201a, SAND = 0xf2cfa4, STEEL = 0x94827a, COPPE
 const lit = (color: number, glow = 1.1) => ({ emissive: color, glow });
 
 /** Amber for the plain one, lava for iron and steel, ice for crystal. */
-const heartOf = (w: WeaponDef): number => (w.id.includes("crystal") || w.style === "crystal" ? ICE : /iron|steel/.test(w.id) ? LAVA : AMBER);
+const heartOf = (w: WeaponDef): number => (w.planet ? w.color : w.id.includes("crystal") || w.style === "crystal" ? ICE : /iron|steel/.test(w.id) ? LAVA : AMBER);
 
 /** Same grip and length as the weapon on Earth (see weapons.ts), so it is held and swung the same. */
 export function martianWeapon(w: WeaponDef): Group {
@@ -26,15 +26,6 @@ export function martianWeapon(w: WeaponDef): Group {
       box(g, 0.08, 0.04, 0.2, RUST, 0, 0, 0.79);
       box(g, 0.045, 0.07, 0.68, c, 0, 0, 0.52, glow);
       if (w.style === "crystal") for (const s of [-1, 1]) for (const z of [0.36, 0.6]) box(g, 0.07, 0.06, 0.12, ICE, s * 0.1, 0, z, glow);
-      break;
-    case "void":
-      box(g, 0.07, 0.07, 0.28, 0x0c0a10, 0, 0, -0.03);
-      box(g, 0.44, 0.1, 0.1, 0x2a0c0c, 0, 0, 0.13);
-      box(g, 0.19, 0.05, 0.96, 0x140a0c, 0, 0, 0.65);
-      box(g, 0.11, 0.045, 0.14, 0x140a0c, 0, 0, 1.19);
-      // cracked with lava
-      for (const [x, z, l] of [[0, 0.34, 0.3], [0.05, 0.62, 0.2], [-0.04, 0.84, 0.18], [0.02, 1.05, 0.14]]) box(g, 0.035, 0.07, l, 0xff2a10, x, 0, z, lit(0xff2a10, 1.6));
-      for (const s of [-1, 1]) box(g, 0.08, 0.12, 0.16, 0xff2a10, s * 0.2, 0, 0.22, lit(0xff2a10, 1.3));
       break;
     case "spear":
       // a drill

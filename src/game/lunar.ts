@@ -8,7 +8,7 @@ const WHITE = 0xf2f4f8, GREY = 0xb4bac8, DARK = 0x2a2f3e, ORANGE = 0xff8a2a, PIN
 const lit = (color: number, glow = 1.2) => ({ emissive: color, glow });
 
 /** Blue for the plain one, orange for iron and steel, pink for crystal. */
-const beamOf = (w: WeaponDef): number => (w.id.includes("crystal") || w.style === "crystal" ? PINK : /iron|steel/.test(w.id) ? ORANGE : CYAN);
+const beamOf = (w: WeaponDef): number => (w.planet ? w.color : w.id.includes("crystal") || w.style === "crystal" ? PINK : /iron|steel/.test(w.id) ? ORANGE : CYAN);
 
 /** Same grip and length as the weapon on Earth (see weapons.ts), so it is held and swung the same. */
 export function lunarWeapon(w: WeaponDef): Group {
@@ -23,17 +23,6 @@ export function lunarWeapon(w: WeaponDef): Group {
       if (w.style === "crystal") for (const s of [-1, 1]) box(g, 0.05, 0.05, 0.2, c, s * 0.13, 0, 0.2, glow); // side beams
       box(g, 0.065, 0.055, 0.82, c, 0, 0, 0.55, glow);
       break;
-    case "void": {
-      const red = lit(0xff1028, 1.3), BLACK = 0x0c0a10;
-      box(g, 0.07, 0.07, 0.28, BLACK, 0, 0, -0.03);
-      box(g, 0.09, 0.09, 0.04, 0x9a0008, 0, 0, -0.1, red);
-      box(g, 0.4, 0.09, 0.09, 0x2c2436, 0, 0, 0.13);
-      for (const s of [-1, 1]) box(g, 0.055, 0.055, 0.3, 0xff1028, s * 0.18, 0, 0.32, red);
-      box(g, 0.07, 0.06, 1.0, 0xff1028, 0, 0, 0.67, red);
-      // splinters of night floating round the beam
-      for (const [x, z] of [[0.09, 0.42], [-0.09, 0.58], [0.09, 0.76], [-0.09, 0.92], [0.09, 1.08]]) box(g, 0.06, 0.09, 0.09, BLACK, x, 0, z);
-      break;
-    }
     case "spear":
       box(g, 0.05, 0.05, 1.7, WHITE, 0, 0, 0.45);
       for (const z of [-0.2, 0.25, 0.9]) box(g, 0.075, 0.075, 0.07, DARK, 0, 0, z);

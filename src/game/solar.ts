@@ -4,11 +4,11 @@ import type { ClothesId, GearId, WeaponDef } from "./catalog";
 import { glass } from "./lunar";
 import { box } from "./voxel";
 
-const WHITE = 0xfff4d0, GOLD = 0xffc02a, ORANGE = 0xff8a1a, RED = 0xe8481a, BROWN = 0x5a1e08, BLUE = 0xb8f0ff, VOID = 0xff1a3a;
+const WHITE = 0xfff4d0, GOLD = 0xffc02a, ORANGE = 0xff8a1a, RED = 0xe8481a, BROWN = 0x5a1e08, BLUE = 0xb8f0ff;
 const lit = (color: number, glow = 1.1) => ({ emissive: color, glow });
 
 /** Yellow fire for the plain one, orange for iron and steel, blue (the hottest) for crystal. */
-const heartOf = (w: WeaponDef): number => (w.id.includes("crystal") || w.style === "crystal" ? BLUE : /iron|steel/.test(w.id) ? ORANGE : 0xffe45a);
+const heartOf = (w: WeaponDef): number => (w.planet ? w.color : w.id.includes("crystal") || w.style === "crystal" ? BLUE : /iron|steel/.test(w.id) ? ORANGE : 0xffe45a);
 
 /** Rays pointing out all round, across the z axis (a blade, a shaft) or lying flat (a pot, a helmet). */
 function rays(g: Group, r: number, at: number, color: number, axis: "y" | "z", long = 0.1, y = 0, n = 8): void {
@@ -33,14 +33,6 @@ export function solarWeapon(w: WeaponDef): Group {
       for (let i = 0; i < 6; i++) box(g, 0.13 - i * 0.008, 0.042, 0.15, c, i % 2 ? 0.025 : -0.025, 0, 0.24 + i * 0.13, glow);
       box(g, 0.05, 0.036, 0.12, c, 0, 0, 1.0, glow);
       rays(g, 0.1, 0.125, w.style === "crystal" ? WHITE : ORANGE, "z", 0.12);
-      break;
-    case "void":
-      // an eclipse
-      box(g, 0.07, 0.07, 0.28, 0x0c0a10, 0, 0, -0.03);
-      box(g, 0.28, 0.28, 0.08, 0x120c1c, 0, 0, 0.14);
-      rays(g, 0.15, 0.142, GOLD, "z", 0.15, 0, 12);
-      for (const s of [-1, 1]) box(g, 0.07, 0.05, 0.94, 0x120c1c, s * 0.075, 0, 0.67);
-      box(g, 0.085, 0.06, 1.04, VOID, 0, 0, 0.73, lit(VOID, 1.5));
       break;
     case "spear":
       box(g, 0.05, 0.05, 1.7, RED, 0, 0, 0.45);

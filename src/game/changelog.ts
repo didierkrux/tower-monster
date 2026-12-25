@@ -5,6 +5,13 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.67.0", date: "2026-12-25", title: { fr: "Une arme par planète, et des monstres plus forts", en: "A weapon for each planet, and stronger monsters" }, items: [
+    { fr: "L'épée du Néant devient l'épée de la Terre, verte et bleue. Aussi forte qu'avant, et tu la gardes si tu l'avais", en: "The Sword of the Void becomes the Sword of the Earth, green and blue. As strong as before, and yours still if you had it" },
+    { fr: "Chaque planète débloque une arme 5 % plus forte que la précédente : la lance lunaire, l'arc martien, la hache saturnienne et le marteau solaire", en: "Each planet unlocks a weapon 5% stronger than the one before: the Lunar spear, the Martian bow, the Saturnian axe and the Solar hammer" },
+    { fr: "Elles gardent les étoiles de ta meilleure arme de cette série", en: "They keep the stars of your best weapon in that line" },
+    { fr: "L'armurerie est plus large, avec un autel par arme, tous en ligne à droite", en: "The armory is wider, with an altar for each of them, all in a line on the right" },
+    { fr: "Les monstres sont beaucoup plus résistants, surtout à partir de la Lune", en: "Monsters are much tougher, above all from the Moon on" },
+  ] },
   { version: "0.66.1", date: "2026-12-24", title: { fr: "Un portail pour toutes les planètes", en: "One portal for every planet" }, items: [
     { fr: "Le portail bleu te laisse choisir : la Terre, la Lune, Mars, Saturne ou le Soleil, si tu y es déjà allé", en: "The blue portal lets you choose: Earth, the Moon, Mars, Saturn or the Sun, if you have already been there" },
     { fr: "Sur le Soleil, la plateforme repart après t'avoir déposé : il y a plus de place", en: "On the Sun, the platform flies off once it has set you down: there is more room" },

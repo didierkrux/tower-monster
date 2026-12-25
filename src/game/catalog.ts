@@ -5,7 +5,7 @@ import type { Text } from "./i18n";
 
 // Everything the player can own, and the worlds of the tower. All game balance lives here.
 
-export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear" | "bow" | "void";
+export type WeaponStyle = "sword" | "axe" | "hammer" | "crystal" | "spear" | "bow" | "earth";
 
 export interface WeaponDef {
   id: string;
@@ -27,9 +27,14 @@ export interface WeaponDef {
   ranged?: boolean;
   /** crystal: the head glows */
   glow?: boolean;
+  /** forged on that planet: sold once you have reached it, and always in its look */
+  planet?: Exclude<Planet, "earth">;
 }
 
 const STEEL = 0xaab4c0, CRYSTAL = 0x7de3ff, CRYSTAL_HANDLE = 0x3a2a5a;
+
+/** How much stronger each planet's weapon is than the best one before it. */
+export const STEP = 1.05;
 
 /** Grouped by kind, each a step stronger: wood or plain, then iron/steel, then crystal. */
 export const WEAPONS: WeaponDef[] = [
@@ -68,10 +73,29 @@ export const WEAPONS: WeaponDef[] = [
   { id: "crystal-hammer", name: { fr: "Marteau du Titan en cristal", en: "Crystal Titan's hammer" }, desc: { fr: "Aucune arme ne frappe aussi fort en un seul coup.", en: "No weapon hits this hard in a single blow." }, price: 2200,
     damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
 
-  // On its own, on the dark altar at the back of the armory.
-  { id: "void-sword", name: { fr: "Épée du Néant", en: "Sword of the Void" }, desc: { fr: "Rouge et noire, forgée dans les ténèbres. On dit qu'elle murmure la nuit…", en: "Red and black, forged in darkness. They say it whispers at night…" }, price: 5000,
-    damage: 95, range: 2.7, arc: 1.4, cooldown: 0.4, knockback: 4, style: "void", color: 0xff1a2a, handle: 0x0c0a10, glow: true },
+  // On its own, on the altar at the side of the armory. (Its id is the one saved games have known it by since it was red and black.)
+  { id: "void-sword", name: { fr: "Épée de la Terre", en: "Sword of the Earth" }, desc: { fr: "Verte comme les forêts, bleue comme les océans. La plus forte des armes de la Terre.", en: "Green as the forests, blue as the oceans. The strongest weapon on Earth." }, price: 5000,
+    damage: 95, range: 2.7, arc: 1.4, cooldown: 0.4, knockback: 4, style: "earth", color: 0x35d07a, handle: 0x1c4a8a, glow: true },
+
+  // One comes out with each new planet: as fast as the Sword of the Earth, and 5% stronger than the one before.
+  { id: "moon-spear", name: { fr: "Lance lunaire", en: "Lunar spear" }, desc: { fr: "5 % plus forte que l'épée de la Terre, et elle garde ses étoiles.", en: "5% stronger than the Sword of the Earth, and it keeps its stars." }, price: 6000,
+    damage: 95 * STEP, range: 3.4, arc: 0.7, cooldown: 0.4, knockback: 4, style: "spear", color: 0xc9b0ff, handle: 0xf2f4f8, glow: true, planet: "moon" },
+  { id: "mars-bow", name: { fr: "Arc martien", en: "Martian bow" }, desc: { fr: "5 % plus fort que la lance lunaire, et il garde ses étoiles.", en: "5% stronger than the Lunar spear, and it keeps its stars." }, price: 8000,
+    damage: 95 * STEP ** 2, range: 22, arc: 0, cooldown: 0.4, knockback: 2, style: "bow", color: 0xff5a2a, handle: 0xf2cfa4, ranged: true, glow: true, planet: "mars" },
+  { id: "saturn-axe", name: { fr: "Hache saturnienne", en: "Saturnian axe" }, desc: { fr: "5 % plus forte que l'arc martien, et elle garde ses étoiles.", en: "5% stronger than the Martian bow, and it keeps its stars." }, price: 10000,
+    damage: 95 * STEP ** 3, range: 2.7, arc: 1.7, cooldown: 0.4, knockback: 4.5, style: "axe", color: 0xffd98a, handle: 0x5a3d9a, glow: true, planet: "saturn" },
+  { id: "sun-hammer", name: { fr: "Marteau solaire", en: "Solar hammer" }, desc: { fr: "5 % plus fort que la hache saturnienne, et il garde ses étoiles.", en: "5% stronger than the Saturnian axe, and it keeps its stars." }, price: 12000,
+    damage: 95 * STEP ** 4, range: 2.8, arc: 2.3, cooldown: 0.4, knockback: 6, style: "hammer", color: 0xfff06a, handle: 0x5a1e08, glow: true, planet: "sun" },
 ];
+
+/** Can it be bought yet? A planet's weapon comes out when you reach that planet. */
+export function forged(w: WeaponDef, unlocked: number): boolean {
+  return !w.planet || unlocked >= floorsOn(w.planet)[0];
+}
+/** The level a weapon has when bought: a planet's weapon keeps the stars of the ones it improves on. */
+export function boughtLevel(w: WeaponDef, owned: Record<string, number>): number {
+  return w.planet ? Math.max(1, ...WEAPONS.filter((x) => x.planet || x.style === "earth").map((x) => owned[x.id] ?? 0)) : 1;
+}
 
 /** A weapon's rarity rank follows its price. */
 export function weaponTier(w: WeaponDef): Tier {
@@ -399,13 +423,18 @@ export function paletteOf(world: number): number {
   return planet === "earth" ? (world <= 5 ? world - 1 : world) : { moon: 5, mars: 11, saturn: 12, sun: 13 }[planet];
 }
 /**
- * How much tougher monsters are on a floor (their health): Earth's ten levels follow what a player can have bought
- * by then, and past them the Tower goes on forever, a steady step at a time, since players can't grow without limit.
+ * How much tougher monsters are on a floor (their health). Earth's ten levels follow what a player can have bought by
+ * then. On each planet after it things hit harder (POWER), and the monsters take ever more blows all the same.
  */
-const TOUGHNESS = [1, 1.6, 2.4, 3.4, 4.6, 6, 7.5, 9, 10.5, 12];
+const TOUGHNESS = [1, 1.7, 2.7, 4, 5.6, 7.5, 9.5, 11, 12.5, 14];
 export function difficulty(floor: number): number {
+  const w = worldOf(floor), planet = PLANETS.indexOf(planetOf(floor));
+  return TOUGHNESS[w - 1] ?? POWER[planetOf(floor)] * (10 + 0.5 * planet + 0.4 * (levelOn(floor) - 1));
+}
+/** What a level pays follows its number, not the monsters' health: coins would lose their worth. */
+export function pay(floor: number): number {
   const w = worldOf(floor);
-  return TOUGHNESS[w - 1] ?? 12 + 1.5 * (w - 10);
+  return [1, 1.6, 2.4, 3.4, 4.6, 6, 7.5, 9, 10.5][w - 1] ?? 12 + 1.5 * (w - 10);
 }
 /**
  * How much harder monsters hit. It grows more slowly than their health, and stops: with full health and all
@@ -413,7 +442,7 @@ export function difficulty(floor: number): number {
  */
 export function damageScale(floor: number): number {
   const w = worldOf(floor);
-  return w <= 10 ? 1 + 0.25 * (w - 1) : Math.min(5, 3.25 + 0.1 * (w - 10));
+  return w <= 10 ? 1 + 0.25 * (w - 1) : Math.min(5.6, 3.25 + 0.06 * (w - 10));
 }
 
 /** Lost several times in a row on the same level? You hit harder there and take less, until you win or go elsewhere. */

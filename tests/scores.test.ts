@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { withoutDoubles } from "../src/game/cloud";
+import { END_FLOOR, LAST_FLOOR } from "../src/game/catalog";
+import { MAX_SCORE, withoutDoubles } from "../src/game/cloud";
 
 const s = (id: string, name: string, floor: number) => ({ id, name, floor });
 const ids = (list: { id: string }[]) => list.map((x) => x.id).join("");
@@ -20,4 +21,9 @@ test("how long ago a friend was online, in both languages", async () => {
   expect(ago(now - 86400, "fr", now)).toBe("hier");
   expect(ago(now - 86400 * 65, "en", now)).toBe("2 months ago");
   expect(ago(now + 50, "en", now)).toBe("1 minute ago"); // a friend's clock slightly ahead
+});
+
+test("the leaderboard takes every level, up to the end of the last planet", () => {
+  expect(MAX_SCORE).toBeGreaterThanOrEqual(LAST_FLOOR);
+  expect(MAX_SCORE).toBeGreaterThanOrEqual(END_FLOOR);
 });

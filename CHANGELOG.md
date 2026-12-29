@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.68.1 · Leaderboard fixed
+
+_2026-12-29_
+
+- The leaderboard now shows players who reached the Sun and the Meteorite, instead of leaving them on Saturn
+
 ## 0.68.0 · The Meteorite!
 
 _2026-12-25_

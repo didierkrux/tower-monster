@@ -1,5 +1,6 @@
 import { SimplePool } from "nostr-tools/pool";
 import { finalizeEvent, getPublicKey } from "nostr-tools/pure";
+import { END_FLOOR } from "./catalog";
 import { RELAYS } from "./net";
 
 // An account's copy for other devices, kept on the same public relays the players meet on, so
@@ -100,7 +101,7 @@ export interface Score {
 }
 
 /** Higher than this is not a real score. Scores can't be verified without a server: this only hides the absurd ones. */
-const MAX_SCORE = 200;
+export const MAX_SCORE = END_FLOOR; // follows the last planet by itself
 
 /** Publish this account's best. Cheap to repeat: relays keep only the latest per account. */
 export async function putScore(token: string, name: string, floor: number, skin = 0): Promise<void> {

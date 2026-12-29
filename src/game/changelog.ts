@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.68.1", date: "2026-12-29", title: { fr: "Classement corrigé", en: "Leaderboard fixed" }, items: [
+    { fr: "Le classement montre enfin les joueurs arrivés sur le Soleil et la Météorite, au lieu de les bloquer sur Saturne", en: "The leaderboard now shows players who reached the Sun and the Meteorite, instead of leaving them on Saturn" },
+  ] },
   { version: "0.68.0", date: "2026-12-25", title: { fr: "La Météorite !", en: "The Meteorite!" }, items: [
     { fr: "Après les 10 niveaux du Soleil, une météorite géante arrive, détruit le Soleil et prend sa place", en: "After the Sun's 10 levels, a giant meteorite arrives, destroys the Sun and takes its place" },
     { fr: "Le choc te propulse au-dessus de la Tour, et tu retombes sur un nouveau monde noir et gris, plein de lave et de volcans", en: "The blast throws you above the Tower, and you fall back onto a new black and grey world, full of lava and volcanoes" },

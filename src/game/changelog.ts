@@ -5,6 +5,9 @@ import type { Text } from "./i18n";
 export interface Release { version: string; date: string; title: Text; items: Text[] }
 
 export const RELEASES: Release[] = [
+  { version: "0.68.2", date: "2026-12-31", title: { fr: "L'épée terrienne", en: "A new name in French" }, items: [
+    { fr: "L'épée de la Terre s'appelle maintenant l'épée terrienne", en: "The Sword of the Earth has a new name in French" },
+  ] },
   { version: "0.68.1", date: "2026-12-29", title: { fr: "Classement corrigé", en: "Leaderboard fixed" }, items: [
     { fr: "Le classement montre enfin les joueurs arrivés sur le Soleil et la Météorite, au lieu de les bloquer sur Saturne", en: "The leaderboard now shows players who reached the Sun and the Meteorite, instead of leaving them on Saturn" },
   ] },

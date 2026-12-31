@@ -2,6 +2,12 @@
 
 Written from `src/game/changelog.ts`; players see the same list in the game (☰ > What's new).
 
+## 0.68.2 · A new name in French
+
+_2026-12-31_
+
+- The Sword of the Earth has a new name in French
+
 ## 0.68.1 · Leaderboard fixed
 
 _2026-12-29_

@@ -74,11 +74,11 @@ export const WEAPONS: WeaponDef[] = [
     damage: 130, range: 2.6, arc: 2.3, cooldown: 0.8, knockback: 6, style: "hammer", color: CRYSTAL, handle: CRYSTAL_HANDLE, glow: true },
 
   // On its own, on the altar at the side of the armory. (Its id is the one saved games have known it by since it was red and black.)
-  { id: "void-sword", name: { fr: "Épée de la Terre", en: "Sword of the Earth" }, desc: { fr: "Verte comme les forêts, bleue comme les océans. La plus forte des armes de la Terre.", en: "Green as the forests, blue as the oceans. The strongest weapon on Earth." }, price: 5000,
+  { id: "void-sword", name: { fr: "Épée terrienne", en: "Sword of the Earth" }, desc: { fr: "Verte comme les forêts, bleue comme les océans. La plus forte des armes de la Terre.", en: "Green as the forests, blue as the oceans. The strongest weapon on Earth." }, price: 5000,
     damage: 95, range: 2.7, arc: 1.4, cooldown: 0.4, knockback: 4, style: "earth", color: 0x35d07a, handle: 0x1c4a8a, glow: true },
 
   // One comes out with each new planet: as fast as the Sword of the Earth, and 5% stronger than the one before.
-  { id: "moon-spear", name: { fr: "Lance lunaire", en: "Lunar spear" }, desc: { fr: "5 % plus forte que l'épée de la Terre, et elle garde ses étoiles.", en: "5% stronger than the Sword of the Earth, and it keeps its stars." }, price: 6000,
+  { id: "moon-spear", name: { fr: "Lance lunaire", en: "Lunar spear" }, desc: { fr: "5 % plus forte que l'épée terrienne, et elle garde ses étoiles.", en: "5% stronger than the Sword of the Earth, and it keeps its stars." }, price: 6000,
     damage: 95 * STEP, range: 3.4, arc: 0.7, cooldown: 0.4, knockback: 4, style: "spear", color: 0xc9b0ff, handle: 0xf2f4f8, glow: true, planet: "moon" },
   { id: "mars-bow", name: { fr: "Arc martien", en: "Martian bow" }, desc: { fr: "5 % plus fort que la lance lunaire, et il garde ses étoiles.", en: "5% stronger than the Lunar spear, and it keeps its stars." }, price: 8000,
     damage: 95 * STEP ** 2, range: 22, arc: 0, cooldown: 0.4, knockback: 2, style: "bow", color: 0xff5a2a, handle: 0xf2cfa4, ranged: true, glow: true, planet: "mars" },
